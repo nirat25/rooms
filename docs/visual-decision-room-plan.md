@@ -274,6 +274,21 @@ and no JSON fallback, followed by the controlled account-required canary and rec
 evidence. Do not start Phase 10, remove the blob mirror, or clean up legacy data before that evidence
 and the owner's later retention decision.
 
+#### Phase 9 hosted completion + Phase 10 architecture status — 2026-07-21
+
+The Phase-9 hosted gate subsequently passed on the owner-authorized Vercel + Neon environment:
+required TLS/secret/Postgres/no-JSON configuration, exact migration ledger, zero-issue
+backfill/parity, controlled real-account table canary, safe Ask/export/RBAC/revocation checks, and a
+verified six-document blob-read rollback drill. The safe resting state is blob reads with dual-write
+enabled; the pre-migration Neon branch and blob mirror remain retained. Full evidence is in
+`docs/rebuild-status.md`.
+
+`docs/rebuild-architecture-phase10.md` now defines proposed `LOOP-001..007` contracts using the
+owner-authorized defaults: truthful streamed conversion stages, deterministic result summary,
+username-first account-required invitations, explicit decision/risk outcomes, non-surveillance
+metrics, working positioning “Visual decision rooms for strategy,” and bounded launch polish. The
+brief is **PROPOSED**, not binding. No Phase-10 implementation begins until explicit owner approval.
+
 ### Phase 10: Lovable Launch Loop
 
 1. Replace generic conversion progress with:
@@ -353,6 +368,16 @@ and the owner's later retention decision.
 50. `E2E-002`: Add import-to-decision-room smoke test.
 51. `E2E-003`: Add desktop screenshot test.
 52. `E2E-004`: Add mobile screenshot test.
+53. `LOOP-001`: Add pure launch conversion-summary, outcome-metric, and validation contracts.
+54. `LOOP-002`: Replace simulated conversion progress with truthful streamed stages and a result
+    confirmation checkpoint.
+55. `LOOP-003`: Add account-scoped pending-invitation inbox plus accept/decline viewer flow.
+56. `LOOP-004`: Add explicit decision outcome/risk disposition migration, capabilities, commands,
+    audit, and repository support.
+57. `LOOP-005`: Add per-room non-surveillance outcome metrics and role-scoped controls.
+58. `LOOP-006`: Centralize working positioning and complete the bounded Phase-10 polish set.
+59. `LOOP-007`: Run deterministic/browser/Postgres/hosted gates and prepare the three-cycle human
+    dogfood handoff; never fabricate manual evidence.
 
 ## Test Plan
 
