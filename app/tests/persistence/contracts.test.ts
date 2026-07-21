@@ -41,15 +41,15 @@ const allRoomCapabilities = [
   "room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self",
   "comment.resolve", "comment.reopen", "room.edit", "version.create", "version.regenerate",
   "source.lock", "agent.export", "version.publish", "member.manage", "room.archive",
-  "ownership.transfer",
+  "ownership.transfer", "outcome.read", "risk.disposition_manage", "decision.outcome_manage",
 ] as const;
 
 describe("PERS-001/002 identity and capability contracts", () => {
   const expected: Readonly<Record<RoomRole, readonly string[]>> = {
-    viewer: ["room.read", "agent.ask"],
-    commenter: ["room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self", "comment.resolve", "comment.reopen"],
-    collaborator: ["room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self", "comment.resolve", "comment.reopen", "room.edit", "version.create", "version.regenerate", "source.lock", "agent.export"],
-    owner: ["room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self", "comment.resolve", "comment.reopen", "room.edit", "version.create", "version.regenerate", "source.lock", "agent.export", "version.publish", "member.manage", "room.archive", "ownership.transfer"],
+    viewer: ["room.read", "agent.ask", "outcome.read"],
+    commenter: ["room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self", "comment.resolve", "comment.reopen", "outcome.read"],
+    collaborator: ["room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self", "comment.resolve", "comment.reopen", "room.edit", "version.create", "version.regenerate", "source.lock", "agent.export", "outcome.read", "risk.disposition_manage"],
+    owner: ["room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self", "comment.resolve", "comment.reopen", "room.edit", "version.create", "version.regenerate", "source.lock", "agent.export", "version.publish", "member.manage", "room.archive", "ownership.transfer", "outcome.read", "risk.disposition_manage", "decision.outcome_manage"],
   };
 
   for (const role of Object.keys(expected) as RoomRole[]) {

@@ -9,21 +9,21 @@ import type {
 } from "./types.js";
 
 const ROLE_CAPABILITIES: Readonly<Record<RoomRole, readonly Capability[]>> = {
-  viewer: ["room.read", "agent.ask"],
+  viewer: ["room.read", "agent.ask", "outcome.read"],
   commenter: [
     "room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self",
-    "comment.resolve", "comment.reopen",
+    "comment.resolve", "comment.reopen", "outcome.read",
   ],
   collaborator: [
     "room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self",
     "comment.resolve", "comment.reopen", "room.edit", "version.create",
-    "version.regenerate", "source.lock", "agent.export",
+    "version.regenerate", "source.lock", "agent.export", "outcome.read", "risk.disposition_manage",
   ],
   owner: [
     "room.read", "agent.ask", "comment.create", "comment.reply", "verdict.set_self",
     "comment.resolve", "comment.reopen", "room.edit", "version.create",
     "version.regenerate", "source.lock", "agent.export", "version.publish",
-    "member.manage", "room.archive", "ownership.transfer",
+    "member.manage", "room.archive", "ownership.transfer", "outcome.read", "risk.disposition_manage", "decision.outcome_manage",
   ],
 };
 

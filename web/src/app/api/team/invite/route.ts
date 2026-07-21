@@ -45,3 +45,23 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: error?.status === 403 ? "Invitation is unavailable" : "Failed to accept invitation" }, { status: error?.status === 403 ? 403 : 500 });
   }
 }
+
+/** Advanced owner surface: revoke a still-pending room invitation. */
+export async function DELETE(request: Request) {
+  const session = await requireAccountSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = await request.json();
+    const expectedRevision = revision(body.expectedRevision);
+    if (typeof body.documentId !== "string" || typeof body.invitationId !== "string" || expectedRevision === null) {
+      return NextResponse.json({ error: "documentId, invitationId, and expectedRevision are required" }, { status: 400 });
+    }
+    const result = await (await persistenceRepository()).revokeRoomInvitation({
+      accountId: session.accountId, documentId: body.documentId, invitationId: body.invitationId, expectedRevision,
+    });
+    return result.ok ? NextResponse.json({ success: true, revision: result.state.revision }) : NextResponse.json(result, { status: 409 });
+  } catch (error: any) {
+    const status = error?.status === 403 ? 403 : /unavailable/.test(error?.message ?? "") ? 409 : 500;
+    return NextResponse.json({ error: status === 403 ? "Forbidden" : status === 409 ? "Invitation is unavailable" : "Failed to revoke invitation" }, { status });
+  }
+}

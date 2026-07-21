@@ -109,6 +109,8 @@ export interface CompleteOpts {
   system: string;
   user: string;
   maxTokens?: number;
+  /** Propagates caller cancellation to provider SDKs that support fetch AbortSignal. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -137,7 +139,7 @@ async function completeAnthropic(opts: CompleteOpts): Promise<string> {
     // Prompt caching on the system prompt — saves tokens on repeated convert calls.
     system: [{ type: "text", text: opts.system, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: opts.user }],
-  });
+  }, { signal: opts.signal });
   return res.content
     .map((b) => (b.type === "text" ? b.text : ""))
     .join("");
@@ -211,6 +213,6 @@ async function completeOpenAI(opts: CompleteOpts): Promise<string> {
   const body = buildOpenAIRequestBody(opts);
   // `body` is fully typed above; the cast is only to bridge OpenRouter's
   // `models`/`provider` extensions past the openai SDK's stricter params type.
-  const res = await client.chat.completions.create(body as any);
+  const res = await client.chat.completions.create(body as any, { signal: opts.signal });
   return res.choices[0]?.message?.content ?? "";
 }

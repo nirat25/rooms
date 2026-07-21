@@ -59,6 +59,28 @@ const TAB_BLOCK_KINDS: Record<Exclude<DecisionRoomTabId, "source">, VisualBlockK
   actions: ["timeline", "actionChecklist"],
 };
 
+function getTabEnabled(plan: VisualPlan): Record<DecisionRoomTabId, boolean> {
+  const enabled: Record<DecisionRoomTabId, boolean> = {
+    brief: false,
+    map: false,
+    tradeoffs: false,
+    risks: false,
+    actions: false,
+    source: true, // Source never depends on planner output — always enabled.
+  };
+  (Object.keys(TAB_BLOCK_KINDS) as Array<Exclude<DecisionRoomTabId, "source">>).forEach(
+    (tabId) => {
+      enabled[tabId] = plan.blocks.some((block) => TAB_BLOCK_KINDS[tabId].includes(block.kind));
+    }
+  );
+  return enabled;
+}
+
+function firstEnabledTab(plan: VisualPlan): DecisionRoomTabId {
+  const enabled = getTabEnabled(plan);
+  return TABS.find((tab) => enabled[tab.id])?.id ?? "source";
+}
+
 export interface VisualTabsProps {
   artifact: SemanticArtifact;
   plan: VisualPlan;
@@ -70,25 +92,11 @@ export interface VisualTabsProps {
 }
 
 export default function VisualTabs({ artifact, plan, sourceContent }: VisualTabsProps) {
-  const [activeTab, setActiveTab] = useState<DecisionRoomTabId>("brief");
+  // A sparse artifact may legitimately omit the brief block. Start on the
+  // first available visual rather than mounting an empty editor (BACK-013).
+  const [activeTab, setActiveTab] = useState<DecisionRoomTabId>(() => firstEnabledTab(plan));
 
-  const tabEnabled = useMemo<Record<DecisionRoomTabId, boolean>>(() => {
-    const enabled: Record<DecisionRoomTabId, boolean> = {
-      brief: false,
-      map: false,
-      tradeoffs: false,
-      risks: false,
-      actions: false,
-      source: true, // Source never depends on planner output — always enabled.
-    };
-    (Object.keys(TAB_BLOCK_KINDS) as Array<Exclude<DecisionRoomTabId, "source">>).forEach(
-      (tabId) => {
-        const kinds = TAB_BLOCK_KINDS[tabId];
-        enabled[tabId] = plan.blocks.some((b) => kinds.includes(b.kind));
-      }
-    );
-    return enabled;
-  }, [plan]);
+  const tabEnabled = useMemo(() => getTabEnabled(plan), [plan]);
 
   const enabledTabs = useMemo(() => TABS.filter((tab) => tabEnabled[tab.id]), [tabEnabled]);
 

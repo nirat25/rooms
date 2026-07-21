@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, Users, UserPlus, Loader2, Shield, Trash2 } from "lucide-react";
 import type { DocumentStateV2 } from "htmlcollab-app/persistence";
+import { useModalDialog } from "./useModalDialog";
 
 interface TeamSettingsModalProps {
   isOpen: boolean;
@@ -23,6 +24,14 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
   const [successMsg, setSuccessMsg] = useState("");
   const [mounted, setMounted] = useState(false);
   const [workspaceMembers, setWorkspaceMembers] = useState<{username: string, role: string}[]>([]);
+  const headingId = useId();
+  const inviteInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useModalDialog<HTMLDivElement>({
+    isOpen: isOpen && mounted,
+    onClose,
+    initialFocusRef: inviteInputRef,
+    closeDisabled: isInviting,
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -155,19 +164,28 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
   if (!isOpen || !mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="dr-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        tabIndex={-1}
+        className="dr-modal dr-team-modal w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] outline-none"
+      >
         
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="dr-modal-header px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
               <Users className="h-5 w-5" />
             </div>
-            <h2 className="text-lg font-bold text-slate-800">Team Settings</h2>
+            <h2 id={headingId} className="text-lg font-bold text-slate-800">Team Settings</h2>
           </div>
           <button 
             onClick={onClose}
+            type="button"
+            aria-label="Close Team Settings"
             data-testid="team-modal-close"
             className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
@@ -187,7 +205,9 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
             <form onSubmit={handleInvite} className="bg-slate-50 border border-slate-200/60 rounded-xl p-4 flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row gap-3">
                 <input
+                  ref={inviteInputRef}
                   type="text"
+                  aria-label="Invitee username"
                   placeholder="Username"
                   value={inviteUsername}
                   onChange={(e) => setInviteUsername(e.target.value)}
@@ -202,6 +222,7 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
                   ))}
                 </datalist>
                 <select
+                  aria-label="Invitation role"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
                   data-testid="invite-role-select"
@@ -217,7 +238,7 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
                   data-testid="invite-submit-button"
                   className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {isInviting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send Invite"}
+                  {isInviting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create invitation"}
                 </button>
               </div>
               

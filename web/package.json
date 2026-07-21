@@ -14,7 +14,8 @@
     "db:backfill": "node --import tsx scripts/persistence/backfill.ts",
     "db:parity": "node --import tsx scripts/persistence/parity.ts",
     "db:rollback-verify": "node --import tsx scripts/persistence/rollback-verify.ts",
-    "db:hosted-canary": "node --import tsx scripts/persistence/hosted-canary.ts"
+    "db:hosted-canary": "node --import tsx scripts/persistence/hosted-canary.ts",
+    "db:phase10-hosted-canary": "node --import tsx scripts/persistence/phase10-hosted-canary.ts"
   },
   "dependencies": {
     "@tiptap/extension-link": "3.27.3",

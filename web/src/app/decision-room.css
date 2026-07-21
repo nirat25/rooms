@@ -303,6 +303,18 @@
   color: var(--dr-ink-muted, #64748b);
 }
 
+/* The generic semantic-node badge is correct for cards and lists, but table
+ * header cells need their own in-cell anchor. Keeping it inside the padding
+ * avoids a clipped or floating pill when the matrix scrolls horizontally. */
+.dr-table th[scope="col"][data-semantic-node-id][data-comment-count]:not([data-comment-count="0"]) {
+  padding-right: 30px;
+}
+
+.dr-table th[scope="col"][data-semantic-node-id][data-comment-count]:not([data-comment-count="0"])::after {
+  top: 7px;
+  right: 7px;
+}
+
 .dr-table tr:last-child td,
 .dr-table tr:last-child th {
   border-bottom: none;
@@ -1107,6 +1119,242 @@
   text-align: right;
 }
 
+/* ---------------------------------------------------------------- *
+ * Phase 10 — explicit decision outcome (DecisionOutcomePanel.tsx)  *
+ * ---------------------------------------------------------------- */
+
+.dr-outcome-panel {
+  margin: 12px 20px 0;
+  padding: 14px 16px;
+  background: var(--dr-canvas, #f8fafc);
+  border: 1px solid var(--dr-hairline, #e2e8f0);
+  border-radius: 12px;
+}
+
+.dr-outcome-heading-row,
+.dr-outcome-action-row,
+.dr-outcome-risks-heading,
+.dr-outcome-risk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dr-outcome-heading-row {
+  justify-content: space-between;
+}
+
+.dr-outcome-heading {
+  color: var(--dr-ink, #0f172a);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dr-outcome-status,
+.dr-outcome-baseline,
+.dr-outcome-disposition {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--dr-hairline, #e2e8f0);
+  border-radius: 999px;
+  color: var(--dr-ink-soft, #334155);
+  background: var(--dr-surface, #ffffff);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dr-outcome-status-decided,
+.dr-outcome-disposition-mitigated {
+  color: var(--dr-pos, #15803d);
+  border-color: var(--dr-pos, #15803d);
+  background: var(--dr-pos-soft, #f0fdf4);
+}
+
+.dr-outcome-status-open,
+.dr-outcome-disposition-open {
+  color: var(--dr-risk, #b45309);
+  border-color: var(--dr-risk, #b45309);
+  background: var(--dr-risk-soft, #fffbeb);
+}
+
+.dr-outcome-status-not-started {
+  color: var(--dr-ink-muted, #64748b);
+}
+
+.dr-outcome-disposition-accepted {
+  color: var(--dr-accent, #4338ca);
+  border-color: var(--dr-accent, #4338ca);
+  background: var(--dr-accent-soft, #eef2ff);
+}
+
+.dr-outcome-context,
+.dr-outcome-message {
+  margin-top: 8px;
+  color: var(--dr-ink-muted, #64748b);
+  font-size: 12px;
+}
+
+.dr-outcome-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.dr-outcome-metrics > div {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--dr-hairline, #e2e8f0);
+  border-radius: 8px;
+  background: var(--dr-surface, #ffffff);
+}
+
+.dr-outcome-metrics dt {
+  color: var(--dr-ink-muted, #64748b);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dr-outcome-metrics dd {
+  margin: 3px 0 0;
+  color: var(--dr-ink, #0f172a);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dr-outcome-baseline {
+  color: var(--dr-ink-muted, #64748b);
+  font-weight: 600;
+}
+
+.dr-outcome-actions,
+.dr-outcome-risks {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dr-hairline, #e2e8f0);
+}
+
+.dr-outcome-reason-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--dr-ink-soft, #334155);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dr-outcome-button {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--dr-accent, #4338ca);
+  border-radius: 8px;
+  color: #ffffff;
+  background: var(--dr-accent, #4338ca);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dr-outcome-button-secondary {
+  color: var(--dr-ink-soft, #334155);
+  border-color: var(--dr-hairline, #e2e8f0);
+  background: var(--dr-surface, #ffffff);
+}
+
+.dr-outcome-button:disabled,
+.dr-outcome-risk-control select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.dr-outcome-button:focus-visible,
+.dr-outcome-error button:focus-visible {
+  outline: 2px solid var(--dr-accent, #4338ca);
+  outline-offset: 2px;
+}
+
+.dr-outcome-risks-heading h4 {
+  color: var(--dr-ink, #0f172a);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dr-outcome-risk-list {
+  display: grid;
+  gap: 8px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dr-outcome-risk-row {
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--dr-hairline-soft, #f1f5f9);
+}
+
+.dr-outcome-risk-row:last-child { border-bottom: 0; }
+
+.dr-outcome-risk-row > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.dr-outcome-risk-row strong {
+  color: var(--dr-ink, #0f172a);
+  font-size: 12px;
+}
+
+.dr-outcome-risk-row span {
+  color: var(--dr-ink-muted, #64748b);
+  font-size: 11px;
+}
+
+.dr-outcome-risk-control { flex-shrink: 0; }
+
+.dr-outcome-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  color: var(--dr-neg, #b91c1c);
+  background: var(--dr-neg-soft, #fef2f2);
+  border: 1px solid var(--dr-neg, #b91c1c);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.dr-outcome-error button {
+  flex-shrink: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dr-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Visual tabs (VisualTabs.tsx) */
 
 .dr-tabs {
@@ -1281,6 +1529,80 @@
     0 0 0 4px var(--dr-accent-soft, #eef2ff),
     0 0 0 6px var(--dr-accent, #4338ca);
   border-radius: 12px;
+}
+
+/* ---------------------------------------------------------------- *
+ * Phase 10 launch polish — light modal and tour chrome. These can be
+ * portalled outside .decision-room-root, so they repeat the token fallbacks
+ * instead of depending on inherited custom properties.              *
+ * ---------------------------------------------------------------- */
+
+.dr-modal-scrim {
+  z-index: 70;
+  background: rgba(15, 23, 42, 0.2);
+}
+
+.dr-modal {
+  --dr-surface: #ffffff;
+  --dr-canvas: #f8fafc;
+  --dr-ink: #0f172a;
+  --dr-ink-muted: #64748b;
+  --dr-hairline: #e2e8f0;
+  --dr-accent: #4338ca;
+  --dr-accent-soft: #eef2ff;
+  background: var(--dr-surface);
+  color: var(--dr-ink);
+  border: 1px solid var(--dr-hairline);
+  border-radius: 16px;
+}
+
+.dr-modal-header {
+  background: var(--dr-canvas);
+  border-bottom: 1px solid var(--dr-hairline);
+}
+
+.dr-team-modal :is(input, select, textarea):focus-visible,
+.dr-modal :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--dr-accent);
+  outline-offset: 1px;
+}
+
+.dr-tour-card {
+  background: var(--dr-surface, #ffffff);
+  color: var(--dr-ink, #0f172a);
+  border: 1px solid var(--dr-hairline, #e2e8f0);
+  border-radius: 12px;
+}
+
+.dr-tour-eyebrow { color: var(--dr-accent, #4338ca); }
+.dr-tour-title { color: var(--dr-ink, #0f172a); }
+.dr-tour-copy { color: var(--dr-ink-muted, #64748b); }
+.dr-tour-actions { border-color: var(--dr-hairline, #e2e8f0); }
+.dr-tour-dismiss,
+.dr-tour-skip { color: var(--dr-ink-muted, #64748b); }
+.dr-tour-dismiss:hover,
+.dr-tour-skip:hover { color: var(--dr-ink, #0f172a); }
+.dr-tour-back {
+  background: var(--dr-canvas, #f8fafc);
+  color: var(--dr-ink, #0f172a);
+  border: 1px solid var(--dr-hairline, #e2e8f0);
+}
+.dr-tour-back:hover { background: var(--dr-accent-soft, #eef2ff); }
+.dr-tour-next {
+  background: var(--dr-accent, #4338ca);
+  color: #ffffff;
+  border: 1px solid var(--dr-accent, #4338ca);
+}
+.dr-tour-next:hover { opacity: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-tour-card,
+  .dr-modal,
+  .dr-modal .animate-fade-in,
+  .dr-modal .animate-spin {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .dr-rail-scroll {
@@ -1875,6 +2197,28 @@
 }
 
 @media (max-width: 640px) {
+  .dr-outcome-panel {
+    margin: 10px 12px 0;
+    padding: 12px;
+  }
+
+  .dr-outcome-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dr-outcome-action-row,
+  .dr-outcome-risk-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dr-outcome-action-row .dr-select,
+  .dr-outcome-action-row .dr-outcome-button,
+  .dr-outcome-risk-control,
+  .dr-outcome-risk-control .dr-select {
+    width: 100%;
+  }
+
   .dr-canvas-topline {
     align-items: flex-start;
     flex-wrap: wrap;

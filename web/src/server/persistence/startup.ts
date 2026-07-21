@@ -33,6 +33,10 @@ const COMMITTED_MIGRATION_MANIFEST: readonly MigrationChecksum[] = Object.freeze
     id: "001_phase9_durable_persistence.sql",
     checksum: "df2a9bfdc1dff167fb0171b9497987f770dc992ffdac5a21ffc875d601c07774",
   }),
+  Object.freeze({
+    id: "002_phase10_outcomes.sql",
+    checksum: "a2839c8ea85e8b5a258c98ca2bde670c7ac2f7b6c22ac56d93309632c3d1c2ff",
+  }),
 ]);
 
 export function expectedMigrationChecksums(migrationsDirectory = process.env.PHASE9_MIGRATIONS_DIR): readonly MigrationChecksum[] {

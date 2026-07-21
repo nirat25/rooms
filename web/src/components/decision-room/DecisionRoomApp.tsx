@@ -17,10 +17,19 @@ import {
 import type { Capability, DocumentStateV2 } from "htmlcollab-app/persistence";
 import type { SemanticArtifact } from "htmlcollab-app/semantic";
 import { planVisuals, type VisualPlan } from "htmlcollab-app/visual";
+import {
+  LAUNCH_CONVERSION_STAGES,
+  formatConversionFindingCount,
+  type ConversionResultSummary,
+  type LaunchConversionStage,
+  type LaunchProgressState,
+} from "htmlcollab-app/launch";
 import DocumentSurface, { type PendingSelection } from "../DocumentSurface";
 import CommentSidebar from "../CommentSidebar";
 import AuthScreen from "../auth/AuthScreen";
 import Header from "../Header";
+import type { AcceptedInvitationRoom } from "../invitations/InvitationInbox";
+import { useModalDialog } from "../useModalDialog";
 import WorkspaceSettingsModal from "../WorkspaceSettingsModal";
 import DecisionRoomLayout from "./DecisionRoomLayout";
 import TopDecisionBar, { type DecisionVerdict } from "./TopDecisionBar";
@@ -28,8 +37,14 @@ import WorkspaceNav from "./WorkspaceNav";
 import VisualTabs from "./VisualTabs";
 import ReviewRail from "./ReviewRail";
 import DecisionRoomExportButton from "./DecisionRoomExportButton";
+import DecisionOutcomePanel from "./DecisionOutcomePanel";
 import EmptyState from "./EmptyState";
 import { useCommentLinks } from "./useCommentLinks";
+import {
+  CONVERSION_STAGE_LABELS,
+  requestConvertedDocument,
+  type ConvertedDocumentDraft,
+} from "@/lib/conversionClient";
 import "@/app/decision-room.css";
 
 // Token mapping has been moved to API server.
@@ -432,6 +447,8 @@ export default function DecisionRoomApp() {
     id: string; name: string; ownerAccountId: string; capabilities?: readonly Capability[];
   }>>([]);
   const [activeDocumentId, setActiveDocumentId] = useState<string | null>(null);
+  const [loadedDocumentId, setLoadedDocumentId] = useState<string | null>(null);
+  const roomLoadSequence = useRef(0);
   const [isCreateDocModalOpen, setIsCreateDocModalOpen] = useState(false);
   const [isWorkspaceSettingsOpen, setIsWorkspaceSettingsOpen] = useState(false);
   const [newDocName, setNewDocName] = useState("");
@@ -557,8 +574,12 @@ export default function DecisionRoomApp() {
   const [docxFile, setDocxFile] = useState<File | null>(null);
   const [pasteHtml, setPasteHtml] = useState("");
   const [isConverting, setIsConverting] = useState(false);
-  const [conversionStep, setConversionStep] = useState(0);
+  const [conversionProgress, setConversionProgress] = useState<Partial<Record<LaunchConversionStage, LaunchProgressState>>>({});
+  const [conversionTransport, setConversionTransport] = useState<"stream" | "json" | null>(null);
+  const [convertedDocument, setConvertedDocument] = useState<ConvertedDocumentDraft | null>(null);
+  const [isCreatingConvertedDocument, setIsCreatingConvertedDocument] = useState(false);
   const [convertError, setConvertError] = useState("");
+  const conversionResultHeadingRef = useRef<HTMLHeadingElement>(null);
   const [createHtmlOption, setCreateHtmlOption] = useState<"asis" | "refine">("asis");
   const [convertHtmlOption, setConvertHtmlOption] = useState<"asis" | "refine">("refine");
 
@@ -614,6 +635,8 @@ export default function DecisionRoomApp() {
   const [lockedSections, setLockedSections] = useState<string[]>([]);
 
   const clearRoomState = React.useCallback(() => {
+    roomLoadSequence.current += 1;
+    setLoadedDocumentId(null);
     setDocumentVersions([]);
     setComments([]);
     setVerdicts({});
@@ -625,6 +648,7 @@ export default function DecisionRoomApp() {
   }, []);
 
   const applyRoomState = React.useCallback((state: DocumentStateV2) => {
+    setLoadedDocumentId(state.documentId);
     setDocumentVersions(state.versions.map((version) => ({
       versionNumber: version.versionNumber,
       html: version.html,
@@ -654,9 +678,11 @@ export default function DecisionRoomApp() {
   }, [currentUser]);
 
   const loadDocumentState = async (docId: string) => {
+    const loadSequence = ++roomLoadSequence.current;
     try {
       const res = await fetch(`/api/collab?documentId=${docId}`);
       const data: unknown = await res.json();
+      if (loadSequence !== roomLoadSequence.current) return false;
       if (res.status === 401 || res.status === 403) {
         clearRoomState();
         setRoomError("You no longer have access to this room.");
@@ -669,6 +695,7 @@ export default function DecisionRoomApp() {
       applyRoomState(data as DocumentStateV2);
       return true;
     } catch (err) {
+      if (loadSequence !== roomLoadSequence.current) return false;
       console.error("Failed to load state for document", docId, err);
       setRoomError("Unable to load this room right now.");
       return false;
@@ -700,54 +727,27 @@ export default function DecisionRoomApp() {
 
   useEffect(() => {
     if (!mounted || !accountId || !activeDocumentId) return;
+    // Clear the previous room projection before the asynchronous replacement
+    // starts. `runRoomCommand` also checks the loaded identity, so no stale UI
+    // can ever submit the new document id with the old room revision/role.
+    clearRoomState();
     loadDocumentState(activeDocumentId);
   }, [activeDocumentId, mounted, accountId]);
-
-  useEffect(() => {
-    let timer1: NodeJS.Timeout;
-    let timer2: NodeJS.Timeout;
-    if (isConverting) {
-      // Simulate pipeline progression
-      timer1 = setTimeout(() => setConversionStep(1), 1200); // 1.2s: Ingest complete -> LLM
-      timer2 = setTimeout(() => setConversionStep(2), 6000); // 6s: LLM likely done -> Validation
-    } else {
-      setConversionStep(0);
-    }
-    return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-    };
-  }, [isConverting]);
 
   const handleCreateDocSubmit = async () => {
     if (!newDocName.trim() || !newDocHtml.trim()) return;
     setNewDocError("");
-    let targetHtml = newDocHtml;
-    let createdSemanticArtifact: SemanticArtifact | undefined;
-    let createdVisualPlan: VisualPlan | undefined;
+    // Keep the older create surface as an as-is shortcut only. Refinement must
+    // enter the same pre-persistence checkpoint as every other conversion.
+    if (createHtmlOption === "refine") {
+      setConvertOption("paste");
+      setPasteHtml(newDocHtml);
+      setConvertHtmlOption("refine");
+      setIsCreateDocModalOpen(false);
+      setIsConvertModalOpen(true);
+      return;
+    }
     try {
-      if (createHtmlOption === "refine") {
-        setNewDocError("Refining document with AI... please wait.");
-        const convertRes = await fetch("/api/collab/convert", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            gdocHtml: newDocHtml,
-          }),
-        });
-        const convertData = await convertRes.json();
-        if (!convertRes.ok || !convertData.success) {
-          setNewDocError(convertData.error || "Failed to refine HTML with AI.");
-          return;
-        }
-        targetHtml = convertData.html;
-        createdSemanticArtifact = convertData.semanticArtifact;
-        createdVisualPlan = convertData.visualPlan;
-        setNewDocError("");
-      }
-
       const res = await fetch("/api/collab/documents", {
         method: "POST",
         headers: {
@@ -755,10 +755,8 @@ export default function DecisionRoomApp() {
         },
         body: JSON.stringify({
           name: newDocName,
-          html: targetHtml,
+          html: newDocHtml,
           workspaceId: activeWorkspaceId,
-          ...(createdSemanticArtifact ? { semanticArtifact: createdSemanticArtifact } : {}),
-          ...(createdVisualPlan ? { visualPlan: createdVisualPlan } : {})
         })
       });
       const data = await res.json();
@@ -777,131 +775,135 @@ export default function DecisionRoomApp() {
     }
   };
 
+  const clearConversionDraft = () => {
+    setConvertedDocument(null);
+    setConversionProgress({});
+    setConversionTransport(null);
+  };
+
+  const closeConvertModal = () => {
+    if (isConverting || isCreatingConvertedDocument) return;
+    clearConversionDraft();
+    setIsConvertModalOpen(false);
+    setConvertError("");
+    setDocxFile(null);
+    setPasteHtml("");
+  };
+
+  const conversionDialogRef = useModalDialog<HTMLDivElement>({
+    isOpen: isConvertModalOpen,
+    onClose: closeConvertModal,
+    closeDisabled: isConverting || isCreatingConvertedDocument,
+  });
+
+  useEffect(() => {
+    if (isConvertModalOpen && convertedDocument) conversionResultHeadingRef.current?.focus();
+  }, [convertedDocument, isConvertModalOpen]);
+
+  const legacyDraft = (html: string, fallbackTitle: string): ConvertedDocumentDraft => {
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    const title = container.querySelector("h1")?.textContent?.trim() || fallbackTitle;
+    const result: ConversionResultSummary = {
+      schemaVersion: 1,
+      generatedTitle: title,
+      roomKind: "legacy",
+      warnings: [],
+    };
+    return { fileName: fallbackTitle, html, warnings: [], result };
+  };
+
   const handleConvertSubmit = async () => {
+    if (!activeWorkspaceId) {
+      setConvertError("Choose a workspace before converting a document.");
+      return;
+    }
     setIsConverting(true);
-    setConversionStep(0);
+    clearConversionDraft();
     setConvertError("");
     try {
-      let returnedHtml = "";
-      let defaultDocName = "";
-      // ROOM-002/003 wiring: forward whatever the convert route attached
-      // (semantic extraction fails independently of HTML conversion — brief
-      // §3.3 — so these stay undefined for the "as is" paths and for any doc
-      // where semantic extraction itself failed server-side).
-      let returnedSemanticArtifact: SemanticArtifact | undefined;
-      let returnedVisualPlan: VisualPlan | undefined;
-
-      const isHtmlFile = docxFile && (docxFile.name.toLowerCase().endsWith(".html") || docxFile.name.toLowerCase().endsWith(".htm"));
+      let draft: ConvertedDocumentDraft;
+      const isHtmlFile = docxFile && /\.(html?|HTML?)$/i.test(docxFile.name);
+      const convertUrl = `/api/collab/convert?workspaceId=${encodeURIComponent(activeWorkspaceId)}`;
 
       if (convertOption === "docx") {
-        if (!docxFile) {
-          setConvertError("Please select a file.");
-          setIsConverting(false);
-          return;
-        }
-
-        defaultDocName = docxFile.name.replace(/\.(docx|md|html|htm)$/i, "");
-
+        if (!docxFile) throw new Error("Please select a file.");
+        const fallbackTitle = docxFile.name.replace(/\.(docx|md|html|htm)$/i, "");
         if (isHtmlFile && convertHtmlOption === "asis") {
-          // Read HTML directly on client
-          returnedHtml = await docxFile.text();
+          draft = legacyDraft(await docxFile.text(), fallbackTitle);
         } else {
-          // Standard LLM conversion
           const formData = new FormData();
           formData.append("file", docxFile);
-          const response = await fetch("/api/collab/convert", {
-            method: "POST",
-            body: formData,
-          });
-          const result = await response.json();
-          if (!response.ok || !result.success) {
-            setConvertError(result.error || "Failed to convert document.");
-            setIsConverting(false);
-            return;
-          }
-          returnedHtml = result.html;
-          returnedSemanticArtifact = result.semanticArtifact;
-          returnedVisualPlan = result.visualPlan;
-        }
-      } else {
-        if (!pasteHtml.trim()) {
-          setConvertError("Please paste the Google Docs HTML content.");
-          setIsConverting(false);
-          return;
-        }
-
-        defaultDocName = `Pasted Doc (${new Date().toLocaleDateString()})`;
-
-        if (convertHtmlOption === "asis") {
-          returnedHtml = pasteHtml;
-        } else {
-          const response = await fetch("/api/collab/convert", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
+          draft = await requestConvertedDocument(convertUrl, { method: "POST", body: formData }, {
+            onProgress: (event) => {
+              setConversionTransport("stream");
+              setConversionProgress((previous) => ({ ...previous, [event.stage]: event.state }));
             },
-            body: JSON.stringify({
-              gdocHtml: pasteHtml,
-            }),
+            onJsonFallback: () => setConversionTransport("json"),
           });
-          const result = await response.json();
-          if (!response.ok || !result.success) {
-            setConvertError(result.error || "Failed to convert document.");
-            setIsConverting(false);
-            return;
-          }
-          returnedHtml = result.html;
-          returnedSemanticArtifact = result.semanticArtifact;
-          returnedVisualPlan = result.visualPlan;
+        }
+      } else {
+        if (!pasteHtml.trim()) throw new Error("Please paste the Google Docs HTML content.");
+        const fallbackTitle = `Pasted Doc (${new Date().toLocaleDateString()})`;
+        if (convertHtmlOption === "asis") {
+          draft = legacyDraft(pasteHtml, fallbackTitle);
+        } else {
+          draft = await requestConvertedDocument(convertUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ gdocHtml: pasteHtml }),
+          }, {
+            onProgress: (event) => {
+              setConversionTransport("stream");
+              setConversionProgress((previous) => ({ ...previous, [event.stage]: event.state }));
+            },
+            onJsonFallback: () => setConversionTransport("json"),
+          });
         }
       }
-
-      // Determine a document name/title
-      let docName = "";
-      const tempDiv = document.createElement("div");
-      tempDiv.innerHTML = returnedHtml;
-      const h1 = tempDiv.querySelector("h1");
-      if (h1 && h1.textContent?.trim()) {
-        docName = h1.textContent.trim();
-      } else {
-        docName = defaultDocName;
-      }
-
-      // Post to the documents API to create a new document in the catalog
-      const createRes = await fetch("/api/collab/documents", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: docName,
-          html: returnedHtml,
-          workspaceId: activeWorkspaceId,
-          ...(returnedSemanticArtifact ? { semanticArtifact: returnedSemanticArtifact } : {}),
-          ...(returnedVisualPlan ? { visualPlan: returnedVisualPlan } : {})
-        }),
-      });
-
-      const createData = await createRes.json();
-      if (createRes.ok && createData.success) {
-        // Clear forms and close modal
-        setDocxFile(null);
-        setPasteHtml("");
-        setConvertError("");
-        setConvertHtmlOption("refine");
-        setIsConvertModalOpen(false);
-
-        // Refetch document list and switch to the new document
-        if (activeWorkspaceId) await fetchDocuments(activeWorkspaceId);
-        setActiveDocumentId(createData.document.id);
-      } else {
-        setConvertError(createData.error || "Failed to save the converted document.");
-      }
-    } catch (e: any) {
-      console.error("Conversion error", e);
-      setConvertError(e.message || "An error occurred during conversion.");
+      setConvertedDocument(draft);
+    } catch (error) {
+      console.error("Conversion error", error);
+      setConvertError(error instanceof Error ? error.message : "Unable to convert this document right now.");
     } finally {
       setIsConverting(false);
+    }
+  };
+
+  const handleCreateConvertedDocument = async () => {
+    if (!convertedDocument || !activeWorkspaceId) return;
+    setIsCreatingConvertedDocument(true);
+    setConvertError("");
+    try {
+      const response = await fetch("/api/collab/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          // The semantic title is derived server-side again. This only supplies the legacy fallback.
+          name: convertedDocument.result.generatedTitle,
+          html: convertedDocument.html,
+          workspaceId: activeWorkspaceId,
+          ...(convertedDocument.semanticArtifact ? { semanticArtifact: convertedDocument.semanticArtifact } : {}),
+          ...(convertedDocument.visualPlan ? { visualPlan: convertedDocument.visualPlan } : {}),
+        }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok || !payload || typeof payload !== "object" || !(payload as { success?: unknown }).success) {
+        throw new Error("Unable to create this document right now.");
+      }
+      const documentId = (payload as { document?: { id?: unknown } }).document?.id;
+      if (typeof documentId !== "string") throw new Error("Unable to create this document right now.");
+      setDocxFile(null);
+      setPasteHtml("");
+      setConvertHtmlOption("refine");
+      clearConversionDraft();
+      setIsConvertModalOpen(false);
+      await fetchDocuments(activeWorkspaceId);
+      setActiveDocumentId(documentId);
+    } catch (error) {
+      setConvertError(error instanceof Error ? error.message : "Unable to create this document right now.");
+    } finally {
+      setIsCreatingConvertedDocument(false);
     }
   };
 
@@ -911,7 +913,7 @@ export default function DecisionRoomApp() {
    * history and timestamps, then returns the replacement projection.
    */
   const runRoomCommand = async (command: string, input: Record<string, unknown>) => {
-    if (roomRevision === null) {
+    if (!activeDocumentId || loadedDocumentId !== activeDocumentId || roomRevision === null) {
       setRoomError("This room has not loaded yet. Please try again.");
       return null;
     }
@@ -1014,6 +1016,15 @@ export default function DecisionRoomApp() {
 
   const handleLogout = () => {
     signOut({ redirect: false });
+  };
+
+  const handleInvitationAccepted = async (room: AcceptedInvitationRoom) => {
+    // Acceptance has already committed direct membership. Refresh only catalog
+    // projections, then navigate through the ordinary authorized room reader.
+    setActiveWorkspaceId(room.workspaceId);
+    await Promise.all([fetchWorkspaces(), fetchDocuments(room.workspaceId)]);
+    setActiveDocumentId(room.id);
+    await loadDocumentState(room.id);
   };
 
   // Selecting a document from WorkspaceNav also closes the mobile/overlay nav
@@ -1125,7 +1136,10 @@ export default function DecisionRoomApp() {
   // Add Comment Submission
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim() || !currentUser) return;
+    // The composer is only opened for commenters, but a role can be revoked
+    // while it remains open. Keep this client-side guard alongside the
+    // server-side capability check rather than submitting a stale action.
+    if (!commentText.trim() || !currentUser || !hasCapability("comment.create")) return;
 
     // COLLAB-002: the gesture that opened the composer decides the anchor
     // type (semantic > text > section precedence) via the pure builder.
@@ -1158,7 +1172,7 @@ export default function DecisionRoomApp() {
   const handleAddReply = async (e: React.FormEvent, commentId: string) => {
     e.preventDefault();
     const draft = (replyDrafts[commentId] || "").trim();
-    if (!draft || !currentUser) return;
+    if (!draft || !currentUser || !hasCapability("comment.create")) return;
     const result = await runRoomCommand("replyToComment", { threadId: commentId, body: draft });
     if (!result) return;
     setReplyDrafts(prev => ({ ...prev, [commentId]: "" }));
@@ -1506,7 +1520,18 @@ export default function DecisionRoomApp() {
     <EmptyState onImport={() => setIsConvertModalOpen(true)} />
   ) : (
     <div className="dr-canvas-frame">
+      {roomError ? <div className="mx-5 mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{roomError}</div> : null}
       {canvasTopline}
+      {semanticArtifact ? <DecisionOutcomePanel
+        documentId={selectedDocumentId}
+        roomRevision={roomRevision}
+        artifact={semanticArtifact}
+        comments={comments}
+        canManageOutcome={hasCapability("decision.outcome_manage")}
+        activeVersionIsLive={currentVersion.status === "Live"}
+        canManageRiskDisposition={hasCapability("risk.disposition_manage")}
+        onCommand={runRoomCommand}
+      /> : null}
       {semanticArtifact && effectivePlan ? (
         <VisualTabs key={semanticArtifact.id} artifact={semanticArtifact} plan={effectivePlan} sourceContent={legacyDocumentSurface} />
       ) : (
@@ -1526,6 +1551,7 @@ export default function DecisionRoomApp() {
         setActiveVersionNum={setActiveVersionNum}
         currentUser={activeDocumentUser}
         setIsConvertModalOpen={setIsConvertModalOpen}
+        canConvertDocument={canCreateDocInWorkspace}
         isCommentsOpen={isCommentsOpen}
         setIsCommentsOpen={setIsCommentsOpen}
         handleLogout={handleLogout}
@@ -1534,6 +1560,8 @@ export default function DecisionRoomApp() {
         roomRevision={roomRevision}
         onRoomState={applyRoomState}
         onAccessLost={() => { clearRoomState(); setRoomError("You no longer have access to this room."); }}
+        onRefreshRoom={async () => { if (activeDocumentId) await loadDocumentState(activeDocumentId); }}
+        onInvitationAccepted={handleInvitationAccepted}
       />
       <TopDecisionBar
         title={semanticArtifact ? semanticArtifact.title : (documents.find((d) => d.id === activeDocumentId)?.title || "Document Preview")}
@@ -1769,22 +1797,29 @@ export default function DecisionRoomApp() {
 
       {/* Convert New Document Modal */}
       {isConvertModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="glass-panel bg-white/95 rounded-3xl shadow-2xl border border-white/40 w-full max-w-lg overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
+        <div className="dr-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            ref={conversionDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="conversion-dialog-heading"
+            tabIndex={-1}
+            className="dr-modal dr-modal-convert w-full max-w-lg overflow-hidden animate-fade-in flex flex-col max-h-[90vh] outline-none"
+          >
             {/* Modal Header */}
-            <div className="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+            <div className="dr-modal-header px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-md font-bold text-slate-900 font-display">Convert New Document</h3>
+                <h3 id="conversion-dialog-heading" className="text-md font-bold text-slate-900 font-display">
+                  {convertedDocument ? "Conversion result" : "Convert New Document"}
+                </h3>
               </div>
-              <button 
-                onClick={() => {
-                  setIsConvertModalOpen(false);
-                  setConvertError("");
-                  setDocxFile(null);
-                  setPasteHtml("");
-                }}
+              <button
+                type="button"
+                onClick={closeConvertModal}
+                disabled={isConverting || isCreatingConvertedDocument}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                aria-label="Close conversion"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1793,10 +1828,79 @@ export default function DecisionRoomApp() {
             {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-5 flex-1 font-sans">
               {convertError && (
-                <div className="bg-red-50 text-red-700 text-xs px-4 py-3 rounded-xl border border-red-100 flex items-start gap-2 animate-fade-in">
+                <div role="alert" className="bg-red-50 text-red-700 text-xs px-4 py-3 rounded-xl border border-red-100 flex items-start gap-2 animate-fade-in">
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{convertError}</span>
                 </div>
+              )}
+
+              {convertedDocument ? (
+                <section aria-labelledby="conversion-result-heading" className="space-y-5">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Ready to create</p>
+                    <h4 ref={conversionResultHeadingRef} id="conversion-result-heading" tabIndex={-1} className="mt-1 text-base font-bold text-slate-900 outline-none">
+                      {convertedDocument.result.generatedTitle}
+                    </h4>
+                    <p className="mt-2 text-xs font-semibold text-indigo-700">
+                      {convertedDocument.result.roomKind === "decision_room"
+                        ? "Decision room"
+                        : "Legacy review document"}
+                    </p>
+                    {convertedDocument.result.oneSentenceSummary && (
+                      <p className="mt-3 text-sm leading-relaxed text-slate-700">
+                        {convertedDocument.result.oneSentenceSummary}
+                      </p>
+                    )}
+                  </div>
+
+                  {convertedDocument.result.counts && (
+                    <div aria-label="Conversion findings" className="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                      {(["decisions", "risks", "tradeoffs", "actions"] as const).map((kind) => (
+                        <span key={kind} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium">
+                          {formatConversionFindingCount(kind, convertedDocument.result.counts![kind])}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {convertedDocument.result.warnings.length > 0 && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-900">
+                      <p className="font-bold">Conversion notes</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4">
+                        {convertedDocument.result.warnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  <p className="text-xs leading-relaxed text-slate-500">
+                    Nothing has been saved yet. Closing this dialog discards this result.
+                  </p>
+                </section>
+              ) : (
+                <>
+              {isConverting && (
+                <section aria-live="polite" aria-label="Conversion progress" className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  {conversionTransport === "json" ? (
+                    <p className="text-xs text-slate-700">Converting strategy memo…</p>
+                  ) : (
+                    <ol className="space-y-2">
+                      {LAUNCH_CONVERSION_STAGES.map((stage) => {
+                        const state = conversionProgress[stage];
+                        return (
+                          <li key={stage} className="flex items-center gap-2 text-xs text-slate-700">
+                            {state === "completed" || state === "skipped" ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                            ) : state === "started" ? (
+                              <span className="h-3.5 w-3.5 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" aria-hidden="true" />
+                            ) : (
+                              <span className="h-3.5 w-3.5 rounded-full border border-slate-300" aria-hidden="true" />
+                            )}
+                            <span>{CONVERSION_STAGE_LABELS[stage]}{state === "skipped" ? " (unavailable)" : ""}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </section>
               )}
 
               {/* Option Tabs */}
@@ -1937,44 +2041,53 @@ export default function DecisionRoomApp() {
                   </div>
                 </div>
               )}
+                </>
+              )}
             </div>
 
             {/* Modal Actions */}
             <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsConvertModalOpen(false);
-                  setConvertError("");
-                  setDocxFile(null);
-                  setPasteHtml("");
-                }}
-                disabled={isConverting}
-                className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConvertSubmit}
-                data-testid="convert-submit-btn"
-                disabled={isConverting || (convertOption === "docx" ? !docxFile : !pasteHtml.trim())}
-                className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-md shadow-indigo-100 cursor-pointer"
-              >
-                {isConverting ? (
-                  <>
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin mr-1"></div>
-                    {conversionStep === 0 && "Ingesting document..."}
-                    {conversionStep === 1 && "Synthesizing structure via LLM..."}
-                    {conversionStep === 2 && "Validating progressive disclosure..."}
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Convert
-                  </>
-                )}
-              </button>
+              {convertedDocument ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={clearConversionDraft}
+                    disabled={isCreatingConvertedDocument}
+                    className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCreateConvertedDocument}
+                    data-testid="conversion-confirm-create"
+                    disabled={isCreatingConvertedDocument}
+                    className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-md shadow-indigo-100 cursor-pointer"
+                  >
+                    {isCreatingConvertedDocument ? "Creating…" : convertedDocument.result.roomKind === "decision_room" ? "Create decision room" : "Create legacy review document"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={closeConvertModal}
+                    disabled={isConverting}
+                    className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConvertSubmit}
+                    data-testid="convert-submit-btn"
+                    disabled={isConverting || (convertOption === "docx" ? !docxFile : !pasteHtml.trim())}
+                    className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-md shadow-indigo-100 cursor-pointer"
+                  >
+                    {isConverting ? "Converting…" : <><Sparkles className="h-3.5 w-3.5" /> Convert</>}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -1982,10 +2095,10 @@ export default function DecisionRoomApp() {
 
       {/* Create New Document Modal */}
       {isCreateDocModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
+        <div className="dr-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="dr-modal dr-modal-create w-full max-w-lg overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+            <div className="dr-modal-header px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-indigo-600" />
                 <h3 className="text-md font-bold text-slate-900 font-display">Create New Document</h3>
@@ -2149,14 +2262,14 @@ export default function DecisionRoomApp() {
       {/* Onboarding Tour Popover */}
       {tourStep !== null && (
         <div
-          className={`fixed z-[9999] bottom-6 ${
+          className={`dr-tour-card fixed z-[9999] bottom-6 ${
             tourStep === 3 ? "left-6" : "right-6"
-          } max-w-sm w-[360px] bg-slate-900 text-slate-100 border border-slate-800 shadow-2xl rounded-2xl p-5 animate-in fade-in slide-in-from-bottom-5 duration-300 font-sans`}
+          } max-w-sm w-[calc(100vw-3rem)] p-5 animate-in fade-in slide-in-from-bottom-5 duration-300 font-sans`}
         >
           <div className="space-y-4">
             {/* Step header */}
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest font-mono">
+              <span className="dr-tour-eyebrow text-[10px] font-bold uppercase tracking-widest font-mono">
                 Tour Guide · Step {tourStep + 1} of {TOUR_STEPS.length}
               </span>
               <button
@@ -2164,7 +2277,7 @@ export default function DecisionRoomApp() {
                   setTourStep(null);
                   localStorage.setItem("onboarding_tour_completed", "true");
                 }}
-                className="text-slate-500 hover:text-slate-300 transition-colors bg-transparent border-0 cursor-pointer"
+                className="dr-tour-dismiss transition-colors bg-transparent border-0 cursor-pointer"
                 title="Skip Tour"
               >
                 <X className="h-4 w-4" />
@@ -2173,22 +2286,22 @@ export default function DecisionRoomApp() {
 
             {/* Title & Description */}
             <div className="space-y-1.5">
-              <h4 className="text-sm font-bold text-white leading-snug">
+              <h4 className="dr-tour-title text-sm font-bold leading-snug">
                 {TOUR_STEPS[tourStep].title}
               </h4>
-              <p className="text-xs text-slate-300 leading-relaxed font-normal">
+              <p className="dr-tour-copy text-xs leading-relaxed font-normal">
                 {TOUR_STEPS[tourStep].description}
               </p>
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+            <div className="dr-tour-actions flex items-center justify-between pt-2 border-t">
               <button
                 onClick={() => {
                   setTourStep(null);
                   localStorage.setItem("onboarding_tour_completed", "true");
                 }}
-                className="text-xs text-slate-400 hover:text-slate-200 transition-colors font-medium cursor-pointer bg-transparent border-0"
+                className="dr-tour-skip text-xs transition-colors font-medium cursor-pointer bg-transparent border-0"
               >
                 Skip Tour
               </button>
@@ -2197,7 +2310,7 @@ export default function DecisionRoomApp() {
                 {tourStep > 0 && (
                   <button
                     onClick={() => setTourStep(tourStep - 1)}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors cursor-pointer"
+                    className="dr-tour-back px-2.5 py-1.5 rounded-lg font-semibold text-xs transition-colors cursor-pointer"
                   >
                     Back
                   </button>
@@ -2211,7 +2324,7 @@ export default function DecisionRoomApp() {
                       localStorage.setItem("onboarding_tour_completed", "true");
                     }
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-950 transition-colors cursor-pointer"
+                  className="dr-tour-next px-3.5 py-1.5 rounded-lg font-bold text-xs transition-colors cursor-pointer"
                 >
                   {tourStep === TOUR_STEPS.length - 1 ? "Finish" : "Next"}
                 </button>

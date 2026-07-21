@@ -39,6 +39,7 @@ const VALID_CAPABILITIES: ReadonlySet<Capability> = new Set([
   "comment.resolve", "comment.reopen", "room.edit", "version.create", "version.regenerate",
   "source.lock", "agent.export", "version.publish", "member.manage", "room.archive",
   "ownership.transfer", "workspace.create_document", "workspace.member_manage",
+  "outcome.read", "risk.disposition_manage", "decision.outcome_manage",
 ]);
 
 function validCommentSnapshot(comment: unknown): boolean {

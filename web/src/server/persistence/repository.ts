@@ -11,6 +11,11 @@ import type {
   WorkspaceId,
   WorkspaceMembership,
 } from "htmlcollab-app/persistence";
+import type {
+  DecisionOutcomeEvent,
+  DecisionOutcomeSnapshot,
+  RiskDispositionSnapshot,
+} from "htmlcollab-app/launch";
 
 /**
  * Server-only persistence boundary.  HTTP handlers deliberately receive no
@@ -63,7 +68,19 @@ export interface RoomInvitationRecord {
   expiresAt: string;
   acceptedAt?: string;
   acceptedByAccountId?: AccountId;
-  status?: "pending" | "accepted" | "revoked" | "expired";
+  status?: "pending" | "accepted" | "declined" | "revoked" | "expired";
+}
+
+/** Deliberately minimal pre-membership projection for the account invitation inbox. */
+export interface PendingRoomInvitationCard {
+  id: string;
+  intendedRole: Exclude<RoomRole, "owner">;
+  expiresAt: string;
+  inviterDisplayName: string;
+  workspaceName: string;
+  roomTitle: string;
+  roomKind: DocumentStateV2["kind"];
+  revision: number;
 }
 
 export interface WorkspaceInvitationRecord {
@@ -85,15 +102,43 @@ export interface DocumentMetadataRecord {
   archivedByAccountId?: AccountId;
 }
 
+/** Normalized, explicit lifecycle state. It never represents reviewer activity. */
+export interface DecisionOutcomeRecord extends DecisionOutcomeSnapshot {
+  documentId: DocumentId;
+  updatedByAccountId?: AccountId;
+  updatedAt: string;
+}
+
+export interface DecisionOutcomeEventRecord extends DecisionOutcomeEvent {
+  id: string;
+  documentId: DocumentId;
+  actorAccountId: AccountId;
+  occurredAt: number;
+}
+
+export interface RiskDispositionRecord extends RiskDispositionSnapshot {
+  documentId: DocumentId;
+  updatedByAccountId: AccountId;
+  updatedAt: string;
+}
+
+/** Safe direct-member projection for the outcome route and command responses. */
+export interface RoomOutcomeSnapshot {
+  outcome: DecisionOutcomeSnapshot | null;
+  outcomeEvents: readonly DecisionOutcomeEvent[];
+  riskDispositions: readonly RiskDispositionSnapshot[];
+  revision: number;
+}
+
 export type AuditEventType =
   | "workspace.created" | "workspace.member_added" | "workspace.member_removed"
   | "workspace.member_invited" | "workspace.invitation_accepted" | "workspace.invitation_revoked"
   | "comment.created" | "comment.replied" | "comment.resolved" | "comment.reopened"
   | "verdict.set_self" | "version.created" | "version.edited" | "version.regenerated"
   | "version.published" | "source.locked" | "source.unlocked" | "document.created"
-  | "room.archived" | "member.invited" | "member.invitation_accepted"
+  | "room.archived" | "member.invited" | "member.invitation_accepted" | "member.invitation_declined" | "member.invitation_revoked"
   | "member.role_changed" | "member.removed" | "ownership.transferred" | "agent.ask_succeeded"
-  | "agent.exported";
+  | "agent.exported" | "decision.decided" | "decision.relitigated" | "risk.disposition_set";
 
 export interface AuditEventRecord {
   id: string;
@@ -160,6 +205,9 @@ export interface DocumentDomainEnvironment {
   roomMemberships: readonly RoomMembership[];
   roomInvitations: readonly RoomInvitationRecord[];
   metadata: Readonly<DocumentMetadataRecord>;
+  outcome?: Readonly<DecisionOutcomeRecord>;
+  outcomeEvents: readonly DecisionOutcomeEventRecord[];
+  riskDispositions: readonly RiskDispositionRecord[];
 }
 
 export interface DocumentDomainMutation<T> {
@@ -170,6 +218,9 @@ export interface DocumentDomainMutation<T> {
   metadata?: DocumentMetadataRecord;
   auditEvents?: readonly AuditEventRecord[];
   agentRuns?: readonly AgentRunRecord[];
+  outcome?: DecisionOutcomeRecord;
+  outcomeEvents?: readonly DecisionOutcomeEventRecord[];
+  riskDispositions?: readonly RiskDispositionRecord[];
 }
 
 export type DocumentDomainCommand<T> = (
@@ -195,6 +246,9 @@ export interface PersistedSnapshot {
   documentMetadata?: readonly DocumentMetadataRecord[];
   auditEvents?: readonly AuditEventRecord[];
   agentRuns?: readonly AgentRunRecord[];
+  decisionOutcomes?: readonly DecisionOutcomeRecord[];
+  decisionOutcomeEvents?: readonly DecisionOutcomeEventRecord[];
+  riskDispositions?: readonly RiskDispositionRecord[];
 }
 
 /**
@@ -221,8 +275,14 @@ export interface PersistenceRepository {
   getRoomRole(accountId: AccountId, documentId: DocumentId): Promise<RoomRole | null>;
   listRoomMembers(accountId: AccountId, documentId: DocumentId): Promise<readonly RoomMemberRecord[]>;
   acceptRoomInvitation(input: { accountId: AccountId; documentId: DocumentId; invitationId: string; expectedRevision: number }): Promise<CommandResult<RoomInvitationRecord>>;
+  /** Caller-scoped primary viewer inbox; it never exposes document content or membership. */
+  listPendingRoomInvitationCards(accountId: AccountId): Promise<readonly PendingRoomInvitationCard[]>;
+  acceptPendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<RoomInvitationRecord>>;
+  declinePendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<RoomInvitationRecord>>;
   revokeRoomInvitation(input: { accountId: AccountId; documentId: DocumentId; invitationId: string; expectedRevision: number }): Promise<CommandResult<RoomInvitationRecord>>;
   readRoom(accountId: AccountId, documentId: DocumentId): Promise<RoomRead | null>;
+  /** A direct-member, non-audited outcome read. Legacy rooms return null. */
+  readRoomOutcomes(accountId: AccountId, documentId: DocumentId): Promise<RoomOutcomeSnapshot | null>;
   runDocumentCommand<T>(context: DocumentCommandContext, command: DocumentCommand<T>): Promise<CommandResult<T>>;
   /** Server-domain transaction; callbacks are code, never request payloads. */
   runDocumentDomainCommand<T>(context: DocumentCommandContext, command: DocumentDomainCommand<T>): Promise<CommandResult<T>>;
@@ -272,6 +332,28 @@ export class WorkspaceAccessDeniedError extends Error {
 
 export function cloneValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
+}
+
+const PHASE10_AUDIT_METADATA: Readonly<Record<string, readonly string[]>> = {
+  "decision.decided": [],
+  "decision.relitigated": ["reason"],
+  "risk.disposition_set": ["semanticNodeId", "disposition"],
+  "member.invitation_declined": ["invitationId"],
+  "member.invitation_revoked": ["invitationId"],
+};
+
+function validPhase10AuditMetadata(event: AuditEventRecord): boolean {
+  const allowed = PHASE10_AUDIT_METADATA[event.type];
+  if (!allowed) return true;
+  const keys = Object.keys(event.metadata);
+  if (keys.some((key) => !allowed.includes(key))) return false;
+  if (event.type === "decision.relitigated") return ["new_evidence", "assumption_failed", "execution_change", "stakeholder_disagreement", "other"].includes(event.metadata.reason as string);
+  if (event.type === "risk.disposition_set") return typeof event.metadata.semanticNodeId === "string"
+    && ["open", "mitigated", "accepted"].includes(event.metadata.disposition as string);
+  if (event.type === "member.invitation_declined" || event.type === "member.invitation_revoked") {
+    return typeof event.metadata.invitationId === "string";
+  }
+  return keys.length === 0;
 }
 
 export function validateSnapshot(snapshot: PersistedSnapshot): void {
@@ -360,7 +442,7 @@ export function validateSnapshot(snapshot: PersistedSnapshot): void {
       || !accountIds.has(invitation.invitedByAccountId) || !invitation.normalizedUsername
       || !["viewer", "commenter", "collaborator"].includes(invitation.role)
       || !invitation.createdAt || !invitation.expiresAt
-      || !["pending", "accepted", "revoked", "expired"].includes(status)
+      || !["pending", "accepted", "declined", "revoked", "expired"].includes(status)
       || (status === "accepted") !== Boolean(invitation.acceptedAt && invitation.acceptedByAccountId)) {
       throw new PersistenceValidationError("room invitation is invalid");
     }
@@ -392,11 +474,44 @@ export function validateSnapshot(snapshot: PersistedSnapshot): void {
     }
     metadataIds.add(metadata.documentId);
   }
+  const outcomeIds = new Set<string>();
+  for (const outcome of snapshot.decisionOutcomes ?? []) {
+    if (outcomeIds.has(outcome.documentId) || !documentIds.has(outcome.documentId)
+      || !["open", "decided"].includes(outcome.status)
+      || !outcome.updatedAt || Number.isNaN(Date.parse(outcome.updatedAt)) || (outcome.updatedByAccountId && !accountIds.has(outcome.updatedByAccountId))
+      || [outcome.startedAt, outcome.firstDecidedAt, outcome.currentDecidedAt].some((value) => value !== null && (!Number.isFinite(value) || value < 0))
+      || (outcome.status === "decided" && (outcome.startedAt === null || outcome.firstDecidedAt === null || outcome.currentDecidedAt === null))
+      || (outcome.startedAt !== null && outcome.firstDecidedAt !== null && outcome.firstDecidedAt < outcome.startedAt)
+      || (outcome.firstDecidedAt !== null && outcome.currentDecidedAt !== null && outcome.currentDecidedAt < outcome.firstDecidedAt)) {
+      throw new PersistenceValidationError("decision outcome is invalid");
+    }
+    outcomeIds.add(outcome.documentId);
+  }
+  const outcomeEventIds = new Set<string>();
+  for (const event of snapshot.decisionOutcomeEvents ?? []) {
+    if (!event.id || outcomeEventIds.has(event.id) || !documentIds.has(event.documentId) || !accountIds.has(event.actorAccountId)
+      || !["decided", "relitigated"].includes(event.type) || !Number.isFinite(event.occurredAt)
+      || (event.type === "relitigated" && !["new_evidence", "assumption_failed", "execution_change", "stakeholder_disagreement", "other"].includes(event.reason ?? ""))
+      || (event.type === "decided" && event.reason !== undefined)) {
+      throw new PersistenceValidationError("decision outcome event is invalid");
+    }
+    outcomeEventIds.add(event.id);
+  }
+  const riskDispositionPairs = new Set<string>();
+  for (const disposition of snapshot.riskDispositions ?? []) {
+    const pair = `${disposition.documentId}\u0000${disposition.semanticNodeId}`;
+    if (!documentIds.has(disposition.documentId) || !disposition.semanticNodeId || riskDispositionPairs.has(pair)
+      || !["open", "mitigated", "accepted"].includes(disposition.disposition)
+      || !accountIds.has(disposition.updatedByAccountId) || !disposition.updatedAt) {
+      throw new PersistenceValidationError("risk disposition is invalid");
+    }
+    riskDispositionPairs.add(pair);
+  }
   const auditIds = new Set<string>();
   for (const event of snapshot.auditEvents ?? []) {
     if (!event.id || auditIds.has(event.id) || !accountIds.has(event.actorAccountId) || !event.occurredAt
       || (event.documentId && !documentIds.has(event.documentId))
-      || (event.workspaceId && !workspaceIds.has(event.workspaceId))) {
+      || (event.workspaceId && !workspaceIds.has(event.workspaceId)) || !validPhase10AuditMetadata(event)) {
       throw new PersistenceValidationError("audit event is invalid");
     }
     auditIds.add(event.id);
@@ -461,4 +576,24 @@ export function applyDocumentDomainCommand<T>(
   const validation = validateDocumentStateV2(revised);
   if (!validation.valid) throw new PersistenceValidationError(`command produced invalid document state: ${validation.errors.join("; ")}`);
   return { ok: true, state: revised, value: { ...cloneValue(mutation), state: revised } };
+}
+
+export function roomOutcomeSnapshot(
+  state: DocumentStateV2,
+  outcome: DecisionOutcomeRecord | undefined,
+  outcomeEvents: readonly DecisionOutcomeEventRecord[],
+  riskDispositions: readonly RiskDispositionRecord[],
+): RoomOutcomeSnapshot | null {
+  if (state.kind !== "decision_room") return null;
+  return {
+    outcome: outcome ? {
+      status: outcome.status,
+      startedAt: outcome.startedAt,
+      firstDecidedAt: outcome.firstDecidedAt,
+      currentDecidedAt: outcome.currentDecidedAt,
+    } : null,
+    outcomeEvents: outcomeEvents.map(({ type, occurredAt, reason }) => ({ type, occurredAt, ...(reason ? { reason } : {}) })),
+    riskDispositions: riskDispositions.map(({ semanticNodeId, disposition }) => ({ semanticNodeId, disposition })),
+    revision: state.revision,
+  };
 }

@@ -16,7 +16,8 @@
     "./agent/client": "./dist/agent/client.js",
     "./persistence": "./dist/persistence/index.js",
     "./visual": "./dist/visual/index.js",
-    "./ingest": "./dist/ingest/index.js"
+    "./ingest": "./dist/ingest/index.js",
+    "./launch": "./dist/launch/index.js"
   },
   "description": "HTMLCollab MVP — ingestion layer (P2-T1). Accepts .docx upload and GDoc HTML paste; produces TipTap-compatible JSON AST IR.",
   "scripts": {

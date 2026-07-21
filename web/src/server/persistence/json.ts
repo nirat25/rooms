@@ -29,6 +29,7 @@ import {
   type WorkspaceInvitationRecord,
   type AuditEventRecord,
   type AuditEventType,
+  roomOutcomeSnapshot,
 } from "./repository";
 
 const JSON_SCHEMA_VERSION = 1;
@@ -54,6 +55,7 @@ function emptyStore(): JsonStore {
     schemaVersion: JSON_SCHEMA_VERSION,
     accounts: [], workspaces: [], workspaceMemberships: [], roomMemberships: [], documents: [],
     roomInvitations: [], workspaceInvitations: [], documentMetadata: [], auditEvents: [], agentRuns: [],
+    decisionOutcomes: [], decisionOutcomeEvents: [], riskDispositions: [],
   };
 }
 
@@ -98,6 +100,7 @@ function parseStore(raw: string, filePath: string): JsonStore {
   const allowedKeys = new Set([
     "schemaVersion", "accounts", "workspaces", "workspaceMemberships", "roomMemberships", "documents",
     "roomInvitations", "workspaceInvitations", "documentMetadata", "auditEvents", "agentRuns",
+    "decisionOutcomes", "decisionOutcomeEvents", "riskDispositions",
   ]);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || (parsed as { schemaVersion?: unknown }).schemaVersion !== JSON_SCHEMA_VERSION || Object.keys(parsed).some((key) => !allowedKeys.has(key))) {
     throw new Error(`JSON persistence file has an unsupported schema (${filePath})`);
@@ -207,6 +210,10 @@ export class JsonPersistenceRepository implements PersistenceRepository {
   async listWorkspaces(accountId: AccountId): Promise<readonly WorkspaceRecord[]> {
     const store = await this.store();
     const ids = new Set(store.workspaceMemberships.filter((membership) => membership.accountId === accountId).map((membership) => membership.workspaceId));
+    const directDocumentIds = new Set(store.roomMemberships.filter((membership) => membership.accountId === accountId).map((membership) => membership.documentId));
+    for (const document of store.documents) {
+      if (directDocumentIds.has(document.documentId)) ids.add(document.workspaceId);
+    }
     return cloneValue(store.workspaces.filter((workspace) => ids.has(workspace.id)));
   }
 
@@ -330,6 +337,59 @@ export class JsonPersistenceRepository implements PersistenceRepository {
     }));
   }
 
+  async listPendingRoomInvitationCards(accountId: AccountId) {
+    const store = await this.store();
+    const account = store.accounts.find((item) => item.id === accountId);
+    if (!account) return [];
+    const now = Date.now();
+    return cloneValue((store.roomInvitations ?? []).flatMap((invitation) => {
+      const status = invitation.status ?? (invitation.acceptedAt ? "accepted" : "pending");
+      if (status !== "pending" || invitation.normalizedUsername !== account.normalizedUsername
+        || new Date(invitation.expiresAt).valueOf() <= now) return [];
+      const state = store.documents.find((item) => item.documentId === invitation.documentId);
+      const workspace = state && store.workspaces.find((item) => item.id === state.workspaceId);
+      const inviter = store.accounts.find((item) => item.id === invitation.invitedByAccountId);
+      return state && workspace && inviter ? [{ id: invitation.id, intendedRole: invitation.role, expiresAt: invitation.expiresAt,
+        inviterDisplayName: inviter.username, workspaceName: workspace.name, roomTitle: state.title, roomKind: state.kind, revision: state.revision }] : [];
+    }));
+  }
+
+  async acceptPendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<import("./repository").RoomInvitationRecord>> {
+    return withFileLock(this.filePath, async () => {
+      const store = await this.store();
+      const invitation = (store.roomInvitations ?? []).find((item) => item.id === input.invitationId);
+      const account = store.accounts.find((item) => item.id === input.accountId);
+      if (!invitation || !account || invitation.normalizedUsername !== account.normalizedUsername
+        || invitation.status !== undefined && invitation.status !== "pending" || invitation.acceptedAt || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
+      const index = store.documents.findIndex((state) => state.documentId === invitation.documentId);
+      if (index < 0) throw new DocumentNotFoundError(invitation.documentId);
+      const state = store.documents[index]!;
+      if (state.revision !== input.expectedRevision) return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision };
+      if (store.roomMemberships.some((item) => item.documentId === invitation.documentId && item.accountId === input.accountId)) throw new PersistenceValidationError("already a room member");
+      const now = new Date().toISOString(); const nextState = { ...state, revision: state.revision + 1 }; const documents = [...store.documents]; documents[index] = nextState;
+      const roomInvitations = (store.roomInvitations ?? []).map((item) => item.id === invitation.id ? { ...item, status: "accepted" as const, acceptedAt: now, acceptedByAccountId: input.accountId } : item);
+      const value = { ...invitation, status: "accepted" as const, acceptedAt: now, acceptedByAccountId: input.accountId };
+      const next = { ...store, documents, roomInvitations, roomMemberships: [...store.roomMemberships, { documentId: invitation.documentId, accountId: input.accountId, role: invitation.role, createdAt: now }], auditEvents: [...(store.auditEvents ?? []), { id: `invite-accepted-${invitation.id}`, type: "member.invitation_accepted" as const, actorAccountId: input.accountId, documentId: invitation.documentId, workspaceId: state.workspaceId, occurredAt: now, metadata: { invitationId: invitation.id } }] };
+      validateSnapshot(next); await writeStoreAtomically(this.filePath, next);
+      return { ok: true, state: cloneValue(nextState), value: cloneValue(value) };
+    });
+  }
+
+  async declinePendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<import("./repository").RoomInvitationRecord>> {
+    return withFileLock(this.filePath, async () => {
+      const store = await this.store(); const invitation = (store.roomInvitations ?? []).find((item) => item.id === input.invitationId); const account = store.accounts.find((item) => item.id === input.accountId);
+      if (!invitation || !account || invitation.normalizedUsername !== account.normalizedUsername || invitation.status !== undefined && invitation.status !== "pending" || invitation.acceptedAt || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
+      const index = store.documents.findIndex((state) => state.documentId === invitation.documentId); if (index < 0) throw new DocumentNotFoundError(invitation.documentId); const state = store.documents[index]!;
+      if (state.revision !== input.expectedRevision) return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision };
+      const now = new Date().toISOString(); const nextState = { ...state, revision: state.revision + 1 }; const documents = [...store.documents]; documents[index] = nextState;
+      const roomInvitations = (store.roomInvitations ?? []).map((item) => item.id === invitation.id ? { ...item, status: "declined" as const } : item);
+      const value = { ...invitation, status: "declined" as const };
+      const next = { ...store, documents, roomInvitations, auditEvents: [...(store.auditEvents ?? []), { id: `invite-declined-${invitation.id}`, type: "member.invitation_declined" as const, actorAccountId: input.accountId, documentId: invitation.documentId, workspaceId: state.workspaceId, occurredAt: now, metadata: { invitationId: invitation.id } }] };
+      validateSnapshot(next); await writeStoreAtomically(this.filePath, next);
+      return { ok: true, state: cloneValue(nextState), value: cloneValue(value) };
+    });
+  }
+
   async acceptRoomInvitation(input: { accountId: AccountId; documentId: DocumentId; invitationId: string; expectedRevision: number }): Promise<CommandResult<import("./repository").RoomInvitationRecord>> {
     return withFileLock(this.filePath, async () => {
       const store = await this.store();
@@ -339,7 +399,7 @@ export class JsonPersistenceRepository implements PersistenceRepository {
       if (current.revision !== input.expectedRevision) return { ok: false, status: 409, code: "revision_conflict", currentRevision: current.revision };
       const account = store.accounts.find((item) => item.id === input.accountId);
       const invitation = (store.roomInvitations ?? []).find((item) => item.id === input.invitationId && item.documentId === input.documentId);
-      if (!account || !invitation || invitation.acceptedAt || invitation.status === "revoked" || invitation.normalizedUsername !== account.normalizedUsername || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
+      if (!account || !invitation || invitation.acceptedAt || invitation.status !== undefined && invitation.status !== "pending" || invitation.normalizedUsername !== account.normalizedUsername || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
       if (store.roomMemberships.some((item) => item.documentId === input.documentId && item.accountId === input.accountId)) throw new PersistenceValidationError("already a room member");
       const now = new Date().toISOString(); const state = { ...current, revision: current.revision + 1 }; const documents = [...store.documents]; documents[index] = state;
       const roomInvitations = (store.roomInvitations ?? []).map((item) => item.id === invitation.id ? { ...item, status: "accepted" as const, acceptedAt: now, acceptedByAccountId: input.accountId } : item);
@@ -355,10 +415,14 @@ export class JsonPersistenceRepository implements PersistenceRepository {
       if (index < 0) throw new DocumentNotFoundError(input.documentId); const state = store.documents[index]!;
       if (state.revision !== input.expectedRevision) return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision };
       if (!(await this.getRoomRole(input.accountId, input.documentId)) || (await this.getRoomRole(input.accountId, input.documentId)) !== "owner") throw new RoomAccessDeniedError();
-      const invitation = (store.roomInvitations ?? []).find((item) => item.id === input.invitationId && item.documentId === input.documentId); if (!invitation || invitation.acceptedAt) throw new PersistenceValidationError("invitation unavailable");
+      const invitation = (store.roomInvitations ?? []).find((item) => item.id === input.invitationId && item.documentId === input.documentId);
+      const status = invitation?.status ?? (invitation?.acceptedAt ? "accepted" : "pending");
+      if (!invitation || status !== "pending" || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new PersistenceValidationError("invitation unavailable");
       const nextState = { ...state, revision: state.revision + 1 }; const documents = [...store.documents]; documents[index] = nextState;
       const roomInvitations = (store.roomInvitations ?? []).map((item) => item.id === invitation.id ? { ...item, status: "revoked" as const } : item);
-      await writeStoreAtomically(this.filePath, { ...store, documents, roomInvitations });
+      await writeStoreAtomically(this.filePath, { ...store, documents, roomInvitations, auditEvents: [...(store.auditEvents ?? []),
+        { id: `invite-revoked-${invitation.id}`, type: "member.invitation_revoked", actorAccountId: input.accountId, documentId: input.documentId,
+          workspaceId: state.workspaceId, occurredAt: new Date().toISOString(), metadata: { invitationId: invitation.id } }] });
       return { ok: true, state: cloneValue(nextState), value: { ...cloneValue(invitation), status: "revoked" } };
     });
   }
@@ -368,6 +432,17 @@ export class JsonPersistenceRepository implements PersistenceRepository {
     const role = store.roomMemberships.find((membership) => membership.accountId === accountId && membership.documentId === documentId)?.role;
     const state = store.documents.find((item) => item.documentId === documentId);
     return role && state ? roomProjection(state, role) : null;
+  }
+
+  async readRoomOutcomes(accountId: AccountId, documentId: DocumentId) {
+    const room = await this.readRoom(accountId, documentId);
+    if (!room) return null;
+    const store = await this.store();
+    return cloneValue(roomOutcomeSnapshot(room.state,
+      store.decisionOutcomes?.find((item) => item.documentId === documentId),
+      (store.decisionOutcomeEvents ?? []).filter((item) => item.documentId === documentId),
+      (store.riskDispositions ?? []).filter((item) => item.documentId === documentId),
+    ));
   }
 
   async runDocumentCommand<T>(context: DocumentCommandContext, command: DocumentCommand<T>): Promise<CommandResult<T>> {
@@ -402,6 +477,9 @@ export class JsonPersistenceRepository implements PersistenceRepository {
         roomMemberships: store.roomMemberships.filter((membership) => membership.documentId === context.documentId),
         roomInvitations: (store.roomInvitations ?? []).filter((invitation) => invitation.documentId === context.documentId),
         metadata: store.documentMetadata?.find((metadata) => metadata.documentId === context.documentId) ?? { documentId: context.documentId },
+        outcome: store.decisionOutcomes?.find((item) => item.documentId === context.documentId),
+        outcomeEvents: (store.decisionOutcomeEvents ?? []).filter((item) => item.documentId === context.documentId),
+        riskDispositions: (store.riskDispositions ?? []).filter((item) => item.documentId === context.documentId),
       }, context, command);
       if (!result.ok) return result;
       const mutation = result.value;
@@ -422,6 +500,15 @@ export class JsonPersistenceRepository implements PersistenceRepository {
           : (store.documentMetadata ?? []),
         auditEvents: [...(store.auditEvents ?? []), ...(mutation.auditEvents ?? [])],
         agentRuns: [...(store.agentRuns ?? []), ...(mutation.agentRuns ?? [])],
+        decisionOutcomes: mutation.outcome
+          ? [...(store.decisionOutcomes ?? []).filter((item) => item.documentId !== context.documentId), mutation.outcome]
+          : (store.decisionOutcomes ?? []),
+        decisionOutcomeEvents: mutation.outcomeEvents
+          ? [...(store.decisionOutcomeEvents ?? []).filter((item) => item.documentId !== context.documentId), ...mutation.outcomeEvents]
+          : (store.decisionOutcomeEvents ?? []),
+        riskDispositions: mutation.riskDispositions
+          ? [...(store.riskDispositions ?? []).filter((item) => item.documentId !== context.documentId), ...mutation.riskDispositions]
+          : (store.riskDispositions ?? []),
       };
       validateSnapshot(next);
       await writeStoreAtomically(this.filePath, next);
@@ -465,7 +552,10 @@ function assertDomainSideEffects<T>(
 ): void {
   if (mutation.roomMemberships?.some((membership) => membership.documentId !== context.documentId)
     || mutation.roomInvitations?.some((invitation) => invitation.documentId !== context.documentId)
-    || (mutation.metadata && mutation.metadata.documentId !== context.documentId)) {
+    || (mutation.metadata && mutation.metadata.documentId !== context.documentId)
+    || (mutation.outcome && mutation.outcome.documentId !== context.documentId)
+    || mutation.outcomeEvents?.some((event) => event.documentId !== context.documentId)
+    || mutation.riskDispositions?.some((disposition) => disposition.documentId !== context.documentId)) {
     throw new PersistenceValidationError("document command attempted a cross-document side effect");
   }
   if (mutation.auditEvents?.some((event) => event.actorAccountId !== context.accountId

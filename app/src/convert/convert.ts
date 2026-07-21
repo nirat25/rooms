@@ -88,7 +88,8 @@ export function stripFences(s: string): string {
  */
 export async function convertIR(
   doc: TipTapDoc,
-  progress: ProgressReporter = silentReporter
+  progress: ProgressReporter = silentReporter,
+  signal?: AbortSignal,
 ): Promise<ConversionResult> {
   progress.report("converting", `Sending to ${getModel("convert")}…`);
 
@@ -97,6 +98,7 @@ export async function convertIR(
     system: SYSTEM,
     user: buildPrompt(doc),
     maxTokens: 16384, // large docs can overflow 8k
+    signal,
   });
 
   const html = stripFences(rawHtml);

@@ -8,10 +8,12 @@ import type {
 import type { AnchorTarget, Comment, Verdict } from "htmlcollab-app/collab";
 import type { SemanticArtifact } from "htmlcollab-app/semantic";
 import type { VisualPlan } from "htmlcollab-app/visual";
+import { isRelitigationReason, type RelitigationReason, type RiskDisposition } from "htmlcollab-app/launch";
 import {
   type AgentRunRecord, type CommandResult,
   type DocumentCommandContext, type DocumentDomainEnvironment, type DocumentDomainMutation,
   type PersistenceRepository, type RoomInvitationRecord,
+  type DecisionOutcomeEventRecord, type DecisionOutcomeRecord, type RiskDispositionRecord, type RoomOutcomeSnapshot,
 } from "./repository";
 
 const MAX_BODY_LENGTH = 20_000;
@@ -65,6 +67,8 @@ interface AskMetadataCommand extends BaseDocumentInput {
   preset?: string;
   semanticArtifactFingerprint?: string;
 }
+interface MarkRelitigatedCommand extends BaseDocumentInput { reason: RelitigationReason; }
+interface SetRiskDispositionCommand extends BaseDocumentInput { semanticNodeId: string; disposition: RiskDisposition; }
 interface CreateDocumentCommand {
   accountId: AccountId;
   workspaceId: WorkspaceId;
@@ -110,6 +114,13 @@ function allowlistedTarget(value: unknown): AnchorTarget {
 
 function assertRole(role: unknown): asserts role is Exclude<RoomRole, "owner"> {
   if (role !== "viewer" && role !== "commenter" && role !== "collaborator") throw new CommandValidationError("invalid room role");
+}
+
+function isActiveRoomInvitation(invitation: RoomInvitationRecord, normalizedUsername: string, now: number): boolean {
+  const status = invitation.status ?? (invitation.acceptedAt ? "accepted" : "pending");
+  return invitation.normalizedUsername === normalizedUsername
+    && status === "pending"
+    && new Date(invitation.expiresAt).valueOf() > now;
 }
 
 function activeVersion(state: Readonly<DocumentStateV2>): DocumentVersionSnapshot {
@@ -307,9 +318,89 @@ export class PersistenceCommandService {
       const { iso } = this.timestamp();
       const published = { ...target, status: "Live" as const, publishedAt: iso, publishedByAccountId: input.accountId };
       const versions = environment.state.versions.map((version) => version.id === target.id ? published : version);
+      // A risk disposition can create the open row before publication. First
+      // Live still owns the clock start, and never resets it on later publishes.
+      const outcome = environment.state.kind === "decision_room" && (!environment.outcome || environment.outcome.startedAt === null)
+        ? { ...(environment.outcome ?? { documentId: input.documentId, status: "open" as const, firstDecidedAt: null, currentDecidedAt: null }),
+          startedAt: this.now().valueOf(), updatedByAccountId: input.accountId, updatedAt: iso }
+        : undefined;
       return { state: { ...environment.state, versions, activeVersionNumber: target.versionNumber }, value: published,
+        ...(outcome ? { outcome } : {}),
         auditEvents: [{ id: this.id(), type: "version.published", actorAccountId: input.accountId, documentId: input.documentId,
           workspaceId: environment.state.workspaceId, occurredAt: iso, metadata: { versionNumber: target.versionNumber } }] };
+    });
+  }
+
+  private outcomeValue(
+    environment: Readonly<DocumentDomainEnvironment>,
+    outcome: DecisionOutcomeRecord,
+    events: readonly DecisionOutcomeEventRecord[],
+    risks: readonly RiskDispositionRecord[],
+  ): RoomOutcomeSnapshot {
+    return {
+      outcome: { status: outcome.status, startedAt: outcome.startedAt, firstDecidedAt: outcome.firstDecidedAt, currentDecidedAt: outcome.currentDecidedAt },
+      outcomeEvents: events.map(({ type, occurredAt, reason }) => ({ type, occurredAt, ...(reason ? { reason } : {}) })),
+      riskDispositions: risks.map(({ semanticNodeId, disposition }) => ({ semanticNodeId, disposition })),
+      revision: environment.state.revision + 1,
+    };
+  }
+
+  markDecisionDecided(input: BaseDocumentInput): Promise<CommandResult<RoomOutcomeSnapshot>> {
+    return this.execute(input, "decision.outcome_manage", (environment) => {
+      if (environment.state.kind !== "decision_room") throw new CommandStateError("decision outcomes require a semantic decision room");
+      const outcome = environment.outcome;
+      if (!outcome?.startedAt) throw new CommandStateError("a Draft room cannot be marked Decided");
+      if (activeVersion(environment.state).status !== "Live") {
+        throw new CommandStateError("the active version must be Live before a decision can be marked Decided");
+      }
+      if (outcome.status !== "open") throw new CommandStateError("decision is already decided");
+      const { iso, ms } = this.timestamp();
+      const next: DecisionOutcomeRecord = { ...outcome, status: "decided", firstDecidedAt: outcome.firstDecidedAt ?? ms, currentDecidedAt: ms, updatedAt: iso, updatedByAccountId: input.accountId };
+      const event: DecisionOutcomeEventRecord = { id: this.id(), documentId: input.documentId, type: "decided", actorAccountId: input.accountId, occurredAt: ms };
+      return {
+        state: { ...environment.state }, outcome: next, outcomeEvents: [...environment.outcomeEvents, event],
+        value: this.outcomeValue(environment, next, [...environment.outcomeEvents, event], environment.riskDispositions),
+        auditEvents: [{ id: this.id(), type: "decision.decided", actorAccountId: input.accountId, documentId: input.documentId, workspaceId: environment.state.workspaceId, occurredAt: iso, metadata: {} }],
+      };
+    });
+  }
+
+  markDecisionRelitigated(input: MarkRelitigatedCommand): Promise<CommandResult<RoomOutcomeSnapshot>> {
+    if (!isRelitigationReason(input.reason)) throw new CommandValidationError("invalid relitigation reason");
+    return this.execute(input, "decision.outcome_manage", (environment) => {
+      if (environment.state.kind !== "decision_room") throw new CommandStateError("decision outcomes require a semantic decision room");
+      const outcome = environment.outcome;
+      if (!outcome || outcome.status !== "decided") throw new CommandStateError("only a decided room can be relitigated");
+      const { iso, ms } = this.timestamp();
+      const next: DecisionOutcomeRecord = { ...outcome, status: "open", currentDecidedAt: null, updatedAt: iso, updatedByAccountId: input.accountId };
+      const event: DecisionOutcomeEventRecord = { id: this.id(), documentId: input.documentId, type: "relitigated", actorAccountId: input.accountId, occurredAt: ms, reason: input.reason };
+      return {
+        state: { ...environment.state }, outcome: next, outcomeEvents: [...environment.outcomeEvents, event],
+        value: this.outcomeValue(environment, next, [...environment.outcomeEvents, event], environment.riskDispositions),
+        auditEvents: [{ id: this.id(), type: "decision.relitigated", actorAccountId: input.accountId, documentId: input.documentId, workspaceId: environment.state.workspaceId, occurredAt: iso, metadata: { reason: input.reason } }],
+      };
+    });
+  }
+
+  setRiskDisposition(input: SetRiskDispositionCommand): Promise<CommandResult<RoomOutcomeSnapshot>> {
+    if (typeof input.semanticNodeId !== "string" || input.semanticNodeId.trim() === "") throw new CommandValidationError("semanticNodeId is required");
+    if (input.disposition !== "open" && input.disposition !== "mitigated" && input.disposition !== "accepted") throw new CommandValidationError("invalid risk disposition");
+    return this.execute(input, "risk.disposition_manage", (environment) => {
+      if (environment.state.kind !== "decision_room" || !environment.state.semanticArtifact) throw new CommandStateError("risk dispositions require a semantic decision room");
+      if (!environment.state.semanticArtifact.nodes.some((node) => node.id === input.semanticNodeId && node.kind === "risk")) {
+        throw new CommandResourceNotFoundError("risk node not found");
+      }
+      const { iso } = this.timestamp();
+      const existing = environment.riskDispositions.find((item) => item.semanticNodeId === input.semanticNodeId);
+      if (existing?.disposition === input.disposition) throw new CommandStateError("risk disposition is already set");
+      const next: RiskDispositionRecord = { documentId: input.documentId, semanticNodeId: input.semanticNodeId, disposition: input.disposition, updatedByAccountId: input.accountId, updatedAt: iso };
+      const risks = [...environment.riskDispositions.filter((item) => item.semanticNodeId !== input.semanticNodeId), next];
+      const outcome = environment.outcome ?? { documentId: input.documentId, status: "open" as const, startedAt: null, firstDecidedAt: null, currentDecidedAt: null, updatedAt: iso, updatedByAccountId: input.accountId };
+      return {
+        state: { ...environment.state }, ...(environment.outcome ? {} : { outcome }), riskDispositions: risks,
+        value: this.outcomeValue(environment, outcome, environment.outcomeEvents, risks),
+        auditEvents: [{ id: this.id(), type: "risk.disposition_set", actorAccountId: input.accountId, documentId: input.documentId, workspaceId: environment.state.workspaceId, occurredAt: iso, metadata: { semanticNodeId: input.semanticNodeId, disposition: input.disposition } }],
+      };
     });
   }
 
@@ -336,7 +427,7 @@ export class PersistenceCommandService {
     const expiry = new Date(input.expiresAt);
     if (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= this.now().getTime()) throw new CommandValidationError("invite expiry must be in the future");
     return this.execute(input, "member.manage", (environment) => {
-      if (environment.roomInvitations.some((invite) => !invite.acceptedAt && invite.normalizedUsername === normalizedUsername)) {
+      if (environment.roomInvitations.some((invite) => isActiveRoomInvitation(invite, normalizedUsername, this.now().getTime()))) {
         throw new CommandStateError("an active invitation already exists");
       }
       const { iso } = this.timestamp();

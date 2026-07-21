@@ -363,12 +363,13 @@ export function parseRawExtraction(completion: string): RawExtraction {
 }
 
 /** Extract a SemanticArtifact from IR via the configured LLM (role "extract"). */
-export async function extractSemantic(ir: TipTapDoc): Promise<SemanticArtifact> {
+export async function extractSemantic(ir: TipTapDoc, signal?: AbortSignal): Promise<SemanticArtifact> {
   const completion = await complete({
     role: "extract",
     system: SYSTEM,
     user: buildExtractionPrompt(ir),
     maxTokens: 16384,
+    signal,
   });
   return rawToArtifact(parseRawExtraction(completion), ir, getModel("extract"));
 }

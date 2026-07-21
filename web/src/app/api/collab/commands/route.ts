@@ -30,6 +30,9 @@ const COMMAND_KEYS: Readonly<Record<string, readonly string[]>> = {
   removeRoomMember: ["targetAccountId"],
   transferRoomOwnership: ["targetAccountId"],
   archiveRoom: [],
+  markDecisionDecided: [],
+  markDecisionRelitigated: ["reason"],
+  setRiskDisposition: ["semanticNodeId", "disposition"],
 };
 
 function allowedBody(body: Record<string, unknown>): boolean {
@@ -60,6 +63,9 @@ function dispatch(service: PersistenceCommandService, accountId: AccountId, body
     case "removeRoomMember": return service.removeRoomMember({ ...base, targetAccountId: body.targetAccountId as string });
     case "transferRoomOwnership": return service.transferRoomOwnership({ ...base, targetAccountId: body.targetAccountId as string });
     case "archiveRoom": return service.archiveRoom(base);
+    case "markDecisionDecided": return service.markDecisionDecided(base);
+    case "markDecisionRelitigated": return service.markDecisionRelitigated({ ...base, reason: body.reason as never });
+    case "setRiskDisposition": return service.setRiskDisposition({ ...base, semanticNodeId: body.semanticNodeId as string, disposition: body.disposition as never });
     default: return null;
   }
 }

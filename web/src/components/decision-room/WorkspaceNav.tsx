@@ -15,6 +15,7 @@
 
 import { FileText, HelpCircle, LogOut, Plus } from "lucide-react";
 import WorkspaceSelector from "@/components/WorkspaceSelector";
+import { productCopy } from "@/product-copy";
 import "@/app/decision-room.css";
 
 export interface WorkspaceNavDocument {
@@ -62,8 +63,8 @@ export default function WorkspaceNav({
       <div className="dr-nav-brand">
         <div className="dr-nav-brand-mark">VC</div>
         <div>
-          <p className="dr-nav-brand-title">Viscollab</p>
-          <span className="dr-nav-brand-sub">WORKSPACE</span>
+          <p className="dr-nav-brand-title">{productCopy.productName}</p>
+          <span className="dr-nav-brand-sub">{productCopy.category}</span>
         </div>
       </div>
 

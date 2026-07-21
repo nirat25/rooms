@@ -1,6 +1,9 @@
 import React, { useState } from "react";
-import { List, FileText, MessageSquare, LogOut, Users } from "lucide-react";
+import { List, FileText, MessageSquare, LogOut, Users, UserPlus } from "lucide-react";
 import TeamSettingsModal from "./TeamSettingsModal";
+import InvitationInbox from "./invitations/InvitationInbox";
+import InviteReviewerModal from "./invitations/InviteReviewerModal";
+import type { AcceptedInvitationRoom } from "./invitations/InvitationInbox";
 import type { DocumentStateV2 } from "htmlcollab-app/persistence";
 
 interface HeaderProps {
@@ -12,6 +15,7 @@ interface HeaderProps {
   setActiveVersionNum: (num: number) => void;
   currentUser: { name: string; role: "owner" | "collaborator" | "commenter" | "viewer" } | null;
   setIsConvertModalOpen: (isOpen: boolean) => void;
+  canConvertDocument: boolean;
   isCommentsOpen: boolean;
   setIsCommentsOpen: (isOpen: boolean) => void;
   handleLogout: () => void;
@@ -20,15 +24,19 @@ interface HeaderProps {
   roomRevision: number | null;
   onRoomState: (state: DocumentStateV2) => void;
   onAccessLost: () => void;
+  onRefreshRoom: () => Promise<void>;
+  onInvitationAccepted: (room: AcceptedInvitationRoom) => Promise<void>;
 }
 
 export default function Header({
   setIsSidebarOpen, documents, activeDocumentId, documentVersions,
   activeVersionNum, setActiveVersionNum, currentUser, setIsConvertModalOpen,
+  canConvertDocument,
   isCommentsOpen, setIsCommentsOpen, handleLogout, activeWorkspaceId, isSemanticRoom,
-  roomRevision, onRoomState, onAccessLost,
+  roomRevision, onRoomState, onAccessLost, onRefreshRoom, onInvitationAccepted,
 }: HeaderProps) {
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
+  const [isInviteReviewerOpen, setIsInviteReviewerOpen] = useState(false);
 
   if (!currentUser) return null;
   return (
@@ -68,7 +76,7 @@ export default function Header({
           </div>
 
           {/* Convert Document Action */}
-          {currentUser && (currentUser.role === "owner" || currentUser.role === "collaborator") && (
+          {canConvertDocument && (
             <button
               onClick={() => setIsConvertModalOpen(true)}
               title="Convert Document"
@@ -79,16 +87,27 @@ export default function Header({
             </button>
           )}
 
-          {/* Team Settings Action */}
+          {/* The narrow, repeatable room action is viewer invitation. Team
+              Settings remains the advanced owner surface for role management. */}
           {currentUser && currentUser.role === "owner" && (
-            <button
-              onClick={() => setIsTeamModalOpen(true)}
-              data-testid="team-settings-button"
-              title="Team Settings"
-              className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-1.5 px-2.5 sm:px-3 rounded-xl text-xs transition-colors shadow-sm cursor-pointer border border-slate-200/50"
-            >
-              <Users className="h-4 w-4" /> <span className="hidden sm:inline">Team Settings</span>
-            </button>
+            <>
+              <button
+                onClick={() => setIsInviteReviewerOpen(true)}
+                data-testid="invite-reviewer-button"
+                title="Invite reviewer"
+                className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-1.5 px-2.5 sm:px-3 rounded-xl text-xs transition-colors shadow-sm cursor-pointer"
+              >
+                <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Invite reviewer</span>
+              </button>
+              <button
+                onClick={() => setIsTeamModalOpen(true)}
+                data-testid="team-settings-button"
+                title="Team Settings"
+                className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-1.5 px-2.5 sm:px-3 rounded-xl text-xs transition-colors shadow-sm cursor-pointer border border-slate-200/50"
+              >
+                <Users className="h-4 w-4" /> <span className="hidden sm:inline">Team Settings</span>
+              </button>
+            </>
           )}
 
           {/* Current User Badge */}
@@ -131,6 +150,16 @@ export default function Header({
           onRoomState={onRoomState}
           onAccessLost={onAccessLost}
         />
+        <InviteReviewerModal
+          isOpen={isInviteReviewerOpen}
+          onClose={() => setIsInviteReviewerOpen(false)}
+          documentId={activeDocumentId}
+          expectedRevision={roomRevision}
+          onRoomState={onRoomState}
+          onAccessLost={onAccessLost}
+          onRevisionConflict={onRefreshRoom}
+        />
+        <InvitationInbox onAccepted={onInvitationAccepted} />
       </header>
   );
 }

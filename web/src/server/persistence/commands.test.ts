@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DocumentStateV2 } from "htmlcollab-app/persistence";
+import { planVisuals } from "htmlcollab-app/visual";
+import type { SemanticArtifact } from "htmlcollab-app/semantic";
 import { PersistenceCommandService, CommandAuthorizationError, CommandStateError } from "./commands";
 import { InMemoryPersistenceRepository } from "./fake";
 import type { PersistedSnapshot } from "./repository";
@@ -47,6 +49,28 @@ function harness() {
   const service = new PersistenceCommandService(repository, {
     now: () => new Date(NOW),
     id: () => `generated-${++sequence}`,
+  });
+  return { repository, service };
+}
+
+function semanticFixture(): SemanticArtifact {
+  return {
+    schemaVersion: 1, id: "artifact-1", sourceFile: "memo.md", title: "Decision", bluf: "Choose the recommended option.", thesis: "A strategy decision.", extractedBy: "mock", primaryDecisionId: "decision_1",
+    nodes: [
+      { id: "decision_1", kind: "decision", title: "Choose", summary: "Choose the recommendation.", question: "Which option?", sourceRefs: [{ quote: "Choose" }], sourceStatus: "explicit" },
+      { id: "risk_1", kind: "risk", title: "Delivery risk", summary: "Delivery could slip.", sourceRefs: [{ quote: "Risk" }], sourceStatus: "explicit", likelihood: "medium", impact: "high" },
+    ],
+  };
+}
+
+function decisionHarness() {
+  const seeded = fixture();
+  const artifact = semanticFixture();
+  seeded.documents = [{ ...seeded.documents[0]!, kind: "decision_room", semanticArtifact: artifact, visualPlan: planVisuals(artifact) }];
+  let sequence = 0;
+  const repository = new InMemoryPersistenceRepository(seeded);
+  const service = new PersistenceCommandService(repository, {
+    now: () => new Date(NOW), id: () => `outcome-${++sequence}`,
   });
   return { repository, service };
 }
@@ -100,6 +124,29 @@ test("membership commands preserve owner invariants and authority changes immedi
   await assert.rejects(service.changeRoomRole({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 1, targetAccountId: COMMENTER, role: "viewer" }), CommandAuthorizationError);
 });
 
+test("declined, revoked, and expired room invitations do not block a fresh invitation", async () => {
+  const seeded = fixture();
+  seeded.roomInvitations = [
+    { id: "declined", documentId: DOCUMENT, normalizedUsername: "declined-user", role: "viewer", status: "declined", invitedByAccountId: OWNER, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" },
+    { id: "revoked", documentId: DOCUMENT, normalizedUsername: "revoked-user", role: "viewer", status: "revoked", invitedByAccountId: OWNER, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" },
+    { id: "expired", documentId: DOCUMENT, normalizedUsername: "expired-user", role: "viewer", status: "pending", invitedByAccountId: OWNER, createdAt: NOW, expiresAt: "2020-07-20T12:00:00.000Z" },
+    { id: "active", documentId: DOCUMENT, normalizedUsername: "active-user", role: "viewer", status: "pending", invitedByAccountId: OWNER, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" },
+  ];
+  let sequence = 0;
+  const repository = new InMemoryPersistenceRepository(seeded);
+  const service = new PersistenceCommandService(repository, { now: () => new Date(NOW), id: () => `reinvite-${++sequence}` });
+  let revision = 0;
+  for (const normalizedUsername of ["declined-user", "revoked-user", "expired-user"]) {
+    const invited = await service.inviteRoomMember({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: revision, normalizedUsername, role: "viewer", expiresAt: "2027-07-21T12:00:00.000Z" });
+    assert.equal(invited.ok, true);
+    revision += 1;
+  }
+  await assert.rejects(
+    service.inviteRoomMember({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: revision, normalizedUsername: "active-user", role: "viewer", expiresAt: "2027-07-21T12:00:00.000Z" }),
+    CommandStateError,
+  );
+});
+
 test("Ask stores only redacted success metadata and Export creates audit only", async () => {
   const { repository, service } = harness();
   const ask = await service.recordSuccessfulAsk({
@@ -147,4 +194,70 @@ test("archive and version capabilities are server-enforced", async () => {
   const archived = await service.archiveRoom({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 2 });
   assert.equal(archived.ok, true);
   await assert.rejects(service.setOwnVerdict({ accountId: COMMENTER, documentId: DOCUMENT, expectedRevision: 3, verdict: "approve" }), CommandStateError);
+});
+
+test("explicit outcome lifecycle starts at first Live, is owner-only, and is revision guarded", async () => {
+  const { repository, service } = decisionHarness();
+  await assert.rejects(service.markDecisionDecided({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 0 }), CommandStateError);
+  const published = await service.publishVersion({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 0, versionNumber: 1 });
+  assert.equal(published.ok, true);
+  await assert.rejects(service.markDecisionDecided({ accountId: COLLABORATOR, documentId: DOCUMENT, expectedRevision: 1 }), CommandAuthorizationError);
+  const decided = await service.markDecisionDecided({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 1 });
+  assert.equal(decided.ok, true);
+  if (!decided.ok) return;
+  assert.equal(decided.value.outcome?.status, "decided");
+  assert.equal(decided.value.outcome?.startedAt, Date.parse(NOW));
+  assert.equal(decided.value.outcome?.firstDecidedAt, Date.parse(NOW));
+  const stale = await service.markDecisionRelitigated({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 1, reason: "new_evidence" });
+  assert.deepEqual(stale, { ok: false, status: 409, code: "revision_conflict", currentRevision: 2 });
+  const reopened = await service.markDecisionRelitigated({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 2, reason: "new_evidence" });
+  assert.equal(reopened.ok, true);
+  const snapshot = await repository.inspectSnapshot();
+  assert.deepEqual(snapshot.decisionOutcomeEvents?.map((event) => event.type), ["decided", "relitigated"]);
+  assert.deepEqual(snapshot.auditEvents?.slice(-2).map((event) => event.type), ["decision.decided", "decision.relitigated"]);
+});
+
+test("a prior Live clock does not let an active Draft be marked Decided", async () => {
+  const { repository, service } = decisionHarness();
+  const firstLive = await service.publishVersion({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 0, versionNumber: 1 });
+  assert.equal(firstLive.ok, true);
+  const draft = await service.createVersion({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 1, html: "<p>v2 draft</p>" });
+  assert.equal(draft.ok, true);
+
+  await assert.rejects(
+    service.markDecisionDecided({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 2 }),
+    /active version must be Live/,
+  );
+  assert.deepEqual((await repository.readRoomOutcomes(OWNER, DOCUMENT))?.outcomeEvents, []);
+
+  const secondLive = await service.publishVersion({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 2, versionNumber: 2 });
+  assert.equal(secondLive.ok, true);
+  const decided = await service.markDecisionDecided({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 3 });
+  assert.equal(decided.ok, true, "the current Live version can be marked Decided");
+});
+
+test("risk dispositions require a current semantic risk and are collaborator-authorized without read tracking", async () => {
+  const { repository, service } = decisionHarness();
+  await assert.rejects(service.setRiskDisposition({ accountId: VIEWER, documentId: DOCUMENT, expectedRevision: 0, semanticNodeId: "risk_1", disposition: "mitigated" }), CommandAuthorizationError);
+  await assert.rejects(service.setRiskDisposition({ accountId: COLLABORATOR, documentId: DOCUMENT, expectedRevision: 0, semanticNodeId: "decision_1", disposition: "mitigated" }));
+  const set = await service.setRiskDisposition({ accountId: COLLABORATOR, documentId: DOCUMENT, expectedRevision: 0, semanticNodeId: "risk_1", disposition: "mitigated" });
+  assert.equal(set.ok, true);
+  const beforeRead = (await repository.inspectSnapshot()).auditEvents?.length;
+  const visible = await repository.readRoomOutcomes(VIEWER, DOCUMENT);
+  assert.equal(visible?.riskDispositions[0]?.disposition, "mitigated");
+  assert.equal((await repository.inspectSnapshot()).auditEvents?.length, beforeRead, "outcome reads must not audit viewing");
+  assert.equal(await repository.readRoomOutcomes(OUTSIDER, DOCUMENT), null, "workspace membership must not disclose outcomes");
+});
+
+test("first Live initializes a pre-existing open outcome clock exactly once", async () => {
+  const { repository, service } = decisionHarness();
+  const disposition = await service.setRiskDisposition({ accountId: COLLABORATOR, documentId: DOCUMENT, expectedRevision: 0, semanticNodeId: "risk_1", disposition: "accepted" });
+  assert.equal(disposition.ok, true);
+  const published = await service.publishVersion({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 1, versionNumber: 1 });
+  assert.equal(published.ok, true);
+  const afterFirstLive = await repository.readRoomOutcomes(OWNER, DOCUMENT);
+  assert.equal(afterFirstLive?.outcome?.startedAt, Date.parse(NOW));
+  const second = await service.publishVersion({ accountId: OWNER, documentId: DOCUMENT, expectedRevision: 2, versionNumber: 1 });
+  assert.equal(second.ok, true);
+  assert.equal((await repository.readRoomOutcomes(OWNER, DOCUMENT))?.outcome?.startedAt, Date.parse(NOW));
 });

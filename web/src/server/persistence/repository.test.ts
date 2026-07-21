@@ -83,6 +83,7 @@ test("pending room invitations create direct room membership only for the matchi
   await repo.seed({ ...source, roomInvitations: [{ id: "room-invite-1", documentId: "document-1", normalizedUsername: "invitee", role: "viewer", invitedByAccountId: OWNER_ID, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" }] });
   const accepted = await repo.acceptRoomInvitation({ accountId: invitee, documentId: "document-1", invitationId: "room-invite-1", expectedRevision: 0 });
   assert.equal(accepted.ok, true);
+  assert.equal((await repo.listWorkspaces(invitee))[0]?.id, "workspace-1", "a directly accessible room makes its workspace discoverable without workspace membership");
   assert.equal(await repo.getRoomRole(invitee, "document-1"), "viewer");
   assert.equal((await repo.inspectSnapshot()).auditEvents?.at(-1)?.type, "member.invitation_accepted");
 });
@@ -97,7 +98,53 @@ test("owners can revoke pending invitations and revoked invitations cannot be ac
   await assert.rejects(repo.acceptWorkspaceInvitation({ accountId: invitee, workspaceId: "workspace-1", invitationId: "workspace-revoke" }));
   const revoked = await repo.revokeRoomInvitation({ accountId: OWNER_ID, documentId: "document-1", invitationId: "room-revoke", expectedRevision: 0 });
   assert.equal(revoked.ok, true);
+  await assert.rejects(
+    repo.revokeRoomInvitation({ accountId: OWNER_ID, documentId: "document-1", invitationId: "room-revoke", expectedRevision: 1 }),
+    PersistenceValidationError,
+  );
+  assert.deepEqual((await repo.inspectSnapshot()).auditEvents?.at(-1), {
+    id: "invite-revoked-room-revoke",
+    type: "member.invitation_revoked",
+    actorAccountId: OWNER_ID,
+    documentId: "document-1",
+    workspaceId: "workspace-1",
+    occurredAt: (await repo.inspectSnapshot()).auditEvents?.at(-1)?.occurredAt,
+    metadata: { invitationId: "room-revoke" },
+  });
   await assert.rejects(repo.acceptRoomInvitation({ accountId: invitee, documentId: "document-1", invitationId: "room-revoke", expectedRevision: 1 }));
+});
+
+test("caller-scoped viewer inbox accepts or declines only matching pending invitations without read auditing", async () => {
+  const repo = new InMemoryPersistenceRepository(snapshot());
+  const invitee = "22222222-2222-4222-8222-222222222222";
+  const stranger = "33333333-3333-4333-8333-333333333333";
+  for (const [id, username] of [[invitee, "Invitee"], [stranger, "Stranger"]] as const) {
+    await repo.createAccount({ id, username, normalizedUsername: username.toLowerCase(), passwordHash: "hash", createdAt: NOW, updatedAt: NOW });
+  }
+  const source = await repo.inspectSnapshot();
+  await repo.seed({ ...source, roomInvitations: [
+    { id: "viewer-invite", documentId: "document-1", normalizedUsername: "invitee", role: "viewer", invitedByAccountId: OWNER_ID, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" },
+    { id: "commenter-invite", documentId: "document-1", normalizedUsername: "invitee", role: "commenter", invitedByAccountId: OWNER_ID, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" },
+    { id: "expired-invite", documentId: "document-1", normalizedUsername: "invitee", role: "viewer", invitedByAccountId: OWNER_ID, createdAt: NOW, expiresAt: "2020-07-20T12:00:00.000Z" },
+    { id: "projected-expired-invite", documentId: "document-1", normalizedUsername: "invitee", role: "viewer", status: "expired", invitedByAccountId: OWNER_ID, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" },
+  ] });
+  const beforeRead = (await repo.inspectSnapshot()).auditEvents?.length;
+  const cards = await repo.listPendingRoomInvitationCards(invitee);
+  assert.deepEqual(cards.map((card) => card.id), ["viewer-invite", "commenter-invite"]);
+  assert.equal((await repo.inspectSnapshot()).auditEvents?.length, beforeRead);
+  assert.deepEqual(await repo.listPendingRoomInvitationCards(stranger), []);
+  await assert.rejects(repo.acceptPendingRoomInvitation({ accountId: stranger, invitationId: "viewer-invite", expectedRevision: 0 }), RoomAccessDeniedError);
+  await assert.rejects(repo.acceptPendingRoomInvitation({ accountId: invitee, invitationId: "expired-invite", expectedRevision: 0 }), RoomAccessDeniedError);
+  const stale = await repo.acceptPendingRoomInvitation({ accountId: invitee, invitationId: "viewer-invite", expectedRevision: 4 });
+  assert.deepEqual(stale, { ok: false, status: 409, code: "revision_conflict", currentRevision: 0 });
+  const declined = await repo.declinePendingRoomInvitation({ accountId: invitee, invitationId: "viewer-invite", expectedRevision: 0 });
+  assert.equal(declined.ok, true);
+  assert.equal((await repo.inspectSnapshot()).roomMemberships.some((member) => member.accountId === invitee), false);
+  assert.equal((await repo.inspectSnapshot()).auditEvents?.at(-1)?.type, "member.invitation_declined");
+  await assert.rejects(repo.acceptPendingRoomInvitation({ accountId: invitee, invitationId: "viewer-invite", expectedRevision: 1 }), RoomAccessDeniedError);
+  const acceptedAdvancedRole = await repo.acceptPendingRoomInvitation({ accountId: invitee, invitationId: "commenter-invite", expectedRevision: 1 });
+  assert.equal(acceptedAdvancedRole.ok, true);
+  assert.equal(await repo.getRoomRole(invitee, "document-1"), "commenter");
 });
 
 test("command errors distinguish missing documents from direct-membership denial", async () => {
@@ -136,6 +183,46 @@ test("JSON adapter fails loudly on malformed persisted JSON", async () => {
     await writeFile(filePath, "{not-json", "utf8");
     const repo = new JsonPersistenceRepository({ filePath, nodeEnv: "test" });
     await assert.rejects(repo.getAccount("account-owner"), /malformed/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("JSON adapter rejects impossible decided outcomes and out-of-order decision timestamps", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "viscollab-invalid-outcome-"));
+  const filePath = path.join(directory, "state.json");
+  try {
+    const base = snapshot();
+    const invalidOutcomes = [
+      { documentId: "document-1", status: "decided" as const, startedAt: 100, firstDecidedAt: null, currentDecidedAt: 200, updatedAt: NOW },
+      { documentId: "document-1", status: "decided" as const, startedAt: 300, firstDecidedAt: 200, currentDecidedAt: 100, updatedAt: NOW },
+    ];
+    for (const outcome of invalidOutcomes) {
+      await writeFile(filePath, JSON.stringify({ ...base, decisionOutcomes: [outcome] }), "utf8");
+      const repo = new JsonPersistenceRepository({ filePath, nodeEnv: "test" });
+      await assert.rejects(repo.getAccount(OWNER_ID), /unsupported schema/);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("JSON adapter persists caller-scoped invitation decline without granting membership", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "viscollab-inbox-"));
+  const filePath = path.join(directory, "state.json");
+  const invitee = "22222222-2222-4222-8222-222222222222";
+  try {
+    const repo = new JsonPersistenceRepository({ filePath, nodeEnv: "test" });
+    await repo.seed(snapshot());
+    await repo.createAccount({ id: invitee, username: "Invitee", normalizedUsername: "invitee", passwordHash: "hash", createdAt: NOW, updatedAt: NOW });
+    const seeded = await repo.inspectSnapshot();
+    await repo.seed({ ...seeded, roomInvitations: [{ id: "json-viewer-invite", documentId: "document-1", normalizedUsername: "invitee", role: "viewer", invitedByAccountId: OWNER_ID, createdAt: NOW, expiresAt: "2027-07-20T12:00:00.000Z" }] });
+    assert.equal((await repo.listPendingRoomInvitationCards(invitee))[0]?.id, "json-viewer-invite");
+    const declined = await repo.declinePendingRoomInvitation({ accountId: invitee, invitationId: "json-viewer-invite", expectedRevision: 0 });
+    assert.equal(declined.ok, true);
+    assert.equal((await repo.listPendingRoomInvitationCards(invitee)).length, 0);
+    assert.equal(await repo.getRoomRole(invitee, "document-1"), null);
+    assert.equal((await repo.inspectSnapshot()).auditEvents?.at(-1)?.type, "member.invitation_declined");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

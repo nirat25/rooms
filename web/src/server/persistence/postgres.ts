@@ -48,6 +48,11 @@ import {
   type WorkspaceMemberRecord,
   type RoomMemberRecord,
   type WorkspaceInvitationRecord,
+  type DecisionOutcomeRecord,
+  type DecisionOutcomeEventRecord,
+  type RiskDispositionRecord,
+  roomOutcomeSnapshot,
+  type RoomOutcomeSnapshot,
 } from "./repository";
 import { assertMigrationLedger, expectedMigrationChecksums, type MigrationChecksum, type SqlQueryable } from "./startup";
 import {
@@ -180,8 +185,14 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
   async listWorkspaces(accountId: AccountId): Promise<readonly WorkspaceRecord[]> {
     const result = await this.pool.query<SqlRow>(
       `SELECT w.id::text, w.name, w.owner_account_id::text, w.created_at, w.updated_at
-       FROM workspaces w JOIN workspace_members wm ON wm.workspace_id = w.id
-       WHERE wm.account_id = $1 ORDER BY w.updated_at DESC, w.id`,
+       FROM workspaces w
+       WHERE EXISTS (
+         SELECT 1 FROM workspace_members wm WHERE wm.workspace_id = w.id AND wm.account_id = $1
+       ) OR EXISTS (
+         SELECT 1 FROM documents d JOIN room_members rm ON rm.document_id = d.id
+         WHERE d.workspace_id = w.id AND rm.account_id = $1
+       )
+       ORDER BY w.updated_at DESC, w.id`,
       [accountId],
     );
     return result.rows.map((row) => ({ id: stringValue(row.id), name: stringValue(row.name), ownerAccountId: stringValue(row.owner_account_id), createdAt: asIso(row.created_at), updatedAt: asIso(row.updated_at) }));
@@ -388,6 +399,60 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
     } catch (error) { await client.query("ROLLBACK").catch(() => undefined); throw error; } finally { client.release(); }
   }
 
+  async listPendingRoomInvitationCards(accountId: AccountId) {
+    const result = await this.pool.query<SqlRow>(
+      `SELECT ri.id::text, ri.intended_role::text, ri.expires_at, inviter.username AS inviter_display_name, w.name AS workspace_name,
+        d.title AS room_title, d.kind::text AS room_kind, d.revision
+       FROM room_invitations ri
+       JOIN accounts invitee ON invitee.id = $1
+       JOIN accounts inviter ON inviter.id = ri.invited_by_account_id
+       JOIN documents d ON d.id = ri.document_id
+       JOIN workspaces w ON w.id = d.workspace_id
+       WHERE ri.status = 'pending'::invitation_status
+         AND ri.expires_at > now() AND ri.invitee_username_normalized = invitee.username_normalized
+       ORDER BY ri.expires_at, ri.id`,
+      [accountId],
+    );
+    return result.rows.map((row) => ({ id: stringValue(row.id), intendedRole: row.intended_role as Exclude<RoomRole, "owner">, expiresAt: asIso(row.expires_at),
+      inviterDisplayName: stringValue(row.inviter_display_name), workspaceName: stringValue(row.workspace_name), roomTitle: stringValue(row.room_title),
+      roomKind: row.room_kind === "decision_room" ? "decision_room" as const : "legacy" as const, revision: Number(row.revision) }));
+  }
+
+  async acceptPendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<RoomInvitationRecord>> {
+    const invitation = await this.pool.query<SqlRow>("SELECT document_id::text FROM room_invitations WHERE id = $1", [input.invitationId]);
+    const documentId = invitation.rows[0]?.document_id;
+    if (!documentId) throw new RoomAccessDeniedError();
+    return this.acceptRoomInvitation({ ...input, documentId: stringValue(documentId) });
+  }
+
+  async declinePendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<RoomInvitationRecord>> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const cutover = await this.cutoverState(client);
+      const invite = await client.query<SqlRow>(
+        `SELECT ri.id::text, ri.document_id::text, ri.invitee_username_normalized, ri.intended_role::text, ri.invited_by_account_id::text,
+          ri.created_at, ri.expires_at, ri.status::text, a.username_normalized
+         FROM room_invitations ri JOIN accounts a ON a.id = $1 WHERE ri.id = $2 FOR UPDATE`, [input.accountId, input.invitationId],
+      );
+      const row = invite.rows[0];
+      if (!row || row.status !== "pending" || stringValue(row.invitee_username_normalized) !== stringValue(row.username_normalized) || new Date(asIso(row.expires_at)).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
+      const documentId = stringValue(row.document_id);
+      const state = cutover.readMode === "blob" ? await this.loadVerifiedBlobMirror(client, documentId, true) : await this.loadDocumentState(client, documentId, true);
+      if (!state) throw new DocumentNotFoundError(documentId);
+      if (state.revision !== input.expectedRevision) { await client.query("ROLLBACK"); return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision }; }
+      const revision = await client.query<SqlRow>("UPDATE documents SET revision = revision + 1, updated_at = now() WHERE id = $1 AND revision = $2 RETURNING revision", [documentId, input.expectedRevision]);
+      if (!revision.rows[0]) { await client.query("ROLLBACK"); return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision }; }
+      await client.query("UPDATE room_invitations SET status = 'declined'::invitation_status, updated_at = now() WHERE id = $1", [input.invitationId]);
+      const now = new Date().toISOString();
+      await this.insertAuditEvent(client, { id: randomUUID(), type: "member.invitation_declined", actorAccountId: input.accountId, documentId, workspaceId: state.workspaceId, occurredAt: now, metadata: { invitationId: input.invitationId } });
+      const nextState = { ...state, revision: Number(revision.rows[0].revision) };
+      await this.mirrorNormalizedMutation(client, nextState, cutover);
+      await client.query("COMMIT");
+      return { ok: true, state: nextState, value: { id: stringValue(row.id), documentId, normalizedUsername: stringValue(row.invitee_username_normalized), role: row.intended_role as Exclude<RoomRole, "owner">, status: "declined", invitedByAccountId: stringValue(row.invited_by_account_id), createdAt: asIso(row.created_at), expiresAt: asIso(row.expires_at) } };
+    } catch (error) { await client.query("ROLLBACK").catch(() => undefined); throw error; } finally { client.release(); }
+  }
+
   async revokeRoomInvitation(input: { accountId: AccountId; documentId: DocumentId; invitationId: string; expectedRevision: number }): Promise<CommandResult<RoomInvitationRecord>> {
     const client = await this.pool.connect();
     try {
@@ -400,10 +465,12 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
       if (state.revision !== input.expectedRevision) { await client.query("ROLLBACK"); return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision }; }
       const owner = await client.query<SqlRow>("SELECT 1 FROM room_members WHERE document_id = $1 AND account_id = $2 AND role = 'owner'::room_role", [input.documentId, input.accountId]);
       if (!owner.rows[0]) throw new RoomAccessDeniedError();
-      const invite = await client.query<SqlRow>("UPDATE room_invitations SET status = 'revoked'::invitation_status, updated_at = now() WHERE id = $1 AND document_id = $2 AND status = 'pending'::invitation_status RETURNING id::text, invitee_username_normalized, intended_role::text, invited_by_account_id::text, created_at, expires_at", [input.invitationId, input.documentId]);
+      const invite = await client.query<SqlRow>("UPDATE room_invitations SET status = 'revoked'::invitation_status, updated_at = now() WHERE id = $1 AND document_id = $2 AND status = 'pending'::invitation_status AND expires_at > now() RETURNING id::text, invitee_username_normalized, intended_role::text, invited_by_account_id::text, created_at, expires_at", [input.invitationId, input.documentId]);
       const row = invite.rows[0]; if (!row) throw new PersistenceValidationError("invitation unavailable");
       const revision = await client.query<SqlRow>("UPDATE documents SET revision = revision + 1, updated_at = now() WHERE id = $1 AND revision = $2 RETURNING revision", [input.documentId, input.expectedRevision]);
       if (!revision.rows[0]) { await client.query("ROLLBACK"); return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision }; }
+      await this.insertAuditEvent(client, { id: randomUUID(), type: "member.invitation_revoked", actorAccountId: input.accountId,
+        documentId: input.documentId, workspaceId: state.workspaceId, occurredAt: new Date().toISOString(), metadata: { invitationId: input.invitationId } });
       await this.mirrorNormalizedMutation(client, { ...state, revision: Number(revision.rows[0].revision) }, cutover);
       await client.query("COMMIT");
       return { ok: true, state: { ...state, revision: Number(revision.rows[0].revision) }, value: { id: stringValue(row.id), documentId: input.documentId, normalizedUsername: stringValue(row.invitee_username_normalized), role: row.intended_role as Exclude<RoomRole, "owner">, invitedByAccountId: stringValue(row.invited_by_account_id), createdAt: asIso(row.created_at), expiresAt: asIso(row.expires_at), status: "revoked" } };
@@ -418,6 +485,16 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
       ? await this.loadVerifiedBlobMirror(this.pool, documentId, false)
       : await this.loadDocumentState(this.pool, documentId, false);
     return state ? roomProjection(state, role) : null;
+  }
+
+  async readRoomOutcomes(accountId: AccountId, documentId: DocumentId): Promise<RoomOutcomeSnapshot | null> {
+    const room = await this.readRoom(accountId, documentId);
+    if (!room) return null;
+    return roomOutcomeSnapshot(room.state,
+      await this.loadDecisionOutcome(this.pool, documentId),
+      await this.loadDecisionOutcomeEvents(this.pool, documentId),
+      await this.loadRiskDispositions(this.pool, documentId),
+    );
   }
 
   async runDocumentCommand<T>(context: DocumentCommandContext, command: DocumentCommand<T>): Promise<CommandResult<T>> {
@@ -465,7 +542,10 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
       if (!actorRole) throw new RoomAccessDeniedError();
       const invitations = await this.loadRoomInvitations(client, context.documentId);
       const metadata = await this.loadMetadata(client, context.documentId);
-      const result = applyDocumentDomainCommand({ state, actorRole, roomMemberships: memberships, roomInvitations: invitations, metadata }, context, command);
+      const outcome = await this.loadDecisionOutcome(client, context.documentId, true);
+      const outcomeEvents = await this.loadDecisionOutcomeEvents(client, context.documentId, true);
+      const riskDispositions = await this.loadRiskDispositions(client, context.documentId, true);
+      const result = applyDocumentDomainCommand({ state, actorRole, roomMemberships: memberships, roomInvitations: invitations, metadata, outcome, outcomeEvents, riskDispositions }, context, command);
       if (!result.ok) { await client.query("ROLLBACK"); return result; }
       const mutation = result.value;
       this.assertDomainSideEffects(context, state.workspaceId, mutation);
@@ -479,6 +559,9 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
       if (mutation.roomMemberships) await this.replaceRoomMemberships(client, context.documentId, mutation.roomMemberships);
       if (mutation.roomInvitations) await this.replaceRoomInvitations(client, context.documentId, mutation.roomInvitations);
       if (mutation.metadata) await client.query("UPDATE documents SET archived_at = $1, archived_by_account_id = $2 WHERE id = $3", [mutation.metadata.archivedAt ?? null, mutation.metadata.archivedByAccountId ?? null, context.documentId]);
+      if (mutation.outcome) await this.upsertDecisionOutcome(client, mutation.outcome);
+      if (mutation.outcomeEvents) await this.replaceDecisionOutcomeEvents(client, context.documentId, mutation.outcomeEvents);
+      if (mutation.riskDispositions) await this.replaceRiskDispositions(client, context.documentId, mutation.riskDispositions);
       for (const event of mutation.auditEvents ?? []) await this.insertAuditEvent(client, event);
       for (const run of mutation.agentRuns ?? []) await this.insertAgentRun(client, run);
       await this.mirrorNormalizedMutation(client, result.state, cutover);
@@ -525,15 +608,18 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
   }
 
   async inspectSnapshot(): Promise<PersistedSnapshot> {
-    const [accountsResult, workspacesResult, workspaceMembersResult, documentsResult, roomMembersResult, invitationResult, auditResult, runsResult] = await Promise.all([
+    const [accountsResult, workspacesResult, workspaceMembersResult, documentsResult, roomMembersResult, invitationResult, auditResult, runsResult, outcomesResult, outcomeEventsResult, riskDispositionsResult] = await Promise.all([
       this.pool.query<SqlRow>("SELECT id::text, username, username_normalized, password_hash, created_at, updated_at FROM accounts ORDER BY id"),
       this.pool.query<SqlRow>("SELECT id::text, name, owner_account_id::text, created_at, updated_at FROM workspaces ORDER BY id"),
       this.pool.query<SqlRow>("SELECT workspace_id::text, account_id::text, role::text, created_at FROM workspace_members ORDER BY workspace_id, account_id"),
       this.pool.query<SqlRow>("SELECT id::text FROM documents ORDER BY id"),
       this.pool.query<SqlRow>("SELECT document_id::text, account_id::text, role::text, created_at FROM room_members ORDER BY document_id, account_id"),
-      this.pool.query<SqlRow>("SELECT id::text, document_id::text, invitee_username_normalized, intended_role::text, invited_by_account_id::text, created_at, expires_at, CASE WHEN status = 'accepted' THEN updated_at END AS accepted_at, accepted_by_account_id::text FROM room_invitations WHERE status <> 'revoked' ORDER BY id"),
+      this.pool.query<SqlRow>("SELECT id::text, document_id::text, invitee_username_normalized, intended_role::text, status::text, invited_by_account_id::text, created_at, expires_at, CASE WHEN status = 'accepted' THEN updated_at END AS accepted_at, accepted_by_account_id::text FROM room_invitations WHERE status <> 'revoked' ORDER BY id"),
       this.pool.query<SqlRow>("SELECT id::text, event_type, actor_account_id::text, created_at, document_id::text, workspace_id::text, safe_metadata FROM audit_events ORDER BY created_at, id"),
       this.pool.query<SqlRow>("SELECT id::text, document_id::text, actor_account_id::text, created_at, outcome, model_name, preset, artifact_fingerprint FROM agent_runs WHERE operation = 'ask' ORDER BY created_at, id"),
+      this.pool.query<SqlRow>("SELECT document_id::text, status::text, started_at, first_decided_at, current_decided_at, updated_by_account_id::text, updated_at FROM decision_outcomes ORDER BY document_id"),
+      this.pool.query<SqlRow>("SELECT id::text, document_id::text, event_type::text, reason::text, actor_account_id::text, occurred_at FROM decision_outcome_events ORDER BY occurred_at, id"),
+      this.pool.query<SqlRow>("SELECT document_id::text, semantic_node_id, disposition::text, updated_by_account_id::text, updated_at FROM risk_dispositions ORDER BY document_id, semantic_node_id"),
     ]);
     const documents = (await Promise.all(documentsResult.rows.map((row) => this.loadDocumentState(this.pool, stringValue(row.id), false)))).filter((state): state is DocumentStateV2 => state !== null);
     const metadataResult = await this.pool.query<SqlRow>("SELECT id::text, archived_at, archived_by_account_id::text FROM documents WHERE archived_at IS NOT NULL ORDER BY id");
@@ -543,10 +629,13 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
       workspaceMemberships: workspaceMembersResult.rows.map((row) => ({ workspaceId: stringValue(row.workspace_id), accountId: stringValue(row.account_id), role: row.role === "owner" ? "owner" : "member", createdAt: asIso(row.created_at) })),
       roomMemberships: roomMembersResult.rows.map((row) => ({ documentId: stringValue(row.document_id), accountId: stringValue(row.account_id), role: row.role as RoomRole, createdAt: asIso(row.created_at) })),
       documents,
-      roomInvitations: invitationResult.rows.map((row) => ({ id: stringValue(row.id), documentId: stringValue(row.document_id), normalizedUsername: stringValue(row.invitee_username_normalized), role: row.intended_role as Exclude<RoomRole, "owner">, invitedByAccountId: stringValue(row.invited_by_account_id), createdAt: asIso(row.created_at), expiresAt: asIso(row.expires_at), ...(row.accepted_at ? { acceptedAt: asIso(row.accepted_at), acceptedByAccountId: stringValue(row.accepted_by_account_id) } : {}) })),
+      roomInvitations: invitationResult.rows.map((row) => ({ id: stringValue(row.id), documentId: stringValue(row.document_id), normalizedUsername: stringValue(row.invitee_username_normalized), role: row.intended_role as Exclude<RoomRole, "owner">, status: stringValue(row.status) as RoomInvitationRecord["status"], invitedByAccountId: stringValue(row.invited_by_account_id), createdAt: asIso(row.created_at), expiresAt: asIso(row.expires_at), ...(row.accepted_at ? { acceptedAt: asIso(row.accepted_at), acceptedByAccountId: stringValue(row.accepted_by_account_id) } : {}) })),
       documentMetadata: metadataResult.rows.map((row) => ({ documentId: stringValue(row.id), archivedAt: asIso(row.archived_at), archivedByAccountId: stringValue(row.archived_by_account_id) })),
       auditEvents: auditResult.rows.map((row) => ({ id: stringValue(row.id), type: row.event_type as AuditEventRecord["type"], actorAccountId: stringValue(row.actor_account_id), occurredAt: asIso(row.created_at), ...(row.document_id ? { documentId: stringValue(row.document_id) } : {}), ...(row.workspace_id ? { workspaceId: stringValue(row.workspace_id) } : {}), metadata: asJsonObject(row.safe_metadata) as Readonly<Record<string, string | number | boolean | null>> })),
       agentRuns: runsResult.rows.map((row) => ({ id: stringValue(row.id), kind: "ask", actorAccountId: stringValue(row.actor_account_id), documentId: stringValue(row.document_id), createdAt: asIso(row.created_at), outcome: "succeeded", ...(row.model_name ? { model: stringValue(row.model_name) } : {}), ...(row.preset ? { preset: stringValue(row.preset) } : {}), ...(row.artifact_fingerprint ? { semanticArtifactFingerprint: stringValue(row.artifact_fingerprint) } : {}) })),
+      decisionOutcomes: outcomesResult.rows.map((row) => ({ documentId: stringValue(row.document_id), status: row.status === "decided" ? "decided" as const : "open" as const, startedAt: row.started_at ? asMillis(row.started_at) : null, firstDecidedAt: row.first_decided_at ? asMillis(row.first_decided_at) : null, currentDecidedAt: row.current_decided_at ? asMillis(row.current_decided_at) : null, ...(row.updated_by_account_id ? { updatedByAccountId: stringValue(row.updated_by_account_id) } : {}), updatedAt: asIso(row.updated_at) })),
+      decisionOutcomeEvents: outcomeEventsResult.rows.map((row) => ({ id: stringValue(row.id), documentId: stringValue(row.document_id), type: row.event_type === "relitigated" ? "relitigated" as const : "decided" as const, ...(row.reason ? { reason: stringValue(row.reason) as DecisionOutcomeEventRecord["reason"] } : {}), actorAccountId: stringValue(row.actor_account_id), occurredAt: asMillis(row.occurred_at) })),
+      riskDispositions: riskDispositionsResult.rows.map((row) => ({ documentId: stringValue(row.document_id), semanticNodeId: stringValue(row.semantic_node_id), disposition: stringValue(row.disposition) as RiskDispositionRecord["disposition"], updatedByAccountId: stringValue(row.updated_by_account_id), updatedAt: asIso(row.updated_at) })),
     };
   }
 
@@ -596,12 +685,90 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
         );
       }
       for (const state of snapshot.documents) await this.replaceProjection(client, state);
+      for (const outcome of snapshot.decisionOutcomes ?? []) await this.upsertDecisionOutcome(client, outcome);
+      for (const event of snapshot.decisionOutcomeEvents ?? []) await this.replaceDecisionOutcomeEvents(client, event.documentId, [event]);
+      for (const disposition of snapshot.riskDispositions ?? []) await this.replaceRiskDispositions(client, disposition.documentId, [disposition]);
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw error;
     } finally {
       client.release();
+    }
+  }
+
+  private async loadDecisionOutcome(database: SqlQueryable, documentId: DocumentId, lock = false): Promise<DecisionOutcomeRecord | undefined> {
+    const result = await database.query<SqlRow>(
+      `SELECT document_id::text, status::text, started_at, first_decided_at, current_decided_at,
+        updated_by_account_id::text, updated_at FROM decision_outcomes WHERE document_id = $1${lock ? " FOR UPDATE" : ""}`,
+      [documentId],
+    );
+    const row = result.rows[0];
+    if (!row) return undefined;
+    return {
+      documentId: stringValue(row.document_id), status: row.status === "decided" ? "decided" : "open",
+      startedAt: row.started_at ? asMillis(row.started_at) : null,
+      firstDecidedAt: row.first_decided_at ? asMillis(row.first_decided_at) : null,
+      currentDecidedAt: row.current_decided_at ? asMillis(row.current_decided_at) : null,
+      ...(row.updated_by_account_id ? { updatedByAccountId: stringValue(row.updated_by_account_id) } : {}), updatedAt: asIso(row.updated_at),
+    };
+  }
+
+  private async loadDecisionOutcomeEvents(database: SqlQueryable, documentId: DocumentId, lock = false): Promise<readonly DecisionOutcomeEventRecord[]> {
+    const result = await database.query<SqlRow>(
+      `SELECT id::text, document_id::text, event_type::text, reason::text, actor_account_id::text, occurred_at
+       FROM decision_outcome_events WHERE document_id = $1 ORDER BY occurred_at, id${lock ? " FOR UPDATE" : ""}`,
+      [documentId],
+    );
+    return result.rows.map((row) => ({ id: stringValue(row.id), documentId: stringValue(row.document_id),
+      type: row.event_type === "relitigated" ? "relitigated" as const : "decided" as const,
+      ...(row.reason ? { reason: stringValue(row.reason) as DecisionOutcomeEventRecord["reason"] } : {}),
+      actorAccountId: stringValue(row.actor_account_id), occurredAt: asMillis(row.occurred_at) }));
+  }
+
+  private async loadRiskDispositions(database: SqlQueryable, documentId: DocumentId, lock = false): Promise<readonly RiskDispositionRecord[]> {
+    const result = await database.query<SqlRow>(
+      `SELECT document_id::text, semantic_node_id, disposition::text, updated_by_account_id::text, updated_at
+       FROM risk_dispositions WHERE document_id = $1 ORDER BY semantic_node_id${lock ? " FOR UPDATE" : ""}`,
+      [documentId],
+    );
+    return result.rows.map((row) => ({ documentId: stringValue(row.document_id), semanticNodeId: stringValue(row.semantic_node_id),
+      disposition: stringValue(row.disposition) as RiskDispositionRecord["disposition"], updatedByAccountId: stringValue(row.updated_by_account_id), updatedAt: asIso(row.updated_at) }));
+  }
+
+  private async upsertDecisionOutcome(database: TransactionClient, outcome: DecisionOutcomeRecord): Promise<void> {
+    await database.query(
+      `INSERT INTO decision_outcomes (document_id, status, started_at, first_decided_at, current_decided_at, updated_by_account_id, updated_at)
+       VALUES ($1, $2::decision_outcome_status, $3, $4, $5, $6, $7)
+       ON CONFLICT (document_id) DO UPDATE SET status = EXCLUDED.status, started_at = EXCLUDED.started_at,
+         first_decided_at = EXCLUDED.first_decided_at, current_decided_at = EXCLUDED.current_decided_at,
+         updated_by_account_id = EXCLUDED.updated_by_account_id, updated_at = EXCLUDED.updated_at`,
+      [outcome.documentId, outcome.status, outcome.startedAt === null ? null : new Date(outcome.startedAt).toISOString(),
+        outcome.firstDecidedAt === null ? null : new Date(outcome.firstDecidedAt).toISOString(),
+        outcome.currentDecidedAt === null ? null : new Date(outcome.currentDecidedAt).toISOString(), outcome.updatedByAccountId ?? null, outcome.updatedAt],
+    );
+  }
+
+  private async replaceDecisionOutcomeEvents(database: TransactionClient, documentId: DocumentId, events: readonly DecisionOutcomeEventRecord[]): Promise<void> {
+    for (const event of events) {
+      await database.query(
+        `INSERT INTO decision_outcome_events (id, document_id, event_type, reason, actor_account_id, occurred_at)
+         VALUES ($1, $2, $3::decision_outcome_event_type, $4::relitigation_reason, $5, $6)
+         ON CONFLICT (id) DO NOTHING`,
+        [event.id, documentId, event.type, event.reason ?? null, event.actorAccountId, new Date(event.occurredAt).toISOString()],
+      );
+    }
+  }
+
+  private async replaceRiskDispositions(database: TransactionClient, documentId: DocumentId, dispositions: readonly RiskDispositionRecord[]): Promise<void> {
+    for (const disposition of dispositions) {
+      await database.query(
+        `INSERT INTO risk_dispositions (document_id, semantic_node_id, disposition, updated_by_account_id, updated_at)
+         VALUES ($1, $2, $3::risk_disposition, $4, $5)
+         ON CONFLICT (document_id, semantic_node_id) DO UPDATE SET disposition = EXCLUDED.disposition,
+           updated_by_account_id = EXCLUDED.updated_by_account_id, updated_at = EXCLUDED.updated_at`,
+        [documentId, disposition.semanticNodeId, disposition.disposition, disposition.updatedByAccountId, disposition.updatedAt],
+      );
     }
   }
 
@@ -612,11 +779,11 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
 
   private async loadRoomInvitations(database: SqlQueryable, documentId: DocumentId): Promise<readonly RoomInvitationRecord[]> {
     const result = await database.query<SqlRow>(
-      `SELECT id::text, document_id::text, invitee_username_normalized, intended_role::text, invited_by_account_id::text,
+      `SELECT id::text, document_id::text, invitee_username_normalized, intended_role::text, status::text, invited_by_account_id::text,
        created_at, expires_at, CASE WHEN status = 'accepted' THEN updated_at END AS accepted_at, accepted_by_account_id::text FROM room_invitations
-       WHERE document_id = $1 AND status <> 'revoked' ORDER BY created_at, id`, [documentId],
+       WHERE document_id = $1 ORDER BY created_at, id`, [documentId],
     );
-    return result.rows.map((row) => ({ id: stringValue(row.id), documentId: stringValue(row.document_id), normalizedUsername: stringValue(row.invitee_username_normalized), role: row.intended_role as Exclude<RoomRole, "owner">, invitedByAccountId: stringValue(row.invited_by_account_id), createdAt: asIso(row.created_at), expiresAt: asIso(row.expires_at), ...(row.accepted_at ? { acceptedAt: asIso(row.accepted_at), acceptedByAccountId: stringValue(row.accepted_by_account_id) } : {}) }));
+    return result.rows.map((row) => ({ id: stringValue(row.id), documentId: stringValue(row.document_id), normalizedUsername: stringValue(row.invitee_username_normalized), role: row.intended_role as Exclude<RoomRole, "owner">, status: stringValue(row.status) as RoomInvitationRecord["status"], invitedByAccountId: stringValue(row.invited_by_account_id), createdAt: asIso(row.created_at), expiresAt: asIso(row.expires_at), ...(row.accepted_at ? { acceptedAt: asIso(row.accepted_at), acceptedByAccountId: stringValue(row.accepted_by_account_id) } : {}) }));
   }
 
   private async loadMetadata(database: SqlQueryable, documentId: DocumentId): Promise<DocumentMetadataRecord> {
@@ -629,7 +796,10 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
   private assertDomainSideEffects<T>(context: DocumentCommandContext, workspaceId: WorkspaceId, mutation: DocumentDomainMutation<T>): void {
     if (mutation.roomMemberships?.some((membership) => membership.documentId !== context.documentId)
       || mutation.roomInvitations?.some((invitation) => invitation.documentId !== context.documentId)
-      || (mutation.metadata && mutation.metadata.documentId !== context.documentId)) {
+      || (mutation.metadata && mutation.metadata.documentId !== context.documentId)
+      || (mutation.outcome && mutation.outcome.documentId !== context.documentId)
+      || mutation.outcomeEvents?.some((event) => event.documentId !== context.documentId)
+      || mutation.riskDispositions?.some((disposition) => disposition.documentId !== context.documentId)) {
       throw new PersistenceValidationError("document command attempted a cross-document side effect");
     }
     if (mutation.auditEvents?.some((event) => event.actorAccountId !== context.accountId || event.documentId !== context.documentId || event.workspaceId !== workspaceId)) {
@@ -655,7 +825,7 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
         `INSERT INTO room_invitations (id, document_id, invitee_username_normalized, intended_role, status, invited_by_account_id,
           expires_at, accepted_by_account_id, created_at, updated_at)
          VALUES ($1, $2, $3, $4::room_role, $5::invitation_status, $6, $7, $8, $9, $9)`,
-        [invitation.id, invitation.documentId, invitation.normalizedUsername, invitation.role, invitation.acceptedAt ? "accepted" : "pending", invitation.invitedByAccountId,
+        [invitation.id, invitation.documentId, invitation.normalizedUsername, invitation.role, invitation.status ?? (invitation.acceptedAt ? "accepted" : "pending"), invitation.invitedByAccountId,
           invitation.expiresAt, invitation.acceptedByAccountId ?? null, invitation.createdAt],
       );
     }

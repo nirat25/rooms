@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { signIn, useSession, signOut } from "next-auth/react";
 import { Lock, AlertTriangle, User, ChevronRight } from "lucide-react";
+import { productCopy } from "@/product-copy";
 
 export default function AuthScreen() {
   // Auth state
@@ -79,10 +80,10 @@ export default function AuthScreen() {
               <Lock className="h-7 w-7 text-white" />
             </div>
             <h2 className="mt-4 text-3xl font-extrabold text-slate-900 tracking-tight font-display">
-              Viscollab Workspace
+              {productCopy.productName}
             </h2>
             <p className="mt-2 text-sm text-slate-500">
-              Sign in or create a new account to access the collaborative review dashboard.
+              {productCopy.positioning}. Sign in or create an account to review a decision room.
             </p>
           </div>
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { productCopy } from "@/product-copy";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -14,8 +15,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Viscollab — Document Review",
-  description: "Premium Document Review & Visual Collaboration",
+  title: `${productCopy.productName} — ${productCopy.positioning}`,
+  description: productCopy.positioning,
 };
 
 export default function RootLayout({

@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * TopDecisionBar (ROOM-002) — room title + BLUF + Decision status.
+ * TopDecisionBar (ROOM-002) — room title + BLUF + reviewer verdicts.
  *
  * REPLACES the old "Alignment Sign-off Verdicts" banner (brief §7.2, §10
- * vocabulary: "Decision status" is the exact UI string). Same underlying
+ * vocabulary: reviewer verdicts are distinct from the Phase-10 decision
+ * outcome lifecycle). Same underlying
  * data/behavior as before: one verdict chip per known reviewer (from the
  * `verdicts` record) plus a select bound to the CURRENT user's own verdict —
  * `data-testid="verdict-select"` is preserved for existing test coverage.
@@ -54,7 +55,7 @@ export default function TopDecisionBar({
         <div>
           <div className="dr-topbar-status-header">
             <UserCheck size={13} />
-            <span>Decision status</span>
+            <span>Reviewer verdicts</span>
           </div>
           <div className="dr-chip-row">
             {Object.entries(verdicts).map(([user, verdict]) => (

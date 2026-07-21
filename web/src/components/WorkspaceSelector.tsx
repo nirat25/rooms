@@ -27,7 +27,7 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
 
   useEffect(() => {
     if (accountId) fetchWorkspaces();
-  }, [accountId]);
+  }, [accountId, activeWorkspaceId]);
 
   const fetchWorkspaces = async () => {
     try {

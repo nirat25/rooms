@@ -25,6 +25,7 @@ import {
   type WorkspaceInvitationRecord,
   type AuditEventRecord,
   type AuditEventType,
+  roomOutcomeSnapshot,
 } from "./repository";
 
 function securityAudit(type: AuditEventType, actorAccountId: AccountId, occurredAt: string, workspaceId?: WorkspaceId, metadata: AuditEventRecord["metadata"] = {}): AuditEventRecord {
@@ -35,6 +36,7 @@ function emptySnapshot(): PersistedSnapshot {
   return {
     accounts: [], workspaces: [], workspaceMemberships: [], roomMemberships: [], documents: [],
     roomInvitations: [], workspaceInvitations: [], documentMetadata: [], auditEvents: [], agentRuns: [],
+    decisionOutcomes: [], decisionOutcomeEvents: [], riskDispositions: [],
   };
 }
 
@@ -78,6 +80,12 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
 
   async listWorkspaces(accountId: AccountId): Promise<readonly WorkspaceRecord[]> {
     const memberships = new Set(this.snapshot.workspaceMemberships.filter((m) => m.accountId === accountId).map((m) => m.workspaceId));
+    const directDocumentIds = new Set(this.snapshot.roomMemberships.filter((membership) => membership.accountId === accountId).map((membership) => membership.documentId));
+    for (const document of this.snapshot.documents) {
+      if (directDocumentIds.has(document.documentId)) memberships.add(document.workspaceId);
+    }
+    // Catalog visibility is not workspace membership and grants no room access;
+    // document reads remain filtered by direct room membership.
     return cloneValue(this.snapshot.workspaces.filter((workspace) => memberships.has(workspace.id)));
   }
 
@@ -191,6 +199,47 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
     }));
   }
 
+  async listPendingRoomInvitationCards(accountId: AccountId) {
+    const account = this.snapshot.accounts.find((item) => item.id === accountId);
+    if (!account) return [];
+    const now = Date.now();
+    return cloneValue((this.snapshot.roomInvitations ?? []).flatMap((invitation) => {
+      const status = invitation.status ?? (invitation.acceptedAt ? "accepted" : "pending");
+      if (status !== "pending" || invitation.normalizedUsername !== account.normalizedUsername
+        || new Date(invitation.expiresAt).valueOf() <= now) return [];
+      const state = this.snapshot.documents.find((item) => item.documentId === invitation.documentId);
+      const workspace = state && this.snapshot.workspaces.find((item) => item.id === state.workspaceId);
+      const inviter = this.snapshot.accounts.find((item) => item.id === invitation.invitedByAccountId);
+      return state && workspace && inviter ? [{ id: invitation.id, intendedRole: invitation.role, expiresAt: invitation.expiresAt,
+        inviterDisplayName: inviter.username, workspaceName: workspace.name, roomTitle: state.title, roomKind: state.kind, revision: state.revision }] : [];
+    }));
+  }
+
+  async acceptPendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<import("./repository").RoomInvitationRecord>> {
+    const invitation = (this.snapshot.roomInvitations ?? []).find((item) => item.id === input.invitationId);
+    if (!invitation) throw new RoomAccessDeniedError();
+    return this.acceptRoomInvitation({ ...input, documentId: invitation.documentId });
+  }
+
+  async declinePendingRoomInvitation(input: { accountId: AccountId; invitationId: string; expectedRevision: number }): Promise<CommandResult<import("./repository").RoomInvitationRecord>> {
+    const invitation = (this.snapshot.roomInvitations ?? []).find((item) => item.id === input.invitationId);
+    const account = this.snapshot.accounts.find((item) => item.id === input.accountId);
+    if (!invitation || !account || invitation.normalizedUsername !== account.normalizedUsername
+      || invitation.status !== undefined && invitation.status !== "pending" || invitation.acceptedAt || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
+    const index = this.snapshot.documents.findIndex((state) => state.documentId === invitation.documentId);
+    if (index < 0) throw new DocumentNotFoundError(invitation.documentId);
+    const state = this.snapshot.documents[index]!;
+    if (state.revision !== input.expectedRevision) return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision };
+    const now = new Date().toISOString();
+    const next = { ...state, revision: state.revision + 1 };
+    const documents = [...this.snapshot.documents]; documents[index] = next;
+    const roomInvitations = (this.snapshot.roomInvitations ?? []).map((item) => item.id === invitation.id ? { ...item, status: "declined" as const } : item);
+    const value = { ...invitation, status: "declined" as const };
+    this.snapshot = cloneValue({ ...this.snapshot, documents, roomInvitations, auditEvents: [...(this.snapshot.auditEvents ?? []),
+      { id: `invite-declined-${invitation.id}`, type: "member.invitation_declined", actorAccountId: input.accountId, documentId: invitation.documentId, workspaceId: state.workspaceId, occurredAt: now, metadata: { invitationId: invitation.id } }] });
+    return { ok: true, state: cloneValue(next), value: cloneValue(value) };
+  }
+
   async acceptRoomInvitation(input: { accountId: AccountId; documentId: DocumentId; invitationId: string; expectedRevision: number }): Promise<CommandResult<import("./repository").RoomInvitationRecord>> {
     const index = this.snapshot.documents.findIndex((state) => state.documentId === input.documentId);
     if (index < 0) throw new DocumentNotFoundError(input.documentId);
@@ -198,7 +247,7 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
     if (current.revision !== input.expectedRevision) return { ok: false, status: 409, code: "revision_conflict", currentRevision: current.revision };
     const account = this.snapshot.accounts.find((item) => item.id === input.accountId);
     const invitation = (this.snapshot.roomInvitations ?? []).find((item) => item.id === input.invitationId && item.documentId === input.documentId);
-    if (!account || !invitation || invitation.acceptedAt || invitation.status === "revoked" || invitation.normalizedUsername !== account.normalizedUsername || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
+    if (!account || !invitation || invitation.acceptedAt || invitation.status !== undefined && invitation.status !== "pending" || invitation.normalizedUsername !== account.normalizedUsername || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new RoomAccessDeniedError();
     if (this.snapshot.roomMemberships.some((item) => item.documentId === input.documentId && item.accountId === input.accountId)) throw new PersistenceValidationError("already a room member");
     const now = new Date().toISOString();
     const state = { ...current, revision: current.revision + 1 };
@@ -212,10 +261,14 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
     const index = this.snapshot.documents.findIndex((item) => item.documentId === input.documentId); if (index < 0) throw new DocumentNotFoundError(input.documentId);
     const state = this.snapshot.documents[index]!; if (state.revision !== input.expectedRevision) return { ok: false, status: 409, code: "revision_conflict", currentRevision: state.revision };
     if (await this.getRoomRole(input.accountId, input.documentId) !== "owner") throw new RoomAccessDeniedError();
-    const invitation = (this.snapshot.roomInvitations ?? []).find((item) => item.id === input.invitationId && item.documentId === input.documentId); if (!invitation || invitation.acceptedAt) throw new PersistenceValidationError("invitation unavailable");
+    const invitation = (this.snapshot.roomInvitations ?? []).find((item) => item.id === input.invitationId && item.documentId === input.documentId);
+    const status = invitation?.status ?? (invitation?.acceptedAt ? "accepted" : "pending");
+    if (!invitation || status !== "pending" || new Date(invitation.expiresAt).valueOf() <= Date.now()) throw new PersistenceValidationError("invitation unavailable");
     const now = new Date().toISOString(); const next = { ...state, revision: state.revision + 1 }; const documents = [...this.snapshot.documents]; documents[index] = next;
     const roomInvitations = (this.snapshot.roomInvitations ?? []).map((item) => item.id === invitation.id ? { ...item, status: "revoked" as const } : item);
-    this.snapshot = cloneValue({ ...this.snapshot, documents, roomInvitations });
+    this.snapshot = cloneValue({ ...this.snapshot, documents, roomInvitations, auditEvents: [...(this.snapshot.auditEvents ?? []),
+      { id: `invite-revoked-${invitation.id}`, type: "member.invitation_revoked", actorAccountId: input.accountId, documentId: input.documentId,
+        workspaceId: state.workspaceId, occurredAt: now, metadata: { invitationId: invitation.id } }] });
     return { ok: true, state: next, value: { ...invitation, status: "revoked" } };
   }
 
@@ -223,6 +276,16 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
     const role = await this.getRoomRole(accountId, documentId);
     const state = this.snapshot.documents.find((item) => item.documentId === documentId);
     return role && state ? roomProjection(state, role) : null;
+  }
+
+  async readRoomOutcomes(accountId: AccountId, documentId: DocumentId) {
+    const room = await this.readRoom(accountId, documentId);
+    if (!room) return null;
+    return cloneValue(roomOutcomeSnapshot(room.state,
+      this.snapshot.decisionOutcomes?.find((item) => item.documentId === documentId),
+      (this.snapshot.decisionOutcomeEvents ?? []).filter((item) => item.documentId === documentId),
+      (this.snapshot.riskDispositions ?? []).filter((item) => item.documentId === documentId),
+    ));
   }
 
   async runDocumentCommand<T>(context: DocumentCommandContext, command: DocumentCommand<T>): Promise<CommandResult<T>> {
@@ -253,6 +316,9 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
       roomMemberships: this.snapshot.roomMemberships.filter((membership) => membership.documentId === context.documentId),
       roomInvitations: (this.snapshot.roomInvitations ?? []).filter((invitation) => invitation.documentId === context.documentId),
       metadata: this.snapshot.documentMetadata?.find((metadata) => metadata.documentId === context.documentId) ?? { documentId: context.documentId },
+      outcome: this.snapshot.decisionOutcomes?.find((item) => item.documentId === context.documentId),
+      outcomeEvents: (this.snapshot.decisionOutcomeEvents ?? []).filter((item) => item.documentId === context.documentId),
+      riskDispositions: (this.snapshot.riskDispositions ?? []).filter((item) => item.documentId === context.documentId),
     }, context, command);
     if (!result.ok) return result;
     const mutation = result.value;
@@ -276,6 +342,15 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
       documentMetadata,
       auditEvents: [...(this.snapshot.auditEvents ?? []), ...(mutation.auditEvents ?? [])],
       agentRuns: [...(this.snapshot.agentRuns ?? []), ...(mutation.agentRuns ?? [])],
+      decisionOutcomes: mutation.outcome
+        ? [...(this.snapshot.decisionOutcomes ?? []).filter((item) => item.documentId !== context.documentId), mutation.outcome]
+        : (this.snapshot.decisionOutcomes ?? []),
+      decisionOutcomeEvents: mutation.outcomeEvents
+        ? [...(this.snapshot.decisionOutcomeEvents ?? []).filter((item) => item.documentId !== context.documentId), ...mutation.outcomeEvents]
+        : (this.snapshot.decisionOutcomeEvents ?? []),
+      riskDispositions: mutation.riskDispositions
+        ? [...(this.snapshot.riskDispositions ?? []).filter((item) => item.documentId !== context.documentId), ...mutation.riskDispositions]
+        : (this.snapshot.riskDispositions ?? []),
     };
     validateSnapshot(candidate);
     this.snapshot = cloneValue(candidate);
@@ -315,7 +390,10 @@ function assertDomainSideEffects<T>(
 ): void {
   if (mutation.roomMemberships?.some((membership) => membership.documentId !== context.documentId)
     || mutation.roomInvitations?.some((invitation) => invitation.documentId !== context.documentId)
-    || (mutation.metadata && mutation.metadata.documentId !== context.documentId)) {
+    || (mutation.metadata && mutation.metadata.documentId !== context.documentId)
+    || (mutation.outcome && mutation.outcome.documentId !== context.documentId)
+    || mutation.outcomeEvents?.some((event) => event.documentId !== context.documentId)
+    || mutation.riskDispositions?.some((disposition) => disposition.documentId !== context.documentId)) {
     throw new PersistenceValidationError("document command attempted a cross-document side effect");
   }
   if (mutation.auditEvents?.some((event) => event.actorAccountId !== context.accountId

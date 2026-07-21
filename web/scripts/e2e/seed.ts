@@ -15,6 +15,7 @@ import { hashPassword } from "../../src/server/auth/password";
 import { heuristicExtract } from "htmlcollab-app/semantic";
 import { planVisuals } from "htmlcollab-app/visual";
 import type { DocumentStateV2 } from "htmlcollab-app/persistence";
+import type { SemanticArtifact } from "htmlcollab-app/semantic";
 import type { PersistedSnapshot } from "../../src/server/persistence";
 
 const NOW = "2026-07-20T12:00:00.000Z";
@@ -27,6 +28,17 @@ const IDS = {
   workspace: "10000000-0000-4000-8000-000000000010",
   semanticRoom: "10000000-0000-4000-8000-000000000020",
   legacyRoom: "10000000-0000-4000-8000-000000000021",
+  phase10Owner: "20000000-0000-4000-8000-000000000001",
+  phase10Collaborator: "20000000-0000-4000-8000-000000000002",
+  phase10Viewer: "20000000-0000-4000-8000-000000000003",
+  phase10Unrelated: "20000000-0000-4000-8000-000000000004",
+  phase10Declinee: "20000000-0000-4000-8000-000000000005",
+  phase10Expired: "20000000-0000-4000-8000-000000000006",
+  phase10Revoked: "20000000-0000-4000-8000-000000000007",
+  phase10Workspace: "20000000-0000-4000-8000-000000000010",
+  phase10InviteRoom: "20000000-0000-4000-8000-000000000020",
+  phase10OutcomeRoom: "20000000-0000-4000-8000-000000000021",
+  phase10LegacyRoom: "20000000-0000-4000-8000-000000000022",
 } as const;
 
 async function assertE2eEnvironment(): Promise<string> {
@@ -100,10 +112,64 @@ function legacyState(): DocumentStateV2 {
   };
 }
 
+function phase10Artifact(sourceFile: string, title: string): SemanticArtifact {
+  const artifact = heuristicExtract({
+    type: "doc",
+    sourceFile,
+    docType: "auto",
+    content: [
+      { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: title }] },
+      { type: "paragraph", attrs: {}, content: [{ type: "text", text: "Approve the staged strategy decision with an explicit delivery risk." }] },
+    ],
+  });
+  return {
+    ...artifact,
+    nodes: [...artifact.nodes, {
+      id: "risk_1", kind: "risk", title: "Delivery risk", summary: "The staged delivery could slip.",
+      sourceRefs: [{ quote: "explicit delivery risk" }], sourceStatus: "explicit", likelihood: "medium", impact: "high",
+    }],
+  };
+}
+
+function phase10DecisionState(
+  documentId: string,
+  title: string,
+  activeDraft = false,
+): DocumentStateV2 {
+  const artifact = phase10Artifact(`${documentId}.html`, title);
+  const versions: Array<DocumentStateV2["versions"][number]> = [{
+    id: `${documentId}-v1`, versionNumber: 1, html: `<main id="${documentId}"><h1>${title}</h1><p>Approve the staged strategy decision with an explicit delivery risk.</p></main>`,
+    status: activeDraft ? "Live" : "Draft", createdAt: NOW,
+    ...(activeDraft ? { publishedAt: NOW, publishedByAccountId: IDS.phase10Owner } : {}),
+  }];
+  if (activeDraft) versions.push({
+    id: `${documentId}-v2`, versionNumber: 2, html: `<main id="${documentId}-draft"><h1>${title} draft</h1><p>Draft follow-up.</p></main>`,
+    status: "Draft", createdAt: NOW, createdByAccountId: IDS.phase10Owner,
+  });
+  return {
+    schemaVersion: 2, documentId, workspaceId: IDS.phase10Workspace, kind: "decision_room", revision: 0,
+    title, activeVersionNumber: activeDraft ? 2 : 1, versions, comments: [], verdicts: [],
+    semanticArtifact: artifact, visualPlan: planVisuals(artifact), capabilities: [],
+  };
+}
+
+function phase10LegacyState(): DocumentStateV2 {
+  return {
+    schemaVersion: 2, documentId: IDS.phase10LegacyRoom, workspaceId: IDS.phase10Workspace, kind: "legacy", revision: 0,
+    title: "Phase 10 legacy room", activeVersionNumber: 1,
+    versions: [{ id: "phase10-legacy-v1", versionNumber: 1, html: "<article id=\"phase10-legacy\"><h1>Phase 10 legacy room</h1><p>No semantic outcome panel belongs here.</p></article>", status: "Draft", createdAt: NOW }],
+    comments: [], verdicts: [], capabilities: [],
+  };
+}
+
 function fixture(): PersistedSnapshot {
   const accounts = [
     account(IDS.owner, "owner"), account(IDS.collaborator, "collaborator"),
     account(IDS.commenter, "commenter"), account(IDS.viewer, "viewer"),
+    account(IDS.phase10Owner, "phase10owner"), account(IDS.phase10Collaborator, "phase10collaborator"),
+    account(IDS.phase10Viewer, "phase10viewer"), account(IDS.phase10Unrelated, "phase10unrelated"),
+    account(IDS.phase10Declinee, "phase10declinee"), account(IDS.phase10Expired, "phase10expired"),
+    account(IDS.phase10Revoked, "phase10revoked"),
   ];
   const roomMemberships = [
     [IDS.semanticRoom, IDS.owner, "owner"], [IDS.semanticRoom, IDS.collaborator, "collaborator"],
@@ -111,16 +177,40 @@ function fixture(): PersistedSnapshot {
     [IDS.legacyRoom, IDS.owner, "owner"], [IDS.legacyRoom, IDS.collaborator, "collaborator"],
     [IDS.legacyRoom, IDS.commenter, "commenter"], [IDS.legacyRoom, IDS.viewer, "viewer"],
   ].map(([documentId, accountId, role]) => ({ documentId, accountId, role: role as "viewer" | "commenter" | "collaborator" | "owner", createdAt: NOW }));
+  const phase10Memberships = [
+    [IDS.phase10InviteRoom, IDS.phase10Owner, "owner"],
+    [IDS.phase10OutcomeRoom, IDS.phase10Owner, "owner"], [IDS.phase10OutcomeRoom, IDS.phase10Collaborator, "collaborator"], [IDS.phase10OutcomeRoom, IDS.phase10Viewer, "viewer"],
+    [IDS.phase10LegacyRoom, IDS.phase10Owner, "owner"], [IDS.phase10LegacyRoom, IDS.phase10Collaborator, "collaborator"], [IDS.phase10LegacyRoom, IDS.phase10Viewer, "viewer"],
+  ].map(([documentId, accountId, role]) => ({ documentId, accountId, role: role as "viewer" | "commenter" | "collaborator" | "owner", createdAt: NOW }));
   return {
     accounts,
-    workspaces: [{ id: IDS.workspace, name: "Phase 9 E2E workspace", ownerAccountId: IDS.owner, createdAt: NOW, updatedAt: NOW }],
+    workspaces: [
+      { id: IDS.workspace, name: "Phase 9 E2E workspace", ownerAccountId: IDS.owner, createdAt: NOW, updatedAt: NOW },
+      { id: IDS.phase10Workspace, name: "Phase 10 E2E workspace", ownerAccountId: IDS.phase10Owner, createdAt: NOW, updatedAt: NOW },
+    ],
     workspaceMemberships: [
       { workspaceId: IDS.workspace, accountId: IDS.owner, role: "owner", createdAt: NOW },
       { workspaceId: IDS.workspace, accountId: IDS.collaborator, role: "member", createdAt: NOW },
       { workspaceId: IDS.workspace, accountId: IDS.commenter, role: "member", createdAt: NOW },
       { workspaceId: IDS.workspace, accountId: IDS.viewer, role: "member", createdAt: NOW },
+      { workspaceId: IDS.phase10Workspace, accountId: IDS.phase10Owner, role: "owner", createdAt: NOW },
+      { workspaceId: IDS.phase10Workspace, accountId: IDS.phase10Collaborator, role: "member", createdAt: NOW },
+      { workspaceId: IDS.phase10Workspace, accountId: IDS.phase10Viewer, role: "member", createdAt: NOW },
     ],
-    roomMemberships, documents: [semanticState(), legacyState()], roomInvitations: [], documentMetadata: [], auditEvents: [], agentRuns: [],
+    roomMemberships: [...roomMemberships, ...phase10Memberships],
+    documents: [semanticState(), legacyState(),
+      phase10DecisionState(IDS.phase10InviteRoom, "Phase 10 invitation room"),
+      phase10DecisionState(IDS.phase10OutcomeRoom, "Phase 10 outcome room", true),
+      phase10LegacyState(),
+    ],
+    roomInvitations: [
+      { id: "phase10-preaccount-invite", documentId: IDS.phase10InviteRoom, normalizedUsername: "phase10preaccount", role: "viewer", status: "pending", invitedByAccountId: IDS.phase10Owner, createdAt: NOW, expiresAt: "2030-07-20T12:00:00.000Z" },
+      { id: "phase10-decline-invite", documentId: IDS.phase10InviteRoom, normalizedUsername: "phase10declinee", role: "viewer", status: "pending", invitedByAccountId: IDS.phase10Owner, createdAt: NOW, expiresAt: "2030-07-20T12:00:00.000Z" },
+      { id: "phase10-expired-invite", documentId: IDS.phase10InviteRoom, normalizedUsername: "phase10expired", role: "viewer", status: "pending", invitedByAccountId: IDS.phase10Owner, createdAt: NOW, expiresAt: "2020-07-20T12:00:00.000Z" },
+      { id: "phase10-revoked-invite", documentId: IDS.phase10InviteRoom, normalizedUsername: "phase10revoked", role: "viewer", status: "revoked", invitedByAccountId: IDS.phase10Owner, createdAt: NOW, expiresAt: "2030-07-20T12:00:00.000Z" },
+    ],
+    decisionOutcomes: [{ documentId: IDS.phase10OutcomeRoom, status: "open", startedAt: Date.parse(NOW), firstDecidedAt: null, currentDecidedAt: null, updatedByAccountId: IDS.phase10Owner, updatedAt: NOW }],
+    documentMetadata: [], auditEvents: [], agentRuns: [],
   };
 }
 
@@ -132,8 +222,9 @@ async function main(): Promise<void> {
   const checksum = createHash("sha256").update(JSON.stringify(await repository.inspectSnapshot())).digest("hex");
   const manifest = {
     kind: "phase9-e2e-seed", seededAt: new Date().toISOString(), databasePath: filePath,
-    checksum, accounts: ["owner", "collaborator", "commenter", "viewer"],
-    rooms: [{ id: IDS.semanticRoom, kind: "decision_room" }, { id: IDS.legacyRoom, kind: "legacy" }],
+    checksum, accounts: ["owner", "collaborator", "commenter", "viewer", "phase10owner", "phase10collaborator", "phase10viewer"],
+    rooms: [{ id: IDS.semanticRoom, kind: "decision_room" }, { id: IDS.legacyRoom, kind: "legacy" },
+      { id: IDS.phase10InviteRoom, kind: "decision_room" }, { id: IDS.phase10OutcomeRoom, kind: "decision_room" }, { id: IDS.phase10LegacyRoom, kind: "legacy" }],
     passwordHint: "phase9-e2e-password",
   };
   const outputDir = path.resolve(process.env.E2E_OUTPUT_DIR!);

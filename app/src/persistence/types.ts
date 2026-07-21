@@ -64,6 +64,9 @@ export type Capability =
   | "member.manage"
   | "room.archive"
   | "ownership.transfer"
+  | "outcome.read"
+  | "risk.disposition_manage"
+  | "decision.outcome_manage"
   | "workspace.create_document"
   | "workspace.member_manage";
 
