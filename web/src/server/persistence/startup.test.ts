@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import test from "node:test";
 import {
   assertMigrationLedger,
+  expectedMigrationChecksums,
   PersistenceStartupError,
   persistenceAdapterFromEnvironment,
 } from "./startup";
@@ -42,4 +44,9 @@ test("migration ledger requires an exact checksummed manifest and performs no DD
   assert.deepEqual(calls, ["SELECT migration_id, checksum FROM schema_migrations ORDER BY migration_id"]);
   await assert.rejects(assertMigrationLedger(queryable([]), expected), /exactly match/);
   await assert.rejects(assertMigrationLedger(queryable(new Error("missing relation")), expected), /unavailable or incomplete/);
+});
+
+test("bundled runtime migration manifest exactly matches the committed SQL directory", () => {
+  const migrationsDirectory = path.resolve(process.cwd(), "migrations");
+  assert.deepEqual(expectedMigrationChecksums(), expectedMigrationChecksums(migrationsDirectory));
 });

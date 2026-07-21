@@ -380,7 +380,7 @@ export class PostgresPersistenceRepository implements PersistenceRepository {
       await client.query("INSERT INTO room_members (document_id, account_id, role) VALUES ($1, $2, $3::room_role)", [input.documentId, input.accountId, row.intended_role]);
       await client.query("UPDATE room_invitations SET status = 'accepted'::invitation_status, accepted_by_account_id = $1, updated_at = now() WHERE id = $2", [input.accountId, input.invitationId]);
       const now = new Date().toISOString();
-      await client.query("INSERT INTO audit_events (id, actor_account_id, workspace_id, document_id, event_type, safe_metadata, created_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)", [`invite-accepted-${input.invitationId}`, input.accountId, state.workspaceId, input.documentId, "member.invitation_accepted", JSON.stringify({ invitationId: input.invitationId }), now]);
+      await client.query("INSERT INTO audit_events (id, actor_account_id, workspace_id, document_id, event_type, safe_metadata, created_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)", [randomUUID(), input.accountId, state.workspaceId, input.documentId, "member.invitation_accepted", JSON.stringify({ invitationId: input.invitationId }), now]);
       await this.mirrorNormalizedMutation(client, { ...state, revision: Number(updated.rows[0].revision) }, cutover);
       await client.query("COMMIT");
       const accepted: RoomInvitationRecord = { id: stringValue(row.id), documentId: input.documentId, normalizedUsername: stringValue(row.invitee_username_normalized), role: row.intended_role as Exclude<RoomRole, "owner">, invitedByAccountId: stringValue(row.invited_by_account_id), createdAt: asIso(row.created_at), expiresAt: asIso(row.expires_at), acceptedAt: now, acceptedByAccountId: input.accountId };

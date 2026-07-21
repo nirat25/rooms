@@ -22,3 +22,6 @@ Thumbs.db
 
 # build output
 app/dist/
+.vercel
+.env*
+!.env.example

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "prebuild": "npm --prefix ../app install --include=dev && npm --prefix ../app run build",
+    "prebuild": "node --import tsx scripts/persistence/hosted-preflight.ts && node --import tsx scripts/persistence/hosted-operation.ts && npm --prefix ../app install --include=dev && npm --prefix ../app run build",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
@@ -13,7 +13,8 @@
     "db:migrate": "node --import tsx scripts/persistence/migrate.ts",
     "db:backfill": "node --import tsx scripts/persistence/backfill.ts",
     "db:parity": "node --import tsx scripts/persistence/parity.ts",
-    "db:rollback-verify": "node --import tsx scripts/persistence/rollback-verify.ts"
+    "db:rollback-verify": "node --import tsx scripts/persistence/rollback-verify.ts",
+    "db:hosted-canary": "node --import tsx scripts/persistence/hosted-canary.ts"
   },
   "dependencies": {
     "@tiptap/extension-link": "3.27.3",

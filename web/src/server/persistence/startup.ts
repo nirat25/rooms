@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
 import type { QueryResultRow } from "pg";
 
@@ -22,10 +21,22 @@ function sha256(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-/** Read-only migration manifest. Applying migrations belongs to the CLI only. */
-const MODULE_MIGRATIONS_DIRECTORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../migrations");
+/**
+ * Read-only migration manifest bundled into every serverless function.
+ *
+ * Runtime startup must not depend on deployment packaging preserving a source
+ * directory for dynamic readdir/readFile calls. The deterministic test suite
+ * proves this manifest exactly matches the committed SQL files.
+ */
+const COMMITTED_MIGRATION_MANIFEST: readonly MigrationChecksum[] = Object.freeze([
+  Object.freeze({
+    id: "001_phase9_durable_persistence.sql",
+    checksum: "df2a9bfdc1dff167fb0171b9497987f770dc992ffdac5a21ffc875d601c07774",
+  }),
+]);
 
-export function expectedMigrationChecksums(migrationsDirectory = process.env.PHASE9_MIGRATIONS_DIR ?? MODULE_MIGRATIONS_DIRECTORY): readonly MigrationChecksum[] {
+export function expectedMigrationChecksums(migrationsDirectory = process.env.PHASE9_MIGRATIONS_DIR): readonly MigrationChecksum[] {
+  if (!migrationsDirectory) return COMMITTED_MIGRATION_MANIFEST;
   try {
     return readdirSync(migrationsDirectory)
       .filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/i.test(name))

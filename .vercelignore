@@ -1,0 +1,15 @@
+# Local and provider credentials must never enter a deployment upload.
+**/.env
+**/.env.local
+**/.env.*.local
+**/.vercel
+
+# Local-only tooling and throwaway spikes are not build inputs for web/.
+.claude
+.Codex
+spike
+spike-collab
+
+# Generated test and build output.
+**/test-results
+**/.next
