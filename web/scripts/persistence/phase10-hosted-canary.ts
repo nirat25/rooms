@@ -246,7 +246,14 @@ async function runTableCanary(temporaryDirectory: string): Promise<void> {
     sequence = event.sequence;
   }
   const resultEnvelope = events.find((event) => event.type === "result");
-  if (!resultEnvelope?.result?.success || resultEnvelope.result.result?.roomKind !== "decision_room") throw new Error("Conversion did not return a semantic result checkpoint");
+  if (!resultEnvelope?.result?.success || resultEnvelope.result.result?.roomKind !== "decision_room") {
+    const safeProtocolSummary = events.map((event) => event.type === "progress"
+      ? `${event.stage}:${event.state}`
+      : event.type === "error"
+        ? `error:${event.code}`
+        : `result:${event.result?.result?.roomKind ?? "unknown"}`);
+    throw new Error(`Conversion did not return a semantic result checkpoint (${safeProtocolSummary.join(",")})`);
+  }
   const canonicalStages = ["reading_strategy_memo", "extracting_decisions", "mapping_tradeoffs", "finding_risks", "building_visual_decision_room"];
   const progressEvents = events.filter((event) => event.type === "progress");
   const observedStages = [...new Set(progressEvents.map((event) => event.stage))];

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import type { TipTapDoc } from "../../src/ir.js";
 import {
   ExtractionError,
+  SemanticExtractionBoundaryError,
   buildExtractionPrompt,
   parseRawExtraction,
   rawToArtifact,
@@ -23,6 +24,16 @@ const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures",
 const founderIr = JSON.parse(
   readFileSync(join(FIXTURES, "founder-memo.ir.json"), "utf8")
 ) as TipTapDoc;
+
+describe("SemanticExtractionBoundaryError", () => {
+  it("exposes only an opaque stage-specific name while retaining the cause", () => {
+    const cause = new TypeError("private provider or document detail");
+    const error = new SemanticExtractionBoundaryError("materialize", cause);
+    expect(error.name).toBe("SemanticMaterializationError");
+    expect(error.message).toBe("semantic extraction failed");
+    expect(error.cause).toBe(cause);
+  });
+});
 
 /** Minimal raw extraction whose quotes are verbatim spans of the founder memo IR. */
 function sampleRaw(): RawExtraction {
@@ -140,6 +151,19 @@ describe("rawToArtifact", () => {
     expect(risk.relationships).toBeUndefined();
     // Still schema-valid — no dangling ids were kept.
     expect(validateSemanticArtifact(a).valid).toBe(true);
+  });
+
+  it("drops null references and malformed node entries without throwing a runtime TypeError", () => {
+    const raw = sampleRaw();
+    raw.primaryDecision!.recommendedOption = null as unknown as string;
+    raw.nodes.push(null as unknown as RawExtraction["nodes"][number]);
+    raw.nodes[0]!.relationships = {
+      supports: [null as unknown as string, "Churn risk"],
+    };
+
+    const artifact = rawToArtifact(raw, founderIr, "test-model");
+    expect(validateSemanticArtifact(artifact).valid).toBe(true);
+    expect((artifact.nodes[0] as DecisionNode).recommendedOptionId).toBeUndefined();
   });
 
   it("falls back to title for a tradeoff without dimension", () => {

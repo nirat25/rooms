@@ -1,6 +1,6 @@
 # Phase 10 — Verification Checklist
 
-Status: **local technical gates passed; hosted preview and human evidence pending**. This checklist maps the Phase-10 gate in
+Status: **all agent-owned technical gates passed; human dogfood evidence pending**. This checklist maps the Phase-10 gate in
 `docs/rebuild-architecture-phase10.md` §7 to reproducible evidence. A checkbox becomes true only
 when the listed command or controlled run has completed and its evidence location is recorded.
 Nothing in this document asserts a passing Phase-10 result yet.
@@ -18,7 +18,7 @@ Nothing in this document asserts a passing Phase-10 result yet.
 
 | Gate | Required proof | Command / method | Evidence location | Status |
 |---|---|---|---|---|
-| App contracts | launch types, conversion summary, outcome validator/state machine, metrics, privacy guard | `cd app && npm run typecheck && npm run build && npx vitest run` | Private Codex task output, 2026-07-21: 26 files / 390 tests | ☑ Passed |
+| App contracts | launch types, conversion summary, outcome validator/state machine, metrics, privacy guard | `cd app && npm run typecheck && npm run build && npx vitest run` | Private Codex task output, 2026-07-21: 26 files / 392 tests after hosted regression fixes | ☑ Passed |
 | Web persistence contracts | invitation, outcome, migration, direct-room IDOR, audit allowlist, JSON/Postgres coverage | `cd web && npm run test:persistence` | Private Codex task output, 2026-07-21: 41/41 | ☑ Passed |
 | Web typecheck and production build | app dist is current; all routes compile | `cd web && npx tsc --noEmit && npm run build` | Private Codex task output, 2026-07-21 | ☑ Passed; existing CSS Custom Highlight optimizer warnings only |
 | Existing semantic quality guard | only if pipeline prompt/order changes | `cd app && npm run extract -- tests/fixtures/founder-strategy-memo.md` with approved real-key procedure | Conversion orchestration and cancellation changed; model prompts and semantic pipeline order did not | ☑ Not required |
@@ -72,11 +72,34 @@ public production deployment, branch push, or cleanup.
 
 | Gate | Required proof | Evidence location | Status |
 |---|---|---|---|
-| Configuration | preview uses Postgres over TLS, `NEXTAUTH_SECRET`, exact 002 ledger, no JSON fallback, zero open migration issues |  | ☐ Pending |
-| Controlled real-account canary | conversion/result checkpoint, invitation lifecycle, role-scoped outcomes, refresh/conflict, revocation, legacy path |  | ☐ Pending |
-| Privacy | no open/view/dwell/presence/scroll/read-receipt data in schema, routes, audits, or metrics |  | ☐ Pending |
-| Rollback drill | verified blob read path still serves mirrored core rooms; additive outcome rows are retained, not deleted |  | ☐ Pending |
-| Preservation | blob mirror, dual-write setting, pre-migration backup branch, and legacy router remain present |  | ☐ Pending |
+| Configuration | preview uses Postgres over TLS, `NEXTAUTH_SECRET`, exact 002 ledger, no JSON fallback, zero open migration issues | Private Codex task output, 2026-07-21; table deployment `dpl_65ndyc7GAHjwCovKqnBSUE6XXFMn` | ☑ Passed: encrypted and certificate-authorized client transport; exact 2/2 ledger |
+| Controlled real-account canary | conversion/result checkpoint, invitation lifecycle, role-scoped outcomes, refresh/conflict, revocation, legacy path | Protected alias `https://viscollab-phase10-canary.vercel.app`; redacted private evidence; final revision 16 | ☑ Passed |
+| Privacy | no open/view/dwell/presence/scroll/read-receipt data in schema, routes, audits, or metrics | Deterministic privacy guard plus hosted response-schema traversal | ☑ Passed |
+| Rollback drill | verified blob read path still serves mirrored core rooms; additive outcome rows are retained, not deleted | Rollback deployment `dpl_7PyZRcZqkAXnraDDUFyLQY8k3rkh`; private redacted evidence | ☑ Passed: 8/8 mirrors; semantic/legacy core, revocation, membership, and normalized outcomes survived |
+| Preservation | blob mirror, dual-write setting, pre-migration backup branch, and legacy router remain present | Hosted rollback output and existing Phase-9 retained branch record | ☑ Passed: resting state `blob`, dual-write `TRUE`, zero open issues |
+
+The hosted canary used five fresh real scrypt sessions and proved anonymous denial, all five ordered
+conversion stages, exact pre-persistence counts (1 decision, 1 risk, 0 tradeoffs, 1 action), explicit
+create, pre-account acceptance, decline/reinvite/revoke, role denials, first-Live outcome start,
+risk mitigation, decide → relitigate → redecide, stale 409, and immediate membership revocation.
+Canary records were retained; the temporary credential file was deleted after rollback verification.
+
+Hosted-only findings fixed before the passing run:
+
+- the Preview environment lacked `EXTRACT_MODEL`, while its OpenRouter path requires a
+  vendor-qualified model identifier;
+- the prior Preview `CONVERT_MODEL` returned HTTP 400, so both preview roles now use the verified
+  `openai/gpt-4o-mini` identifier; production deployment settings were not changed;
+- a real extraction returned JSON `null` for optional `recommendedOption`; runtime materialization
+  now safely drops null/malformed references and nodes instead of throwing a `TypeError`;
+- hosted semantic/build diagnostics are restricted to opaque error class, HTTP status, and fixed
+  category—never provider messages, model output, prompts, or document content.
+
+Negative operational finding: the old Phase-9 full backfill wrapper is not an appropriate rerun
+after live dual-write accounts exist; its deterministic legacy account IDs can collide with an
+already-normalized username. Migration 002 had already committed before that wrapper stopped, no
+open migration issue was created, and the final Phase-10 verification used the additive migration,
+exact ledger, existing parity evidence, table canary, and verified blob rollback path.
 
 ## Human dogfood gate
 
@@ -96,10 +119,10 @@ documents and participants; agents do not manufacture this evidence.
 
 | Item | Record |
 |---|---|
-| Date reviewed |  |
-| Technical gates complete? | ☐ Yes ☐ No |
-| Human dogfood evidence complete? | ☐ Yes ☐ No |
-| Open issues / negative findings |  |
+| Date reviewed | 2026-07-21 |
+| Technical gates complete? | ☑ Yes ☐ No |
+| Human dogfood evidence complete? | ☐ Yes ☑ No |
+| Open issues / negative findings | Three real owner-led cycles and final positioning/retention review remain; Phase-9 full backfill wrapper must not be rerun on the mature dual-write store without collision handling. |
 | Owner decision | ☐ Continue ☐ Iterate ☐ Hold |
 | Separate retention decision made? | ☐ Yes ☐ No |
 

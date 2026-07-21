@@ -80,6 +80,20 @@ export class ExtractionError extends Error {
   }
 }
 
+export type SemanticExtractionStage = "provider" | "parse" | "materialize";
+
+/** Opaque boundary error: the cause is retained for server diagnostics but its message is never exposed. */
+export class SemanticExtractionBoundaryError extends Error {
+  constructor(public readonly stage: SemanticExtractionStage, cause: unknown) {
+    super("semantic extraction failed", { cause });
+    this.name = stage === "provider"
+      ? "SemanticProviderError"
+      : stage === "parse"
+        ? "SemanticParseError"
+        : "SemanticMaterializationError";
+  }
+}
+
 // ── Prompt ───────────────────────────────────────────────────────────────────
 
 const SYSTEM = `You are a rigorous strategy analyst. You read a strategy document and extract its
@@ -139,7 +153,7 @@ Return the JSON object now.`;
 // ── Post-processing: raw JSON → SemanticArtifact ─────────────────────────────
 
 const quoteToRefs = (quotes: string[] | undefined): SourceRef[] =>
-  (quotes ?? []).filter((q) => typeof q === "string" && q.trim() !== "").map((quote) => ({ quote }));
+  (Array.isArray(quotes) ? quotes : []).filter((q) => typeof q === "string" && q.trim() !== "").map((quote) => ({ quote }));
 
 /** Stable artifact id from source identity + content (deterministic). */
 export function artifactIdFor(ir: TipTapDoc): string {
@@ -205,7 +219,9 @@ export function rawToArtifact(
     if (pdTitleKey) idByTitle.set(pdTitleKey, primaryDecisionId);
   }
 
-  raw.nodes.forEach((rn, i) => {
+  raw.nodes.forEach((candidate, i) => {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return;
+    const rn = candidate as RawExtractionNode;
     const kind = rn.kind as SemanticNodeKind;
     const id = nextId(kind);
     idByRawIndex.set(i + 1, id);
@@ -272,8 +288,9 @@ export function rawToArtifact(
   // the validator would reject dangling ids and we'd lose the whole artifact
   // over one bad reference.
   const droppedRefs: string[] = [];
-  const resolveRef = (ref: string | number): SemanticNodeId | undefined => {
+  const resolveRef = (ref: unknown): SemanticNodeId | undefined => {
     if (typeof ref === "number") return idByRawIndex.get(ref);
+    if (typeof ref !== "string") return undefined;
     const trimmed = ref.trim();
     if (/^\d+$/.test(trimmed)) {
       const byIndex = idByRawIndex.get(Number(trimmed));
@@ -282,7 +299,9 @@ export function rawToArtifact(
     return idByTitle.get(trimmed.toLowerCase());
   };
 
-  raw.nodes.forEach((rn, i) => {
+  raw.nodes.forEach((candidate, i) => {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return;
+    const rn = candidate as RawExtractionNode;
     if (!rn.relationships) return;
     const node = nodes.find((n) => n.id === idByRawIndex.get(i + 1));
     if (!node) return;
@@ -291,7 +310,7 @@ export function rawToArtifact(
       if (!Array.isArray(refs)) continue;
       const ids = refs
         .map((r) => {
-          const id = resolveRef(r as string | number);
+          const id = resolveRef(r);
           if (!id) droppedRefs.push(`${node.id}.${relKind} -> ${JSON.stringify(r)}`);
           return id;
         })
@@ -364,14 +383,29 @@ export function parseRawExtraction(completion: string): RawExtraction {
 
 /** Extract a SemanticArtifact from IR via the configured LLM (role "extract"). */
 export async function extractSemantic(ir: TipTapDoc, signal?: AbortSignal): Promise<SemanticArtifact> {
-  const completion = await complete({
-    role: "extract",
-    system: SYSTEM,
-    user: buildExtractionPrompt(ir),
-    maxTokens: 16384,
-    signal,
-  });
-  return rawToArtifact(parseRawExtraction(completion), ir, getModel("extract"));
+  let completion: string;
+  try {
+    completion = await complete({
+      role: "extract",
+      system: SYSTEM,
+      user: buildExtractionPrompt(ir),
+      maxTokens: 16384,
+      signal,
+    });
+  } catch (error) {
+    throw new SemanticExtractionBoundaryError("provider", error);
+  }
+  let parsed: RawExtraction;
+  try {
+    parsed = parseRawExtraction(completion);
+  } catch (error) {
+    throw new SemanticExtractionBoundaryError("parse", error);
+  }
+  try {
+    return rawToArtifact(parsed, ir, getModel("extract"));
+  } catch (error) {
+    throw new SemanticExtractionBoundaryError("materialize", error);
+  }
 }
 
 export interface SemanticPipelineOpts {

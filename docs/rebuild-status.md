@@ -1,6 +1,6 @@
 # Decision-Rooms Rebuild — Status & Handoff Checklist
 
-Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT push — pushing `main` deploys via Vercel; the owner also declined branch pushes) · This file is the **canonical, provider-agnostic resume point**: any agent/LLM session continuing the rebuild starts by reading this file, then the governing docs below. **Current state: Phases 0–9 ✅ (all gates PASSED). Phase 10 is ACTIVE: its architecture brief was explicitly approved and bound on 2026-07-21; implementation starts with dependency-aware `LOOP-001..007` waves. Phase-9 reads remain on the verified blob mirror with dual-write enabled.**
+Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT push — pushing `main` deploys via Vercel; the owner also declined branch pushes) · This file is the **canonical, provider-agnostic resume point**: any agent/LLM session continuing the rebuild starts by reading this file, then the governing docs below. **Current state: Phases 0–9 ✅. Phase 10 agent-owned implementation and technical gates ✅; the owner-led three-cycle dogfood/final retention gate remains OPEN. Hosted reads are back on the verified blob mirror with dual-write enabled.**
 
 ## Governing docs (read in this order)
 1. `docs/rebuild-architecture.md` — **BINDING** architecture brief (Phases 0–6). Type contracts are copied verbatim into code; §4 planner rules, §5 extraction contract, §7 projection/layout, §8 build order + review checklists, §12 pinned dependency versions.
@@ -22,7 +22,7 @@ Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT pus
 
 - **Phase 9 is complete.** Hosted gate evidence is recorded under the Phase-9 checklist below. The deployed canary remains isolated behind Vercel preview protection; the public production deployment/domain was not changed.
 - Safe resting state: Neon `persistence_cutover_state` is `read_mode='blob'`, `dual_write_enabled=TRUE`, with parity + rollback evidence and zero open migration issues. Preserve the blob mirror and the pre-migration Neon branch until the owner makes a later retention decision.
-- Phase 10 is active. Start with independent `LOOP-001`, `LOOP-003`, and bounded `LOOP-006` work; sequence dependent conversion/outcome/metrics work per the brief. Do not remove the blob mirror.
+- Phase 10 `LOOP-001..007` agent work is implemented and technically verified. Resume with the owner-led three real decision cycles in `docs/phase10-dogfood-observation.md`; do not fabricate results or remove the blob mirror.
 - Keep `.claude/settings.local.json` untouched/uncommitted. Never push this branch unless the owner explicitly reverses the no-push decision.
 
 ## State checklist
@@ -80,7 +80,13 @@ Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT pus
   - **Controlled account-required table canary PASSED:** stable protected alias `https://viscollab-phase9-canary.vercel.app`, successful app deployment `dpl_CYiyKQJV42uEvyN4X2ec2aeNcWbq`. Fresh real scrypt sessions for owner/collaborator/commenter/viewer; anonymous 401; semantic + legacy room creation; direct invitation acceptance; comment/reply/resolution/verdict; collaborator-created and owner-published v2; allowed export with attachment/no-store/nosniff/revision headers; viewer export/comment 403; real canonical Ask with a redacted success record; immediate direct-membership revocation while the viewer retained separate legacy-room access.
   - **Hosted rollback drill PASSED:** rollback deployment `dpl_8T2cs2mzge6N21vsmvQJm37gD3cH` switched reads to the verified blob mirror and retained dual-write. Verification passed for **6/6** mirrored canary documents (checksum, revision, freshness) with zero open issues. The same owner/viewer credentials then proved semantic + legacy reads, resolved thread + reply + verdict, published v2, and revocation all survived. Temporary credential state was deleted after verification; canary database records were retained because destructive cleanup is explicitly out of scope.
   - **Hosted-only defects found and fixed before the passing run:** (1) serverless instrumentation could not dynamically read `web/migrations`; the immutable runtime manifest is now bundled in TypeScript and a deterministic test hashes the committed SQL directory against it; (2) room-invitation acceptance used a non-UUID audit ID against a PostgreSQL UUID PK; it now generates a UUID and retains the invitation ID only in safe metadata. Startup continued to fail closed throughout.
-- 🟡 **Phase 10 — lovable launch loop / closed-loop learning ACTIVE** (`LOOP-001..007`): `docs/rebuild-architecture-phase10.md` explicitly approved and **BINDING** on 2026-07-21. Implementation is authorized; production-domain promotion, push, destructive cleanup, and fabricated human evidence remain unauthorized.
+- 🟡 **Phase 10 — lovable launch loop / closed-loop learning: TECHNICAL GATE PASSED; HUMAN GATE OPEN** (`49f4505` brief binding · `cfcf5da` implementation · hosted follow-up in this commit): launch contracts; truthful JSON/NDJSON conversion and result checkpoint; invitation inbox/accept/decline/revoke; normalized outcomes/relitigation/risk dispositions; privacy-safe metrics; bounded polish; 392/392 app tests, 41/41 persistence tests, 8/8 real-auth Playwright, production build, disposable PostgreSQL rehearsal, and protected hosted canary/rollback all passed.
+  - Hosted migration ledger is exact **2/2**; client DB transport was encrypted and certificate-authorized; `NEXTAUTH_SECRET` present; JSON fallback absent; zero open migration issues.
+  - Final table canary deployment `dpl_65ndyc7GAHjwCovKqnBSUE6XXFMn` passed five real sessions, truthful conversion/checkpoint, invitation lifecycle, role denials, first-Live outcome, risk disposition, decide/relitigate/redecide, stale 409, privacy guard, and immediate revocation (final revision 16).
+  - Rollback deployment `dpl_7PyZRcZqkAXnraDDUFyLQY8k3rkh` restored `read_mode='blob'`, retained `dual_write_enabled=TRUE`, verified **8/8** mirror receipts/checksums/revisions/freshness, and proved semantic/legacy core state, membership/revocation, and additive outcome rows survived. Protected alias: `https://viscollab-phase10-canary.vercel.app`. Temporary credentials were deleted; canary DB rows remain.
+  - Hosted defects fixed before pass: missing preview `EXTRACT_MODEL`; preview conversion model HTTP 400 (both preview conversion roles now use vendor-qualified `openai/gpt-4o-mini`); real model returned optional `recommendedOption:null`, now safely dropped at materialization; diagnostics expose only opaque class/status/category.
+  - Operational negative finding: do not rerun the Phase-9 full backfill wrapper on the mature dual-write store until normalized-username/deterministic-ID collision handling is added. It stopped after migration 002 had applied; no open issue or cutover occurred.
+  - **Only remaining Phase-10 gate:** owner supplies three real strategy decisions, at least two real reviewers each, voluntary 30-second comprehension checks, honest decision/relitigation/friction notes, then final positioning and separate retention review. Production-domain promotion, push, and destructive cleanup remain unauthorized.
 - ~~⬜ Web convert route wiring~~ ✅ DONE in Phase 6 (see above; BACK-012 decided: heuristic-only web mock mode).
 
 ## Invariants (enforced at every step)
@@ -93,10 +99,10 @@ Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT pus
 
 ## Verify current state (run from repo root)
 ```bash
-cd app && npm run typecheck && npm run build && npx vitest run   # expect 382 passing
+cd app && npm run typecheck && npm run build && npx vitest run   # expect 392 passing
 npm run extract -- tests/fixtures/founder-strategy-memo.md --mock # offline pipeline smoke
 git log --oneline -8                                              # commits listed above
-cd ../web && npm run test:persistence && npx tsc --noEmit && npm run build # 33 tests + Next gate
+cd ../web && npm run test:persistence && npx tsc --noEmit && npm run build # 41 tests + Next gate
 ```
 Guarded browser gate (use a fresh OS-temp directory; seed must refuse without these variables):
 ```bash

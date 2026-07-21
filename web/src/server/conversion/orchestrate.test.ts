@@ -4,7 +4,12 @@ import type { TipTapDoc } from "htmlcollab-app/ingest";
 import type { SemanticArtifact } from "htmlcollab-app/semantic";
 import type { VisualPlan } from "htmlcollab-app/visual";
 import { validateLaunchStream } from "htmlcollab-app/launch";
-import { ConversionAbortedError, inspectTradeoffMappings, orchestrateConversion } from "./orchestrate";
+import {
+  ConversionAbortedError,
+  inspectTradeoffMappings,
+  orchestrateConversion,
+  semanticDegradationDiagnostic,
+} from "./orchestrate";
 
 const ir: TipTapDoc = {
   type: "doc",
@@ -123,5 +128,27 @@ test("forwards caller cancellation into the semantic boundary and stops before l
       "reading_strategy_memo:started", "reading_strategy_memo:completed",
       "extracting_decisions:started",
     ],
+  );
+});
+
+test("semantic degradation diagnostics exclude provider messages and invalid status values", () => {
+  const providerError = Object.assign(new Error("secret provider response and document text"), {
+    name: "APIError",
+    status: 429,
+    response: { body: "must never be logged" },
+    stack: "APIError: private\n    at completeOpenAI (/private/provider.ts:1:1)",
+  });
+  assert.deepEqual(semanticDegradationDiagnostic(providerError), { errorName: "APIError", site: "provider_client", status: 429 });
+  assert.deepEqual(semanticDegradationDiagnostic({ status: 200, message: "private" }), { errorName: "UnknownError" });
+  assert.deepEqual(
+    semanticDegradationDiagnostic(new TypeError("sourceQuotes.filter is not a function: private document text")),
+    { errorName: "TypeError", category: "invalid_array_field" },
+  );
+  assert.deepEqual(
+    semanticDegradationDiagnostic(Object.assign(new Error("opaque"), {
+      name: "SemanticMaterializationError",
+      cause: new TypeError("Cannot read properties of null (reading 'kind')"),
+    })),
+    { errorName: "SemanticMaterializationError", category: "invalid_node_entry" },
   );
 });

@@ -43,6 +43,7 @@ export type {
 export {
   EXTRACT_PROMPT_VERSION,
   ExtractionError,
+  SemanticExtractionBoundaryError,
   artifactIdFor,
   buildExtractionPrompt,
   extractSemantic,
@@ -50,6 +51,7 @@ export {
   rawToArtifact,
   runSemanticPipeline,
 } from "./extract.js";
+export type { SemanticExtractionStage } from "./extract.js";
 
 export { clearMockFixtures, heuristicExtract, mockExtract, registerMockFixture } from "./mock.js";
 

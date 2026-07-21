@@ -69,6 +69,64 @@ export class ConversionInputError extends Error {
   }
 }
 
+export interface SemanticDegradationDiagnostic {
+  errorName: string;
+  status?: number;
+  category?: "network_failure" | "invalid_provider_url" | "invalid_node_entry" | "invalid_source_ref" | "missing_array_value" | "missing_primary_decision" | "missing_required_value" | "invalid_array_field" | "invalid_object_field" | "other_type_error";
+  site?: "provider_client" | "raw_extraction" | "artifact_materialization" | "source_grounding" | "semantic_pipeline";
+}
+
+/**
+ * Deliberately small diagnostic for hosted operations. Provider messages and
+ * model output can contain document text, so only the error class and a valid
+ * HTTP status are allowed into logs.
+ */
+export function semanticDegradationDiagnostic(error: unknown): SemanticDegradationDiagnostic {
+  const errorName = error instanceof Error && error.name.trim() ? error.name : "UnknownError";
+  const detailError = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+  const rawStatus = detailError && typeof detailError === "object" ? (detailError as { status?: unknown }).status : undefined;
+  const status = typeof rawStatus === "number" && Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus <= 599
+    ? rawStatus
+    : undefined;
+  const stack = error instanceof Error ? error.stack ?? "" : "";
+  const site: SemanticDegradationDiagnostic["site"] = /completeOpenAI|completeAnthropic/.test(stack)
+    ? "provider_client"
+    : /parseRawExtraction/.test(stack)
+      ? "raw_extraction"
+      : /rawToArtifact/.test(stack)
+        ? "artifact_materialization"
+        : /resolveSourceRefs/.test(stack)
+          ? "source_grounding"
+          : /extractSemantic/.test(stack)
+            ? "semantic_pipeline"
+            : undefined;
+  const base = site === undefined ? { errorName } : { errorName, site };
+  if (!(detailError instanceof TypeError)) return status === undefined ? base : { ...base, status };
+  const message = detailError.message;
+  const category: NonNullable<SemanticDegradationDiagnostic["category"]> = message.includes("fetch failed")
+    ? "network_failure"
+    : message.includes("Invalid URL")
+      ? "invalid_provider_url"
+      : /reading ['\"](?:kind|title|relationships)['\"]/.test(message)
+        ? "invalid_node_entry"
+        : /reading ['\"]quote['\"]/.test(message)
+          ? "invalid_source_ref"
+          : /reading ['\"]map['\"]/.test(message)
+            ? "missing_array_value"
+            : /reading ['\"]recommendedOptionId['\"]/.test(message)
+              ? "missing_primary_decision"
+      : message.includes("Cannot read properties of undefined") || message.includes("Cannot read properties of null")
+        ? "missing_required_value"
+        : message.includes("filter is not a function") || message.includes("forEach is not a function") || message.includes("map is not a function")
+          ? "invalid_array_field"
+          : message.includes("Cannot convert undefined or null to object")
+            ? "invalid_object_field"
+            : "other_type_error";
+  return status === undefined
+    ? { ...base, category }
+    : { ...base, status, category };
+}
+
 function assertNotAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new ConversionAbortedError();
 }
@@ -158,6 +216,7 @@ export async function orchestrateConversion(options: OrchestrateConversionOption
   } catch (error) {
     if (error instanceof ConversionAbortedError || signal?.aborted) throw new ConversionAbortedError();
     // Do not leak provider/parser messages to clients; a semantic failure is an expected degradation.
+    console.warn("[conversion] semantic extraction degraded", semanticDegradationDiagnostic(error));
     stage("extracting_decisions", "skipped");
   }
 
@@ -181,9 +240,16 @@ export async function orchestrateConversion(options: OrchestrateConversionOption
 
   stage("building_visual_decision_room", "started");
   let converted: { html: string; warnings: readonly string[] };
+  if (semanticArtifact) {
+    try {
+      visualPlan = operations.plan(semanticArtifact);
+    } catch (error) {
+      console.warn("[conversion] visual planning failed", semanticDegradationDiagnostic(error));
+      throw error;
+    }
+  }
+  assertNotAborted(signal);
   try {
-    if (semanticArtifact) visualPlan = operations.plan(semanticArtifact);
-    assertNotAborted(signal);
     if (options.mock) {
       const rawHtml = source.kind === "docx" ? source.buffer.toString("utf-8") : source.html;
       converted = {
@@ -195,6 +261,7 @@ export async function orchestrateConversion(options: OrchestrateConversionOption
     }
   } catch (error) {
     if (error instanceof ConversionAbortedError || signal?.aborted) throw new ConversionAbortedError();
+    console.warn("[conversion] HTML conversion failed", semanticDegradationDiagnostic(error));
     // HTML conversion is all-or-nothing: the caller gets no partial document.
     throw error;
   }
