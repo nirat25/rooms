@@ -1,13 +1,13 @@
 # Decision-Rooms Rebuild — Status & Handoff Checklist
 
-Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT push — pushing `main` deploys via Vercel; the owner also declined branch pushes) · This file is the **canonical, provider-agnostic resume point**: any agent/LLM session continuing the rebuild starts by reading this file, then the governing docs below. **Current state: Phases 0–9 ✅ (all gates PASSED). Phase 9's hosted TLS configuration, account-required table canary, and blob-read rollback drill passed on Vercel + Neon. Reads are deliberately left on the verified blob mirror with dual-write enabled. The Phase-10 brief is PROPOSED and awaiting explicit owner approval; do not implement Phase 10 until it is reviewed and bound.**
+Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT push — pushing `main` deploys via Vercel; the owner also declined branch pushes) · This file is the **canonical, provider-agnostic resume point**: any agent/LLM session continuing the rebuild starts by reading this file, then the governing docs below. **Current state: Phases 0–9 ✅ (all gates PASSED). Phase 10 is ACTIVE: its architecture brief was explicitly approved and bound on 2026-07-21; implementation starts with dependency-aware `LOOP-001..007` waves. Phase-9 reads remain on the verified blob mirror with dual-write enabled.**
 
 ## Governing docs (read in this order)
 1. `docs/rebuild-architecture.md` — **BINDING** architecture brief (Phases 0–6). Type contracts are copied verbatim into code; §4 planner rules, §5 extraction contract, §7 projection/layout, §8 build order + review checklists, §12 pinned dependency versions.
 1b. `docs/rebuild-architecture-phase7.md` — **BINDING** for Phase 7 (semantic comments + review rail), subordinate to 1's §0 ground rules.
 1c. `docs/rebuild-architecture-phase8.md` — **BINDING** for Phase 8 (agent-ready layer, grounded Ask, export, RBAC, UI, gates), subordinate to 1's §0 ground rules.
 1d. `docs/rebuild-architecture-phase9.md` — **BINDING** for Phase 9 (durable persistence, immutable identities, direct room membership/RBAC, revisions, migration/rollback, audit, and gates), subordinate to 1's §0 ground rules.
-1e. `docs/rebuild-architecture-phase10.md` — **PROPOSED** for Phase 10 (truthful conversion loop, account-required invitation inbox, explicit decision outcomes, non-surveillance metrics, naming/polish, and gates). It has no implementation authority until the owner explicitly approves it and the header is changed to BINDING.
+1e. `docs/rebuild-architecture-phase10.md` — **BINDING** for Phase 10 (truthful conversion loop, account-required invitation inbox, explicit decision outcomes, non-surveillance metrics, naming/polish, and gates), approved 2026-07-21.
 2. `docs/visual-decision-room-plan.md` — product/phase plan (Phases 0–10) + granular task queue.
 3. `htmlcollab-prd-and-plan.md` — tenets §6, anti-scope §7, decision log Part 4 (the "why"). Its 2026-07-12 addendum delegates rebuild implementation to docs 1–2.
 
@@ -22,7 +22,7 @@ Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT pus
 
 - **Phase 9 is complete.** Hosted gate evidence is recorded under the Phase-9 checklist below. The deployed canary remains isolated behind Vercel preview protection; the public production deployment/domain was not changed.
 - Safe resting state: Neon `persistence_cutover_state` is `read_mode='blob'`, `dual_write_enabled=TRUE`, with parity + rollback evidence and zero open migration issues. Preserve the blob mirror and the pre-migration Neon branch until the owner makes a later retention decision.
-- Next work is **owner review of the proposed Phase-10 brief**, not implementation. On explicit approval, change it to BINDING, record the approval here, and start `LOOP-001`. Do not remove the blob mirror.
+- Phase 10 is active. Start with independent `LOOP-001`, `LOOP-003`, and bounded `LOOP-006` work; sequence dependent conversion/outcome/metrics work per the brief. Do not remove the blob mirror.
 - Keep `.claude/settings.local.json` untouched/uncommitted. Never push this branch unless the owner explicitly reverses the no-push decision.
 
 ## State checklist
@@ -80,7 +80,7 @@ Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT pus
   - **Controlled account-required table canary PASSED:** stable protected alias `https://viscollab-phase9-canary.vercel.app`, successful app deployment `dpl_CYiyKQJV42uEvyN4X2ec2aeNcWbq`. Fresh real scrypt sessions for owner/collaborator/commenter/viewer; anonymous 401; semantic + legacy room creation; direct invitation acceptance; comment/reply/resolution/verdict; collaborator-created and owner-published v2; allowed export with attachment/no-store/nosniff/revision headers; viewer export/comment 403; real canonical Ask with a redacted success record; immediate direct-membership revocation while the viewer retained separate legacy-room access.
   - **Hosted rollback drill PASSED:** rollback deployment `dpl_8T2cs2mzge6N21vsmvQJm37gD3cH` switched reads to the verified blob mirror and retained dual-write. Verification passed for **6/6** mirrored canary documents (checksum, revision, freshness) with zero open issues. The same owner/viewer credentials then proved semantic + legacy reads, resolved thread + reply + verdict, published v2, and revocation all survived. Temporary credential state was deleted after verification; canary database records were retained because destructive cleanup is explicitly out of scope.
   - **Hosted-only defects found and fixed before the passing run:** (1) serverless instrumentation could not dynamically read `web/migrations`; the immutable runtime manifest is now bundled in TypeScript and a deterministic test hashes the committed SQL directory against it; (2) room-invitation acceptance used a non-UUID audit ID against a PostgreSQL UUID PK; it now generates a UUID and retains the invitation ID only in safe metadata. Startup continued to fail closed throughout.
-- 🟡 **Phase 10 — lovable launch loop / closed-loop learning** (`LOOP-001..007`): `docs/rebuild-architecture-phase10.md` drafted with the owner-authorized defaults on 2026-07-21; status **PROPOSED**, awaiting explicit owner approval before implementation.
+- 🟡 **Phase 10 — lovable launch loop / closed-loop learning ACTIVE** (`LOOP-001..007`): `docs/rebuild-architecture-phase10.md` explicitly approved and **BINDING** on 2026-07-21. Implementation is authorized; production-domain promotion, push, destructive cleanup, and fabricated human evidence remain unauthorized.
 - ~~⬜ Web convert route wiring~~ ✅ DONE in Phase 6 (see above; BACK-012 decided: heuristic-only web mock mode).
 
 ## Invariants (enforced at every step)

@@ -287,7 +287,8 @@ enabled; the pre-migration Neon branch and blob mirror remain retained. Full evi
 owner-authorized defaults: truthful streamed conversion stages, deterministic result summary,
 username-first account-required invitations, explicit decision/risk outcomes, non-surveillance
 metrics, working positioning “Visual decision rooms for strategy,” and bounded launch polish. The
-brief is **PROPOSED**, not binding. No Phase-10 implementation begins until explicit owner approval.
+brief was explicitly approved by the owner on 2026-07-21 and is now **BINDING**. Phase-10
+implementation proceeds in its `LOOP-001..007` dependency order.
 
 ### Phase 10: Lovable Launch Loop
 

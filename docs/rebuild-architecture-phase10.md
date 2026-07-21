@@ -1,14 +1,14 @@
 # Viscollab Rebuild — Architecture Brief (Phase 10: Lovable Launch Loop)
 
-Date: **2026-07-21**. Status: **PROPOSED — owner approval required before implementation**.
+Date: **2026-07-21**. Status: **BINDING for Phase 10**.
 This brief is subordinate to `docs/rebuild-architecture.md` §0 and the Phase-7, Phase-8, and
 Phase-9 briefs where their contracts remain relevant. Once approved, it resolves ambiguity in
 `docs/visual-decision-room-plan.md` Phase 10 and governs `LOOP-001..007`; where they conflict, this
 brief wins.
 
-The owner authorized this draft with the recommended defaults on 2026-07-21. That authorization
-does **not** bind the brief or start implementation. Binding requires an explicit owner approval of
-this document after review.
+The owner authorized the recommended defaults on 2026-07-21 and explicitly approved this brief on
+2026-07-21. The Phase-10 architecture gate is cleared; implementation begins with `LOOP-001` and
+must follow the dependency order in §6.
 
 Phase 10 turns the technically complete decision room into a truthful, account-gated launch loop:
 the import explains what it is actually doing, the result says what it found, reviewers can accept
@@ -482,7 +482,7 @@ Phase 10 exits only when all are true:
 
 ## 9. Approval record
 
-To bind this proposal, the owner must explicitly approve `docs/rebuild-architecture-phase10.md`.
-On approval, update the header to **BINDING for Phase 10**, record the approval date in
-`docs/rebuild-status.md`, and begin with `LOOP-001`. Approval does not authorize a production-domain
-deployment, push, destructive cleanup, email/provider spend, or external rollout.
+Approved by the owner on **2026-07-21**. This brief is BINDING for Phase 10. Approval authorizes the
+`LOOP-001..007` implementation and verification sequence only; it does not authorize a
+production-domain deployment, push, destructive cleanup, email/provider spend, external rollout,
+or fabrication of the human dogfood evidence.
