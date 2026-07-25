@@ -160,7 +160,7 @@ export default function WorkspaceNav({
 
         <button onClick={onRestartTour} className="dr-nav-tour-btn">
           <HelpCircle size={14} />
-          <span>Restart tour</span>
+          <span>Take a tour</span>
         </button>
       </div>
     </div>

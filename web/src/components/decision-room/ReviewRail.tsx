@@ -273,7 +273,10 @@ export default function ReviewRail({
 
         <div className="dr-rail-groups">
           {totalVisible === 0 ? (
-            <div className="dr-rail-empty">No discussion threads active.</div>
+            <div className="dr-rail-empty">
+              No comments yet. Click any part of the brief — a decision, option, or
+              risk — to comment on it.
+            </div>
           ) : (
             REVIEW_GROUP_ORDER.map((group) => {
               const items = buckets.get(group) ?? [];

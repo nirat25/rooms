@@ -570,7 +570,9 @@
 }
 
 .dr-flow-shell {
-  height: 440px;
+  /* Taller canvas so the legibility-floored fitView (minZoom 0.6) still shows
+   * most of a dense map without panning. */
+  height: 560px;
   background: var(--dr-canvas, #f8fafc);
   border: 1px solid var(--dr-hairline, #e2e8f0);
   border-radius: 10px;
@@ -1570,6 +1572,13 @@
  * (useCommentLinks). Counts comments, never views (tenet #3). */
 [data-semantic-node-id] {
   position: relative;
+}
+
+/* Every semantic node is a comment target (click => open the composer, or
+ * select its existing thread). Without a pointer cursor the affordance is
+ * invisible and readers assume the brief is static. */
+.decision-room-root [data-semantic-node-id] {
+  cursor: pointer;
 }
 
 [data-semantic-node-id][data-comment-count]:not([data-comment-count="0"])::after {

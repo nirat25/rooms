@@ -728,14 +728,8 @@ export default function DecisionRoomApp() {
     setTourStep(0);
   };
 
-  useEffect(() => {
-    if (mounted && accountId && currentUser) {
-      const tourCompleted = localStorage.getItem("onboarding_tour_completed");
-      if (!tourCompleted) {
-        startTour();
-      }
-    }
-  }, [mounted, accountId, currentUser]);
+  // The tour is opt-in: it no longer launches itself over a room the reader is
+  // trying to read. "Take a tour" in the nav footer is the single entry point.
 
   useEffect(() => {
     if (accountId) {

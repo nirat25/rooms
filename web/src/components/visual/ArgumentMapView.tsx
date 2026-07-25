@@ -72,7 +72,8 @@ export default function ArgumentMapView({ block, nodes }: ArgumentMapViewProps) 
             edges={flowEdges}
             nodeTypes={nodeTypes}
             fitView
-            fitViewOptions={{ padding: 0.15 }}
+            // Same legibility floor as the mind map (see MindMapView).
+            fitViewOptions={{ padding: 0.15, minZoom: 0.6 }}
             minZoom={0.3}
             maxZoom={1.5}
             nodesDraggable={false}

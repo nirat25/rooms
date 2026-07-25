@@ -88,7 +88,10 @@ export default function MindMapView({ block, nodes }: MindMapViewProps) {
               edges={flowEdges}
               nodeTypes={nodeTypes}
               fitView
-              fitViewOptions={{ padding: 0.15 }}
+              // Floor the auto-fit: on a dense map, fitting everything drove the
+              // zoom low enough that node labels were unreadable. Prefer legible
+              // text and let the reader pan/zoom out from the controls.
+              fitViewOptions={{ padding: 0.15, minZoom: 0.6 }}
               minZoom={0.3}
               maxZoom={1.5}
               nodesDraggable={false}
