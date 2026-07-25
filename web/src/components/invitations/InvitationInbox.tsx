@@ -177,56 +177,62 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
             aria-modal="true"
             aria-labelledby={headingId}
             tabIndex={-1}
-            className="dr-modal w-full max-w-lg overflow-hidden shadow-2xl outline-none"
+            className="dr-modal w-full max-w-lg overflow-hidden outline-none"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+            <div className="dr-modal-header">
               <div>
-                <h2 id={headingId} className="text-base font-bold text-slate-900">Your invitations</h2>
-                <p className="mt-1 text-sm text-slate-600">Accepting creates your direct room access.</p>
+                <h2 id={headingId} className="dr-modal-title">Your invitations</h2>
+                <p className="mt-1 dr-field-hint">Accepting creates your direct room access.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 disabled={workingId !== null}
                 aria-label="Close invitations"
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
+                className="dr-modal-close"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="max-h-[min(60vh,32rem)] overflow-y-auto p-4 sm:p-6">
+            <div className="dr-modal-body" style={{ maxHeight: "min(60vh, 32rem)" }}>
               {error && (
-                <div role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                <div role="alert" className="dr-notice dr-notice-error" style={{ marginBottom: 16 }}>
                   {error}
                 </div>
               )}
 
               {isLoading && !hasLoaded ? (
-                <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-600" aria-live="polite">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading invitations…
-                </div>
+                <ul className="space-y-3" aria-live="polite" aria-busy="true">
+                  {[0, 1].map((i) => (
+                    <li key={i} className="dr-invite-card">
+                      <span className="dr-skeleton dr-skeleton-text" style={{ width: "60%" }} />
+                      <span className="dr-skeleton dr-skeleton-text" style={{ width: "80%", marginTop: 8 }} />
+                      <span className="dr-skeleton dr-skeleton-text" style={{ width: "40%", marginTop: 6 }} />
+                    </li>
+                  ))}
+                </ul>
               ) : cards.length === 0 ? (
-                <div className="py-8 text-center">
-                  <Inbox className="mx-auto h-7 w-7 text-slate-400" />
-                  <p className="mt-3 text-sm font-semibold text-slate-800">No pending invitations</p>
-                  <p className="mt-1 text-sm text-slate-600">When someone invites this username to a room, it will appear here.</p>
+                <div className="dr-inbox-empty">
+                  <Inbox className="mx-auto h-7 w-7" style={{ color: "var(--dr-ink-muted, #64748b)" }} />
+                  <p className="dr-inbox-empty-title">No pending invitations</p>
+                  <p className="dr-inbox-empty-copy">When someone invites this username to a room, it will appear here.</p>
                 </div>
               ) : (
                 <ul className="space-y-3" aria-live="polite">
                   {cards.map((card) => {
                     const isWorking = workingId === card.id;
                     return (
-                      <li key={card.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
-                        <p className="break-words text-sm font-bold text-slate-900">{card.roomTitle}</p>
-                        <p className="mt-1 text-xs text-slate-600">{card.workspaceName} · invited by {card.inviterDisplayName}</p>
-                        <p className="mt-2 text-xs font-medium capitalize text-slate-600">{card.intendedRole} access · {expiryLabel(card.expiresAt)}</p>
-                        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                      <li key={card.id} className="dr-invite-card">
+                        <p className="dr-invite-card-title">{card.roomTitle}</p>
+                        <p className="dr-invite-card-meta">{card.workspaceName} · invited by {card.inviterDisplayName}</p>
+                        <p className="dr-invite-card-role">{card.intendedRole} access · {expiryLabel(card.expiresAt)}</p>
+                        <div className="dr-invite-card-actions">
                           <button
                             type="button"
                             disabled={isWorking}
                             onClick={() => void respond(card, "decline")}
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="dr-btn dr-btn-danger"
                           >
                             Decline
                           </button>
@@ -234,7 +240,7 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
                             type="button"
                             disabled={isWorking}
                             onClick={() => void respond(card, "accept")}
-                            className="inline-flex items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="dr-btn dr-btn-primary"
                           >
                             {isWorking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                             Accept invitation
@@ -247,12 +253,12 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
               )}
             </div>
 
-            <div className="flex justify-end border-t border-slate-200 px-4 py-3 sm:px-6">
+            <div className="dr-modal-footer">
               <button
                 type="button"
                 onClick={() => void refresh()}
                 disabled={isLoading || workingId !== null}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                className="dr-btn dr-btn-ghost dr-btn-sm"
               >
                 <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} /> Refresh
               </button>

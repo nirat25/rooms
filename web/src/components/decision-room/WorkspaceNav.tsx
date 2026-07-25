@@ -13,7 +13,7 @@
  * behavior).
  */
 
-import { FileText, HelpCircle, LogOut, Plus } from "lucide-react";
+import { FileText, HelpCircle, LayoutGrid, LogOut, Plus } from "lucide-react";
 import WorkspaceSelector from "@/components/WorkspaceSelector";
 import { productCopy } from "@/product-copy";
 import "@/app/decision-room.css";
@@ -34,6 +34,8 @@ export interface WorkspaceNavProps {
   onSelectDocument: (id: string) => void;
   canCreateDoc: boolean;
   onOpenConvertModal: () => void;
+  onOpenOverview: () => void;
+  isOverviewActive: boolean;
   currentUser: { name: string; role: string } | null;
   onLogout: () => void;
   onRestartTour: () => void;
@@ -50,6 +52,8 @@ export default function WorkspaceNav({
   onSelectDocument,
   canCreateDoc,
   onOpenConvertModal,
+  onOpenOverview,
+  isOverviewActive,
   currentUser,
   onLogout,
   onRestartTour,
@@ -77,12 +81,23 @@ export default function WorkspaceNav({
       </div>
 
       <div className="dr-nav-section">
+        <button
+          type="button"
+          onClick={onOpenOverview}
+          className={`dr-nav-overview-btn ${isOverviewActive ? "dr-nav-overview-btn-active" : ""}`}
+          data-testid="all-rooms-btn"
+        >
+          <LayoutGrid size={15} />
+          <span>All rooms</span>
+        </button>
+
         <input
           type="text"
           placeholder="Search documents..."
           value={searchTerm}
           onChange={(e) => onSearchTermChange(e.target.value)}
           className="dr-nav-search"
+          style={{ marginTop: 8 }}
         />
       </div>
 
@@ -93,7 +108,7 @@ export default function WorkspaceNav({
             <button
               onClick={onOpenConvertModal}
               className="dr-nav-icon-btn"
-              title="Convert Document"
+              title="Convert document"
               data-testid="create-new-doc-btn"
             >
               <Plus size={14} />
@@ -116,8 +131,10 @@ export default function WorkspaceNav({
             );
           })}
           {filteredDocuments.length === 0 && (
-            <p className="dr-empty" style={{ textAlign: "center", padding: "16px 0" }}>
-              No documents found
+            <p className="dr-empty text-center py-4">
+              {searchTerm.trim()
+                ? "No documents match your search."
+                : "No documents yet."}
             </p>
           )}
         </div>
@@ -134,7 +151,7 @@ export default function WorkspaceNav({
             <button
               onClick={onLogout}
               className="dr-nav-icon-btn"
-              title="Log Out"
+              title="Log out"
             >
               <LogOut size={14} />
             </button>
@@ -143,7 +160,7 @@ export default function WorkspaceNav({
 
         <button onClick={onRestartTour} className="dr-nav-tour-btn">
           <HelpCircle size={14} />
-          <span>Restart Tour</span>
+          <span>Restart tour</span>
         </button>
       </div>
     </div>

@@ -39,6 +39,7 @@ import ReviewRail from "./ReviewRail";
 import DecisionRoomExportButton from "./DecisionRoomExportButton";
 import DecisionOutcomePanel from "./DecisionOutcomePanel";
 import EmptyState from "./EmptyState";
+import RoomsOverview from "./RoomsOverview";
 import { useCommentLinks } from "./useCommentLinks";
 import {
   CONVERSION_STAGE_LABELS,
@@ -51,7 +52,7 @@ import "@/app/decision-room.css";
 const INITIAL_HTML = `
 <style>
   .vcd-wrap {
-    font-family: Georgia, 'Times New Roman', serif;
+    font-family: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     max-width: 680px;
     margin: 0 auto;
     padding: 2rem 1.5rem;
@@ -60,8 +61,8 @@ const INITIAL_HTML = `
   }
 
   .vcd-bluf {
-    background: #f7f7f0;
-    border-left: 4px solid #2a6e3f;
+    background: #f8fafc;
+    border-left: 4px solid #4338ca;
     padding: 1rem 1.25rem;
     margin-bottom: 1.75rem;
     border-radius: 0 4px 4px 0;
@@ -72,7 +73,7 @@ const INITIAL_HTML = `
     font-weight: bold;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #2a6e3f;
+    color: #4338ca;
     margin-bottom: 0.35rem;
   }
 
@@ -131,13 +132,13 @@ const INITIAL_HTML = `
   }
 
   .badge-primary {
-    background: #2a6e3f;
+    background: #4338ca;
     color: #fff;
   }
 
   .badge-secondary {
-    background: #dde8e1;
-    color: #2a6e3f;
+    background: #eef2ff;
+    color: #4338ca;
   }
 
   .vcd-table {
@@ -148,7 +149,7 @@ const INITIAL_HTML = `
   }
 
   .vcd-table thead tr {
-    background: #f0f0ea;
+    background: #f1f5f9;
   }
 
   .vcd-table th {
@@ -169,8 +170,8 @@ const INITIAL_HTML = `
 
   .vcd-table tr.highlight td {
     font-weight: bold;
-    color: #2a6e3f;
-    background: #f4faf6;
+    color: #4338ca;
+    background: #eef2ff;
   }
 
   .vcd-table .cost {
@@ -180,7 +181,7 @@ const INITIAL_HTML = `
 
   details.vcd-detail {
     margin-top: 1.5rem;
-    border: 1px solid #e0e0d8;
+    border: 1px solid #e2e8f0;
     border-radius: 4px;
     overflow: hidden;
   }
@@ -190,8 +191,8 @@ const INITIAL_HTML = `
     padding: 0.65rem 1rem;
     font-size: 0.85rem;
     font-weight: bold;
-    color: #2a6e3f;
-    background: #f7f7f0;
+    color: #4338ca;
+    background: #f8fafc;
     list-style: none;
     user-select: none;
   }
@@ -231,8 +232,8 @@ const INITIAL_HTML = `
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem;
-    background: #fdfdfc;
-    border: 1px solid #e0e0d8;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 6px;
     margin-top: 1.25rem;
     margin-bottom: 0.25rem;
@@ -240,7 +241,7 @@ const INITIAL_HTML = `
   }
   
   .section-header:hover, .lever-header:hover, .qa-q:hover {
-    background: #f7f7f0;
+    background: #f8fafc;
   }
 
   .section-header.open, .lever-header.open, .qa-q.open {
@@ -253,7 +254,7 @@ const INITIAL_HTML = `
   .section-body, .lever-body, .qa-a {
     display: none;
     padding: 1rem 1.25rem;
-    border: 1px solid #e0e0d8;
+    border: 1px solid #e2e8f0;
     border-top: none;
     border-bottom-left-radius: 6px;
     border-bottom-right-radius: 6px;
@@ -270,7 +271,7 @@ const INITIAL_HTML = `
     flex-grow: 1;
     font-weight: 700;
     font-size: 1.05rem;
-    color: #2a6e3f;
+    color: #4338ca;
   }
 
   .section-summary {
@@ -299,14 +300,14 @@ const INITIAL_HTML = `
     align-items: center;
     justify-content: center;
     border-radius: 4px;
-    background: #f0f0ea;
+    background: #f1f5f9;
     font-size: 1.1rem;
     flex-shrink: 0;
   }
 
   .lever-rank {
     font-family: 'Courier New', monospace;
-    background: #2a6e3f;
+    background: #4338ca;
     color: white;
     padding: 0.2rem 0.5rem;
     border-radius: 4px;
@@ -447,6 +448,10 @@ export default function DecisionRoomApp() {
     id: string; name: string; ownerAccountId: string; capabilities?: readonly Capability[];
   }>>([]);
   const [activeDocumentId, setActiveDocumentId] = useState<string | null>(null);
+  // Reachable any time via the "All rooms" nav button. Not the forced landing:
+  // a reload should keep you in the room you were reading, and tests + product
+  // both expect sign-in/reload to resolve to a room, not a cold overview.
+  const [isOverviewOpen, setIsOverviewOpen] = useState(false);
   const [loadedDocumentId, setLoadedDocumentId] = useState<string | null>(null);
   const roomLoadSequence = useRef(0);
   const [isCreateDocModalOpen, setIsCreateDocModalOpen] = useState(false);
@@ -582,6 +587,23 @@ export default function DecisionRoomApp() {
   const conversionResultHeadingRef = useRef<HTMLHeadingElement>(null);
   const [createHtmlOption, setCreateHtmlOption] = useState<"asis" | "refine">("asis");
   const [convertHtmlOption, setConvertHtmlOption] = useState<"asis" | "refine">("refine");
+
+  // Toast presenter — a small stack of calm notices (top-right). Auto-dismiss
+  // after ~6s; each can be closed manually. role is derived per variant so
+  // errors are announced assertively and confirmations politely.
+  type Toast = { id: number; variant: "success" | "error"; title: string; message: string };
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toastIdRef = useRef(0);
+  const dismissToast = React.useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+  const showToast = React.useCallback((variant: "success" | "error", title: string, message: string) => {
+    const id = (toastIdRef.current += 1);
+    setToasts((prev) => [...prev, { id, variant, title, message }]);
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => dismissToast(id), 6000);
+    }
+  }, [dismissToast]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && activeDocumentId) {
@@ -1031,6 +1053,7 @@ export default function DecisionRoomApp() {
   // drawer (same behavior as the pre-decomposition inline onClick).
   const handleSelectDocument = (docId: string) => {
     setActiveDocumentId(docId);
+    setIsOverviewOpen(false);
     setIsSidebarOpen(false);
   };
 
@@ -1353,10 +1376,15 @@ export default function DecisionRoomApp() {
       if (data.success && typeof data.html === "string") {
         await runRoomCommand("regenerateVersion", { generatedHtml: data.html });
       } else {
-        alert("Failed to regenerate: " + data.error);
+        showToast(
+          "error",
+          "Couldn't regenerate the draft",
+          typeof data.error === "string" && data.error ? data.error : "Try again in a moment.",
+        );
       }
     } catch (err) {
       console.error("Failed to regenerate draft", err);
+      showToast("error", "Couldn't regenerate the draft", "Check your connection and try again.");
     } finally {
       setIsRegenerating(false);
     }
@@ -1516,7 +1544,24 @@ export default function DecisionRoomApp() {
   const workspaceHasNoDocuments =
     Boolean(activeWorkspaceId) && documentsLoaded && documents.length === 0;
 
-  const canvasContent = workspaceHasNoDocuments ? (
+  const openRoomFromOverview = (workspaceId: string, documentId: string) => {
+    if (workspaceId !== activeWorkspaceId) setActiveWorkspaceId(workspaceId);
+    setActiveDocumentId(documentId);
+    setIsOverviewOpen(false);
+    setIsSidebarOpen(false);
+  };
+
+  const canvasContent = isOverviewOpen ? (
+    <RoomsOverview
+      activeDocumentId={activeDocumentId}
+      onOpenRoom={openRoomFromOverview}
+      onCreateInWorkspace={(workspaceId) => {
+        if (workspaceId !== activeWorkspaceId) setActiveWorkspaceId(workspaceId);
+        setIsOverviewOpen(false);
+        setIsConvertModalOpen(true);
+      }}
+    />
+  ) : workspaceHasNoDocuments ? (
     <EmptyState onImport={() => setIsConvertModalOpen(true)} />
   ) : (
     <div className="dr-canvas-frame">
@@ -1563,14 +1608,14 @@ export default function DecisionRoomApp() {
         onRefreshRoom={async () => { if (activeDocumentId) await loadDocumentState(activeDocumentId); }}
         onInvitationAccepted={handleInvitationAccepted}
       />
-      <TopDecisionBar
+      {!isOverviewOpen && <TopDecisionBar
         title={semanticArtifact ? semanticArtifact.title : (documents.find((d) => d.id === activeDocumentId)?.title || "Document Preview")}
         bluf={semanticArtifact?.bluf}
         verdicts={verdicts}
         currentUserName={currentUser.name}
         onVerdictChange={handleVerdictChange}
         canSetVerdict={hasCapability("verdict.set_self")}
-      />
+      />}
     </>
   );
 
@@ -1586,6 +1631,8 @@ export default function DecisionRoomApp() {
       onSelectDocument={handleSelectDocument}
       canCreateDoc={canCreateDocInWorkspace}
       onOpenConvertModal={() => setIsConvertModalOpen(true)}
+      onOpenOverview={() => { setIsOverviewOpen(true); setIsSidebarOpen(false); }}
+      isOverviewActive={isOverviewOpen}
       currentUser={activeDocumentUser}
       onLogout={handleLogout}
       onRestartTour={handleRestartTour}
@@ -1670,34 +1717,35 @@ export default function DecisionRoomApp() {
 
       {/* AI Surgical Sandbox Modal */}
       {sandboxSectionId && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
-            <div className="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+        <div className="dr-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-label="Surgical edit" className="dr-modal w-full max-w-2xl overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
+            <div className="dr-modal-header">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-md font-bold text-slate-900 font-display">AI Surgical Edit Sandbox</h3>
+                <Sparkles className="h-5 w-5" style={{ color: "var(--dr-accent, #4338ca)" }} />
+                <h3 className="dr-modal-title">Surgical edit</h3>
               </div>
-              <button 
+              <button
                 onClick={() => setSandboxSectionId(null)}
                 data-testid="ai-discard-button"
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="dr-modal-close"
+                aria-label="Close surgical edit"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-5 flex-1 font-sans">
-              
+            <div className="dr-modal-body flex-1 space-y-5">
+
               {/* Presets */}
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-display">Prompt Presets</span>
+                <span className="dr-label">Prompt presets</span>
                 <div className="flex flex-wrap gap-2">
                   {PRESETS.map((p, idx) => (
                     <button
                       key={idx}
                       onClick={() => setSandboxPrompt(p.prompt)}
                       data-testid={`ai-preset-${idx}`}
-                      className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-1.5 rounded-xl border border-indigo-100/50 transition-all text-left cursor-pointer"
+                      className="dr-btn dr-btn-secondary dr-btn-sm"
                     >
                       {p.label}
                     </button>
@@ -1707,11 +1755,11 @@ export default function DecisionRoomApp() {
 
               {/* Custom Prompt */}
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">Custom AI Directives</label>
+                <label className="dr-field-label">Instructions</label>
                 <textarea
                   data-testid="ai-prompt-input"
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:ring-1 focus:ring-indigo-500 focus:outline-none placeholder-slate-400 font-sans"
-                  placeholder="Tell the AI what changes to make (e.g. make it short, rewrite with formal vocabulary...)"
+                  className="dr-textarea"
+                  placeholder="Tell the model what to change (e.g. make it shorter, rewrite in a formal voice)"
                   rows={3}
                   value={sandboxPrompt}
                   onChange={(e) => setSandboxPrompt(e.target.value)}
@@ -1724,17 +1772,17 @@ export default function DecisionRoomApp() {
                   onClick={handleSimulateAiEdit}
                   disabled={!sandboxPrompt.trim() || sandboxLoading}
                   data-testid="ai-submit-button"
-                  className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-md shadow-indigo-100 cursor-pointer"
+                  className="dr-btn dr-btn-primary"
                 >
                   {sandboxLoading ? (
                     <>
                       <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      Executing edit...
+                      Generating…
                     </>
                   ) : (
                     <>
                       <Sparkles className="h-3.5 w-3.5" />
-                      Generate AI Edit
+                      Generate edit
                     </>
                   )}
                 </button>
@@ -1742,8 +1790,8 @@ export default function DecisionRoomApp() {
 
               {/* Error */}
               {sandboxError && (
-                <div data-testid="sandbox-error-message" className="bg-red-50 text-red-700 text-xs px-4 py-3 rounded-xl border border-red-100 flex items-start gap-2 animate-fade-in">
-                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <div data-testid="sandbox-error-message" className="dr-notice dr-notice-error animate-fade-in">
+                  <AlertTriangle className="h-4 w-4 dr-notice-icon" />
                   <span>{sandboxError}</span>
                 </div>
               )}
@@ -1752,11 +1800,11 @@ export default function DecisionRoomApp() {
               {sandboxDiffHtml && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">Unified Inline Diff Preview</span>
+                    <span className="dr-field-label" style={{ marginBottom: 0 }}>Diff preview</span>
                     {sandboxIsSimulated && (
                       <span
                         data-testid="ai-simulated-badge"
-                        className="text-[9px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full"
+                        className="dr-comment-badge dr-comment-badge-needs"
                         title="No LLM API key configured — this edit is a deterministic simulation."
                       >
                         Simulated (no API key)
@@ -1765,7 +1813,13 @@ export default function DecisionRoomApp() {
                   </div>
                   <div
                     data-testid="diff-preview"
-                    className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs leading-relaxed font-sans overflow-x-auto max-h-40"
+                    className="text-xs leading-relaxed overflow-x-auto max-h-40"
+                    style={{
+                      padding: "16px",
+                      background: "var(--dr-canvas, #f8fafc)",
+                      border: "1px solid var(--dr-hairline, #e2e8f0)",
+                      borderRadius: "var(--dr-radius-sm, 8px)",
+                    }}
                     dangerouslySetInnerHTML={{ __html: sandboxDiffHtml }}
                   />
                 </div>
@@ -1774,17 +1828,17 @@ export default function DecisionRoomApp() {
 
             {/* Modal Actions */}
             {sandboxSimulatedHtml && (
-              <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-between gap-3">
+              <div className="dr-modal-footer" style={{ justifyContent: "space-between" }}>
                 <button
                   onClick={() => setSandboxSectionId(null)}
-                  className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+                  className="dr-btn dr-btn-secondary"
                 >
-                  Discard Changes
+                  Discard changes
                 </button>
                 <button
                   onClick={handleCommitAiEdit}
                   data-testid="ai-commit-button"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-1 transition-colors shadow-sm cursor-pointer"
+                  className="dr-btn dr-btn-primary"
                 >
                   <Check className="h-4 w-4" />
                   Commit to v{documentVersions.length + 1}
@@ -1807,10 +1861,10 @@ export default function DecisionRoomApp() {
             className="dr-modal dr-modal-convert w-full max-w-lg overflow-hidden animate-fade-in flex flex-col max-h-[90vh] outline-none"
           >
             {/* Modal Header */}
-            <div className="dr-modal-header px-6 py-4 flex items-center justify-between">
+            <div className="dr-modal-header">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-indigo-600" />
-                <h3 id="conversion-dialog-heading" className="text-md font-bold text-slate-900 font-display">
+                <Sparkles className="h-5 w-5" style={{ color: "var(--dr-accent, #4338ca)" }} />
+                <h3 id="conversion-dialog-heading" className="dr-modal-title">
                   {convertedDocument ? "Conversion result" : "Convert New Document"}
                 </h3>
               </div>
@@ -1818,7 +1872,7 @@ export default function DecisionRoomApp() {
                 type="button"
                 onClick={closeConvertModal}
                 disabled={isConverting || isCreatingConvertedDocument}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="dr-modal-close"
                 aria-label="Close conversion"
               >
                 <X className="h-5 w-5" />
@@ -1826,37 +1880,37 @@ export default function DecisionRoomApp() {
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-5 flex-1 font-sans">
+            <div className="dr-modal-body flex-1 space-y-5">
               {convertError && (
-                <div role="alert" className="bg-red-50 text-red-700 text-xs px-4 py-3 rounded-xl border border-red-100 flex items-start gap-2 animate-fade-in">
-                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <div role="alert" className="dr-notice dr-notice-error animate-fade-in">
+                  <AlertTriangle className="h-4 w-4 dr-notice-icon" />
                   <span>{convertError}</span>
                 </div>
               )}
 
               {convertedDocument ? (
                 <section aria-labelledby="conversion-result-heading" className="space-y-5">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Ready to create</p>
-                    <h4 ref={conversionResultHeadingRef} id="conversion-result-heading" tabIndex={-1} className="mt-1 text-base font-bold text-slate-900 outline-none">
+                  <div className="dr-result-card">
+                    <p className="dr-result-eyebrow">Ready to create</p>
+                    <h4 ref={conversionResultHeadingRef} id="conversion-result-heading" tabIndex={-1} className="dr-result-title">
                       {convertedDocument.result.generatedTitle}
                     </h4>
-                    <p className="mt-2 text-xs font-semibold text-indigo-700">
+                    <p className="dr-result-kind">
                       {convertedDocument.result.roomKind === "decision_room"
                         ? "Decision room"
                         : "Legacy review document"}
                     </p>
                     {convertedDocument.result.oneSentenceSummary && (
-                      <p className="mt-3 text-sm leading-relaxed text-slate-700">
+                      <p className="dr-result-summary">
                         {convertedDocument.result.oneSentenceSummary}
                       </p>
                     )}
                   </div>
 
                   {convertedDocument.result.counts && (
-                    <div aria-label="Conversion findings" className="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                    <div aria-label="Conversion findings" className="dr-findings">
                       {(["decisions", "risks", "tradeoffs", "actions"] as const).map((kind) => (
-                        <span key={kind} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium">
+                        <span key={kind} className="dr-finding">
                           {formatConversionFindingCount(kind, convertedDocument.result.counts![kind])}
                         </span>
                       ))}
@@ -1864,35 +1918,40 @@ export default function DecisionRoomApp() {
                   )}
 
                   {convertedDocument.result.warnings.length > 0 && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-900">
-                      <p className="font-bold">Conversion notes</p>
-                      <ul className="mt-1 list-disc space-y-1 pl-4">
+                    <div className="dr-notice dr-notice-warn dr-notice-col">
+                      <p className="dr-notice-title">Conversion notes</p>
+                      <ul className="dr-notice-list">
                         {convertedDocument.result.warnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}
                       </ul>
                     </div>
                   )}
-                  <p className="text-xs leading-relaxed text-slate-500">
+                  <p className="dr-modal-hint">
                     Nothing has been saved yet. Closing this dialog discards this result.
                   </p>
                 </section>
               ) : (
                 <>
               {isConverting && (
-                <section aria-live="polite" aria-label="Conversion progress" className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <section aria-live="polite" aria-label="Conversion progress" className="dr-progress">
+                  <p className="dr-progress-label">Converting strategy memo…</p>
                   {conversionTransport === "json" ? (
-                    <p className="text-xs text-slate-700">Converting strategy memo…</p>
+                    <div className="dr-progress-skeleton" aria-hidden="true">
+                      <span className="dr-skeleton dr-skeleton-text" style={{ width: "80%" }} />
+                      <span className="dr-skeleton dr-skeleton-text" style={{ width: "60%" }} />
+                      <span className="dr-skeleton dr-skeleton-text" style={{ width: "70%" }} />
+                    </div>
                   ) : (
-                    <ol className="space-y-2">
+                    <ol className="dr-progress-steps">
                       {LAUNCH_CONVERSION_STAGES.map((stage) => {
                         const state = conversionProgress[stage];
                         return (
-                          <li key={stage} className="flex items-center gap-2 text-xs text-slate-700">
+                          <li key={stage} className="dr-progress-row">
                             {state === "completed" || state === "skipped" ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                              <Check className="h-3.5 w-3.5 dr-progress-icon-done" aria-hidden="true" />
                             ) : state === "started" ? (
-                              <span className="h-3.5 w-3.5 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" aria-hidden="true" />
+                              <span className="dr-progress-dot dr-progress-dot-active" aria-hidden="true" />
                             ) : (
-                              <span className="h-3.5 w-3.5 rounded-full border border-slate-300" aria-hidden="true" />
+                              <span className="dr-progress-dot" aria-hidden="true" />
                             )}
                             <span>{CONVERSION_STAGE_LABELS[stage]}{state === "skipped" ? " (unavailable)" : ""}</span>
                           </li>
@@ -1903,89 +1962,82 @@ export default function DecisionRoomApp() {
                 </section>
               )}
 
-              {/* Option Tabs */}
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setConvertOption("docx")}
-                  className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                    convertOption === "docx"
-                      ? "bg-white text-slate-900 shadow-sm"
-                      : "text-slate-500 hover:text-slate-700"
-                  }`}
-                >
-                  Upload File (.docx, .md, .html, .htm)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConvertOption("paste")}
-                  className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                    convertOption === "paste"
-                      ? "bg-white text-slate-900 shadow-sm"
-                      : "text-slate-500 hover:text-slate-700"
-                  }`}
-                >
-                  Paste HTML / Google Docs
-                </button>
+              {/* Source: file vs paste */}
+              <div>
+                <span className="dr-field-label">Source</span>
+                <div className="dr-segmented" role="group" aria-label="Conversion source">
+                  <button
+                    type="button"
+                    onClick={() => setConvertOption("docx")}
+                    aria-pressed={convertOption === "docx"}
+                    className={`dr-segment ${convertOption === "docx" ? "dr-segment-active" : ""}`}
+                  >
+                    Upload a file
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConvertOption("paste")}
+                    aria-pressed={convertOption === "paste"}
+                    className={`dr-segment ${convertOption === "paste" ? "dr-segment-active" : ""}`}
+                  >
+                    Paste HTML / Google Docs
+                  </button>
+                </div>
               </div>
 
               {/* Option A: Docx/HTML/MD File Upload */}
               {convertOption === "docx" && (
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">
-                      Select Document (.docx, .md, .html, .htm)
+                  <div>
+                    <span className="dr-field-label">Strategy memo file</span>
+                    <label className="dr-dropzone">
+                      <FileText className="h-8 w-8" aria-hidden="true" />
+                      <span className="dr-dropzone-name">
+                        {docxFile ? docxFile.name : "Click to select a file"}
+                      </span>
+                      <span className="dr-dropzone-hint">Word, Markdown, or HTML (.docx, .md, .html, .htm)</span>
+                      <input
+                        type="file"
+                        accept=".docx,.md,.html,.htm"
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files.length > 0) {
+                            setDocxFile(e.target.files[0]);
+                          }
+                        }}
+                      />
                     </label>
-                    <div className="flex items-center justify-center w-full">
-                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-200 border-dashed rounded-2xl cursor-pointer bg-slate-50 hover:bg-slate-100/50 transition-colors">
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                          <FileText className="h-8 w-8 text-slate-400 mb-2" />
-                          <p className="text-xs text-slate-600 font-semibold mb-1">
-                            {docxFile ? docxFile.name : "Click to select a file"}
-                          </p>
-                          <p className="text-[10px] text-slate-400">Word, Markdown, or HTML files</p>
-                        </div>
-                        <input
-                          type="file"
-                          accept=".docx,.md,.html,.htm"
-                          className="hidden"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files.length > 0) {
-                              setDocxFile(e.target.files[0]);
-                            }
-                          }}
-                        />
-                      </label>
-                    </div>
                   </div>
 
                   {docxFile && (docxFile.name.toLowerCase().endsWith(".html") || docxFile.name.toLowerCase().endsWith(".htm")) && (
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2 animate-fade-in">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">
-                        HTML Processing Option
-                      </label>
-                      <div className="flex gap-4">
-                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <div className="space-y-2 animate-fade-in">
+                      <span className="dr-field-label">How should we handle the HTML?</span>
+                      <div className="dr-radio-cards dr-radio-cards-2">
+                        <label className={`dr-radio-card ${convertHtmlOption === "asis" ? "dr-radio-card-selected" : ""}`}>
                           <input
                             type="radio"
                             name="convert-file-html-option"
                             value="asis"
                             checked={convertHtmlOption === "asis"}
                             onChange={() => setConvertHtmlOption("asis")}
-                            className="text-indigo-600 focus:ring-indigo-500"
                           />
-                          Use HTML as is
+                          <span className="dr-radio-card-body">
+                            <span className="dr-radio-card-title">Use as is</span>
+                            <span className="dr-radio-card-desc">Import the HTML unchanged.</span>
+                          </span>
                         </label>
-                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <label className={`dr-radio-card ${convertHtmlOption === "refine" ? "dr-radio-card-selected" : ""}`}>
                           <input
                             type="radio"
                             name="convert-file-html-option"
                             value="refine"
                             checked={convertHtmlOption === "refine"}
                             onChange={() => setConvertHtmlOption("refine")}
-                            className="text-indigo-600 focus:ring-indigo-500"
                           />
-                          Refine with AI
+                          <span className="dr-radio-card-body">
+                            <span className="dr-radio-card-title">Refine with AI</span>
+                            <span className="dr-radio-card-desc">Rebuild it into a visual brief.</span>
+                          </span>
                         </label>
                       </div>
                     </div>
@@ -1996,46 +2048,50 @@ export default function DecisionRoomApp() {
               {/* Option B: Raw HTML Paste */}
               {convertOption === "paste" && (
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">
-                      Google Docs Raw HTML
+                  <div>
+                    <label htmlFor="convert-paste-textarea" className="dr-field-label">
+                      Google Docs HTML
                     </label>
                     <textarea
+                      id="convert-paste-textarea"
                       data-testid="convert-paste-textarea"
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:ring-1 focus:ring-indigo-500 focus:outline-none placeholder-slate-400 font-mono"
-                      placeholder="Paste <html>...</html> or <div>...</div> code from Google Docs here..."
+                      className="dr-textarea"
+                      style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", minHeight: "160px" }}
+                      placeholder="Paste <html>…</html> or <div>…</div> from Google Docs here"
                       rows={8}
                       value={pasteHtml}
                       onChange={(e) => setPasteHtml(e.target.value)}
                     />
                   </div>
 
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">
-                      HTML Processing Option
-                    </label>
-                    <div className="flex gap-4">
-                      <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <div className="space-y-2">
+                    <span className="dr-field-label">How should we handle the HTML?</span>
+                    <div className="dr-radio-cards dr-radio-cards-2">
+                      <label className={`dr-radio-card ${convertHtmlOption === "asis" ? "dr-radio-card-selected" : ""}`}>
                         <input
                           type="radio"
                           name="convert-paste-html-option"
                           value="asis"
                           checked={convertHtmlOption === "asis"}
                           onChange={() => setConvertHtmlOption("asis")}
-                          className="text-indigo-600 focus:ring-indigo-500"
                         />
-                        Use HTML as is
+                        <span className="dr-radio-card-body">
+                          <span className="dr-radio-card-title">Use as is</span>
+                          <span className="dr-radio-card-desc">Import the HTML unchanged.</span>
+                        </span>
                       </label>
-                      <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                      <label className={`dr-radio-card ${convertHtmlOption === "refine" ? "dr-radio-card-selected" : ""}`}>
                         <input
                           type="radio"
                           name="convert-paste-html-option"
                           value="refine"
                           checked={convertHtmlOption === "refine"}
                           onChange={() => setConvertHtmlOption("refine")}
-                          className="text-indigo-600 focus:ring-indigo-500"
                         />
-                        Refine with AI
+                        <span className="dr-radio-card-body">
+                          <span className="dr-radio-card-title">Refine with AI</span>
+                          <span className="dr-radio-card-desc">Rebuild it into a visual brief.</span>
+                        </span>
                       </label>
                     </div>
                   </div>
@@ -2046,14 +2102,14 @@ export default function DecisionRoomApp() {
             </div>
 
             {/* Modal Actions */}
-            <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
+            <div className="dr-modal-footer">
               {convertedDocument ? (
                 <>
                   <button
                     type="button"
                     onClick={clearConversionDraft}
                     disabled={isCreatingConvertedDocument}
-                    className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+                    className="dr-btn dr-btn-secondary"
                   >
                     Back
                   </button>
@@ -2062,7 +2118,7 @@ export default function DecisionRoomApp() {
                     onClick={handleCreateConvertedDocument}
                     data-testid="conversion-confirm-create"
                     disabled={isCreatingConvertedDocument}
-                    className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-md shadow-indigo-100 cursor-pointer"
+                    className="dr-btn dr-btn-primary"
                   >
                     {isCreatingConvertedDocument ? "Creating…" : convertedDocument.result.roomKind === "decision_room" ? "Create decision room" : "Create legacy review document"}
                   </button>
@@ -2073,7 +2129,7 @@ export default function DecisionRoomApp() {
                     type="button"
                     onClick={closeConvertModal}
                     disabled={isConverting}
-                    className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+                    className="dr-btn dr-btn-secondary"
                   >
                     Cancel
                   </button>
@@ -2082,7 +2138,7 @@ export default function DecisionRoomApp() {
                     onClick={handleConvertSubmit}
                     data-testid="convert-submit-btn"
                     disabled={isConverting || (convertOption === "docx" ? !docxFile : !pasteHtml.trim())}
-                    className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-md shadow-indigo-100 cursor-pointer"
+                    className="dr-btn dr-btn-primary"
                   >
                     {isConverting ? "Converting…" : <><Sparkles className="h-3.5 w-3.5" /> Convert</>}
                   </button>
@@ -2098,36 +2154,37 @@ export default function DecisionRoomApp() {
         <div className="dr-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="dr-modal dr-modal-create w-full max-w-lg overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="dr-modal-header px-6 py-4 flex items-center justify-between">
+            <div className="dr-modal-header">
               <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-md font-bold text-slate-900 font-display">Create New Document</h3>
+                <FileText className="h-5 w-5" style={{ color: "var(--dr-accent, #4338ca)" }} />
+                <h3 className="dr-modal-title">Create a document</h3>
               </div>
-              <button 
+              <button
                 onClick={() => {
                   setIsCreateDocModalOpen(false);
                   setNewDocName("");
                   setNewDocHtml("");
                   setNewDocError("");
                 }}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer animate-none bg-transparent border-0"
+                className="dr-modal-close"
+                aria-label="Close create document"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-4 flex-1 font-sans">
+            <div className="dr-modal-body flex-1 space-y-4">
               {newDocError && (
-                <div className="bg-red-50 text-red-700 text-xs px-4 py-3 rounded-xl border border-red-100 flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <div className="dr-notice dr-notice-error">
+                  <AlertTriangle className="h-4 w-4 dr-notice-icon" />
                   <span>{newDocError}</span>
                 </div>
               )}
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">
-                  Document Name / Title
+              <div>
+                <label className="dr-field-label">
+                  Document name
                 </label>
                 <input
                   type="text"
@@ -2135,14 +2192,14 @@ export default function DecisionRoomApp() {
                   placeholder="e.g. Marketing Launch Plan"
                   value={newDocName}
                   onChange={(e) => setNewDocName(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs focus:ring-1 focus:ring-indigo-500 focus:outline-none placeholder-slate-400 bg-white text-slate-900 font-sans"
+                  className="dr-input"
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">
-                    Document HTML Content
+                  <label className="dr-field-label" style={{ marginBottom: 0 }}>
+                    HTML content
                   </label>
                   <button
                     type="button"
@@ -2150,7 +2207,7 @@ export default function DecisionRoomApp() {
                       setNewDocHtml(
 `<style>
   .vcd-wrap {
-    font-family: Georgia, serif;
+    font-family: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     max-width: 680px;
     margin: 0 auto;
     padding: 2rem 1.5rem;
@@ -2158,8 +2215,8 @@ export default function DecisionRoomApp() {
     line-height: 1.55;
   }
   .vcd-bluf {
-    background: #f7f7f0;
-    border-left: 4px solid #2a6e3f;
+    background: #f8fafc;
+    border-left: 4px solid #4338ca;
     padding: 1rem 1.25rem;
     margin-bottom: 1.75rem;
     border-radius: 0 4px 4px 0;
@@ -2187,53 +2244,57 @@ export default function DecisionRoomApp() {
 </div>`
                       );
                     }}
-                    className="text-[10px] text-indigo-600 hover:text-indigo-700 font-bold bg-transparent border-0 cursor-pointer"
+                    className="dr-btn dr-btn-ghost dr-btn-sm"
+                    style={{ minHeight: "auto", padding: "2px 6px", color: "var(--dr-accent, #4338ca)" }}
                   >
-                    Insert Boilerplate Template
+                    Insert template
                   </button>
                 </div>
                 <textarea
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:ring-1 focus:ring-indigo-500 focus:outline-none placeholder-slate-400 font-mono"
-                  placeholder="Paste HTML here or click 'Insert Boilerplate Template'..."
+                  className="dr-textarea"
+                  style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", minHeight: "160px" }}
+                  placeholder="Paste HTML here or click “Insert template”"
                   rows={8}
                   value={newDocHtml}
                   onChange={(e) => setNewDocHtml(e.target.value)}
                 />
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-display">
-                  HTML Processing Option
-                </label>
-                <div className="flex gap-4">
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <div className="space-y-2">
+                <span className="dr-field-label">How should we handle the HTML?</span>
+                <div className="dr-radio-cards dr-radio-cards-2">
+                  <label className={`dr-radio-card ${createHtmlOption === "asis" ? "dr-radio-card-selected" : ""}`}>
                     <input
                       type="radio"
                       name="create-html-option"
                       value="asis"
                       checked={createHtmlOption === "asis"}
                       onChange={() => setCreateHtmlOption("asis")}
-                      className="text-indigo-600 focus:ring-indigo-500"
                     />
-                    Use HTML as is
+                    <span className="dr-radio-card-body">
+                      <span className="dr-radio-card-title">Use as is</span>
+                      <span className="dr-radio-card-desc">Import the HTML unchanged.</span>
+                    </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <label className={`dr-radio-card ${createHtmlOption === "refine" ? "dr-radio-card-selected" : ""}`}>
                     <input
                       type="radio"
                       name="create-html-option"
                       value="refine"
                       checked={createHtmlOption === "refine"}
                       onChange={() => setCreateHtmlOption("refine")}
-                      className="text-indigo-600 focus:ring-indigo-500"
                     />
-                    Refine with AI
+                    <span className="dr-radio-card-body">
+                      <span className="dr-radio-card-title">Refine with AI</span>
+                      <span className="dr-radio-card-desc">Rebuild it into a visual brief.</span>
+                    </span>
                   </label>
                 </div>
               </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
+            <div className="dr-modal-footer">
               <button
                 type="button"
                 onClick={() => {
@@ -2242,7 +2303,7 @@ export default function DecisionRoomApp() {
                   setNewDocHtml("");
                   setNewDocError("");
                 }}
-                className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+                className="dr-btn dr-btn-secondary"
               >
                 Cancel
               </button>
@@ -2250,9 +2311,9 @@ export default function DecisionRoomApp() {
                 type="button"
                 onClick={handleCreateDocSubmit}
                 disabled={!newDocName.trim() || !newDocHtml.trim()}
-                className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 px-5 rounded-xl text-xs transition-colors shadow-md shadow-indigo-150 cursor-pointer"
+                className="dr-btn dr-btn-primary"
               >
-                Create Document
+                Create document
               </button>
             </div>
           </div>
@@ -2331,6 +2392,32 @@ export default function DecisionRoomApp() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast notices (calm, top-right; auto-dismiss + manual close) */}
+      {toasts.length > 0 && (
+        <div className="dr-toast-region">
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              role={toast.variant === "error" ? "alert" : "status"}
+              className={`dr-toast ${toast.variant === "error" ? "dr-toast-error" : "dr-toast-success"}`}
+            >
+              <div>
+                <div className="dr-toast-title">{toast.title}</div>
+                <div>{toast.message}</div>
+              </div>
+              <button
+                type="button"
+                className="dr-toast-close"
+                aria-label="Dismiss notification"
+                onClick={() => dismissToast(toast.id)}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
     </>

@@ -8,8 +8,10 @@
  * endpoint or test-session bypass.
  */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { JsonPersistenceRepository } from "../../src/server/persistence";
 import { hashPassword } from "../../src/server/auth/password";
 import { heuristicExtract } from "htmlcollab-app/semantic";
@@ -28,6 +30,7 @@ const IDS = {
   workspace: "10000000-0000-4000-8000-000000000010",
   semanticRoom: "10000000-0000-4000-8000-000000000020",
   legacyRoom: "10000000-0000-4000-8000-000000000021",
+  richDemo: "10000000-0000-4000-8000-000000000030",
   phase10Owner: "20000000-0000-4000-8000-000000000001",
   phase10Collaborator: "20000000-0000-4000-8000-000000000002",
   phase10Viewer: "20000000-0000-4000-8000-000000000003",
@@ -83,6 +86,24 @@ function account(id: string, username: string) {
   return { id, username, normalizedUsername: username.toLowerCase(), passwordHash: hashPassword(PASSWORD), createdAt: NOW, updatedAt: NOW };
 }
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/** A rich, real converted artifact ("Should We Sunset Anchor Classic?") so the
+ *  seeded decision room populates EVERY tab (Brief, Map, Tradeoffs, Risks,
+ *  Actions, Source) — a single-sentence heuristic doc leaves Map/Tradeoffs/Risks
+ *  empty and the room reads as broken. Sourced from a real GDoc-paste
+ *  conversion; regenerate by exporting any full artifact to demo-artifact.json. */
+function demoArtifact(): SemanticArtifact {
+  return JSON.parse(readFileSync(path.join(HERE, "demo-artifact.json"), "utf8")) as SemanticArtifact;
+}
+
+function demoSourceHtml(): string {
+  return readFileSync(path.join(HERE, "demo-source.html"), "utf8");
+}
+
+// The pinned specs identify this room by the exact title "E2E strategy
+// decision" — keep it as the original heuristic (thin) fixture. The RICH
+// six-tab demo lives in richDemoState() as a separate room (below).
 function semanticState(): DocumentStateV2 {
   const artifact = heuristicExtract({
     type: "doc",
@@ -99,6 +120,18 @@ function semanticState(): DocumentStateV2 {
     schemaVersion: 2, documentId: IDS.semanticRoom, workspaceId: IDS.workspace, kind: "decision_room", revision: 0,
     title: artifact.title, activeVersionNumber: 1,
     versions: [{ id: "semantic-v1", versionNumber: 1, html: "<main id=\"decision\"><h1>E2E strategy decision</h1><p>Approve the staged rollout after reviewing its customer and delivery risks.</p></main>", status: "Draft", createdAt: NOW }],
+    comments: [], verdicts: [], semanticArtifact: artifact, visualPlan: planVisuals(artifact), capabilities: [],
+  };
+}
+
+// Rich demo room (owner-only) so manual testing can click through EVERY tab —
+// Brief, Map, Tradeoffs, Risks, Actions, Source — without spending LLM tokens.
+function richDemoState(): DocumentStateV2 {
+  const artifact = demoArtifact();
+  return {
+    schemaVersion: 2, documentId: IDS.richDemo, workspaceId: IDS.workspace, kind: "decision_room", revision: 0,
+    title: artifact.title, activeVersionNumber: 1,
+    versions: [{ id: "rich-demo-v1", versionNumber: 1, html: demoSourceHtml(), status: "Draft", createdAt: NOW }],
     comments: [], verdicts: [], semanticArtifact: artifact, visualPlan: planVisuals(artifact), capabilities: [],
   };
 }
@@ -176,6 +209,7 @@ function fixture(): PersistedSnapshot {
     [IDS.semanticRoom, IDS.commenter, "commenter"], [IDS.semanticRoom, IDS.viewer, "viewer"],
     [IDS.legacyRoom, IDS.owner, "owner"], [IDS.legacyRoom, IDS.collaborator, "collaborator"],
     [IDS.legacyRoom, IDS.commenter, "commenter"], [IDS.legacyRoom, IDS.viewer, "viewer"],
+    [IDS.richDemo, IDS.owner, "owner"],
   ].map(([documentId, accountId, role]) => ({ documentId, accountId, role: role as "viewer" | "commenter" | "collaborator" | "owner", createdAt: NOW }));
   const phase10Memberships = [
     [IDS.phase10InviteRoom, IDS.phase10Owner, "owner"],
@@ -198,7 +232,7 @@ function fixture(): PersistedSnapshot {
       { workspaceId: IDS.phase10Workspace, accountId: IDS.phase10Viewer, role: "member", createdAt: NOW },
     ],
     roomMemberships: [...roomMemberships, ...phase10Memberships],
-    documents: [semanticState(), legacyState(),
+    documents: [semanticState(), legacyState(), richDemoState(),
       phase10DecisionState(IDS.phase10InviteRoom, "Phase 10 invitation room"),
       phase10DecisionState(IDS.phase10OutcomeRoom, "Phase 10 outcome room", true),
       phase10LegacyState(),

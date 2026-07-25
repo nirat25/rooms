@@ -197,7 +197,7 @@ interface RelationVisual {
 }
 
 const RELATION_VISUALS: Record<string, RelationVisual> = {
-  dependsOn: { stroke: "var(--dr-ink-soft, #475569)", dashed: false },
+  dependsOn: { stroke: "var(--dr-ink-soft, #334155)", dashed: false },
   supports: { stroke: "var(--dr-pos, #15803d)", dashed: false },
   contradicts: { stroke: "var(--dr-neg, #b91c1c)", dashed: true },
   blocks: { stroke: "var(--dr-neg, #b91c1c)", dashed: true },
@@ -205,7 +205,7 @@ const RELATION_VISUALS: Record<string, RelationVisual> = {
 };
 
 const DEFAULT_RELATION_VISUAL: RelationVisual = {
-  stroke: "var(--dr-ink-soft, #475569)",
+  stroke: "var(--dr-ink-soft, #334155)",
   dashed: false,
 };
 

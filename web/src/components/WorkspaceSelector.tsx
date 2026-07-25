@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { Folder, Plus, Settings, ChevronDown, Crown, Users } from "lucide-react";
+import React, { useRef, useState, useEffect } from "react";
+import { Folder, Plus, Settings, ChevronDown, Crown, Users, X } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { useModalDialog } from "@/components/useModalDialog";
+import "@/app/decision-room.css";
 
 interface Workspace {
   id: string;
@@ -22,8 +24,26 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState("");
+  const [createError, setCreateError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const closeCreateModal = () => {
+    if (isSubmitting) return;
+    setIsCreateModalOpen(false);
+    setNewWorkspaceName("");
+    setCreateError("");
+  };
+
+  const createDialogRef = useModalDialog<HTMLDivElement>({
+    isOpen: isCreateModalOpen,
+    onClose: closeCreateModal,
+    initialFocusRef: nameInputRef,
+    closeDisabled: isSubmitting,
+  });
 
   useEffect(() => {
     if (accountId) fetchWorkspaces();
@@ -46,7 +66,9 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
 
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newWorkspaceName.trim()) return;
+    if (!newWorkspaceName.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    setCreateError("");
     try {
       const res = await fetch("/api/collab/workspaces", {
         method: "POST",
@@ -57,12 +79,21 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
         const newWs = await res.json();
         setWorkspaces([...workspaces, newWs]);
         onSelectWorkspace(newWs.id);
-        setIsCreating(false);
+        setIsCreateModalOpen(false);
         setNewWorkspaceName("");
-        setIsOpen(false);
+      } else {
+        let message = "Couldn't create the workspace. Try a different name.";
+        try {
+          const data = await res.json();
+          if (typeof data?.error === "string" && data.error) message = data.error;
+        } catch { /* non-JSON error body */ }
+        setCreateError(message);
       }
     } catch (e) {
       console.error(e);
+      setCreateError("Couldn't create the workspace. Check your connection and try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -73,6 +104,9 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
 
+  const menuRowClasses =
+    "w-full text-left px-3 py-2 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700";
+
   const WorkspaceButton = ({ ws }: { ws: Workspace }) => {
     const isActive = activeWorkspaceId === ws.id;
     return (
@@ -82,14 +116,14 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
           onSelectWorkspace(ws.id);
           setIsOpen(false);
         }}
-        className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center gap-2 group ${
-          isActive ? "bg-indigo-600 text-white" : "text-slate-300 hover:bg-slate-700"
+        className={`w-full text-left px-3 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-2 group cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 ${
+          isActive ? "bg-indigo-700 text-white font-semibold" : "text-slate-700 font-medium hover:bg-slate-50"
         }`}
       >
         <Folder className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate flex-1">{ws.name}</span>
         {isOwner(ws) && (
-          <Crown className={`h-3 w-3 shrink-0 ${isActive ? "text-indigo-200" : "text-amber-400 opacity-70"}`} />
+          <Crown className={`h-3 w-3 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
         )}
       </button>
     );
@@ -99,33 +133,33 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full p-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition-colors"
+        className="flex items-center justify-between w-full p-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
       >
         <div className="flex items-center gap-2 overflow-hidden">
-          <Folder className="h-4 w-4 text-slate-400 shrink-0" />
+          <Folder className="h-4 w-4 text-slate-500 shrink-0" />
           <div className="min-w-0">
-            <span className="text-sm font-semibold text-slate-200 truncate block">
-              {activeWorkspace ? activeWorkspace.name : "Select Workspace"}
+            <span className="text-[13px] font-semibold text-slate-900 truncate block">
+              {activeWorkspace ? activeWorkspace.name : "Select workspace"}
             </span>
-            {activeWorkspace && <span className="text-[10px] text-slate-500">Workspace</span>}
+            {activeWorkspace && <span className="text-[11px] text-slate-500">Workspace</span>}
           </div>
         </div>
-        <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-4 w-4 text-slate-500 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {isOpen && (
         <>
           {/* Backdrop */}
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute top-full left-0 right-0 mt-2 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden">
+          <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.06)] z-50 overflow-hidden">
             <div className="max-h-72 overflow-y-auto">
 
               {/* My Workspaces */}
               {myWorkspaces.length > 0 && (
                 <div className="p-2">
-                  <p className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+                  <p className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-[0.06em]">
                     <Crown className="h-3 w-3" />
-                    My Workspaces
+                    My workspaces
                   </p>
                   <div className="space-y-0.5 mt-1">
                     {myWorkspaces.map((ws) => <WorkspaceButton key={ws.id} ws={ws} />)}
@@ -135,10 +169,10 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
 
               {/* Invited To */}
               {invitedWorkspaces.length > 0 && (
-                <div className={`p-2 ${myWorkspaces.length > 0 ? "border-t border-slate-700" : ""}`}>
-                  <p className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <div className={`p-2 ${myWorkspaces.length > 0 ? "border-t border-slate-200" : ""}`}>
+                  <p className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-[0.06em]">
                     <Users className="h-3 w-3" />
-                    Invited To
+                    Invited to
                   </p>
                   <div className="space-y-0.5 mt-1">
                     {invitedWorkspaces.map((ws) => <WorkspaceButton key={ws.id} ws={ws} />)}
@@ -147,45 +181,23 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
               )}
 
               {workspaces.length === 0 && (
-                <div className="p-4 text-center text-xs text-slate-500">No workspaces yet</div>
+                <div className="p-4 text-center text-[13px] italic text-slate-500">No workspaces yet</div>
               )}
             </div>
 
             {/* Footer actions */}
-            <div className="border-t border-slate-700 p-2 space-y-1 bg-slate-800/80">
-              {isCreating ? (
-                <form onSubmit={handleCreateWorkspace} className="flex gap-2">
-                  <input
-                    autoFocus
-                    type="text"
-                    placeholder="Workspace name..."
-                    value={newWorkspaceName}
-                    onChange={(e) => setNewWorkspaceName(e.target.value)}
-                    className="flex-1 px-2 py-1.5 text-sm bg-slate-900 border border-slate-600 rounded-lg text-slate-200 focus:outline-none focus:border-indigo-500"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3 py-1.5 bg-indigo-600 text-white text-xs rounded-lg font-semibold hover:bg-indigo-700 cursor-pointer"
-                  >
-                    Create
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsCreating(false)}
-                    className="px-2 py-1.5 text-slate-400 hover:text-slate-200 text-xs cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </form>
-              ) : (
-                <button
-                  onClick={() => setIsCreating(true)}
-                  className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  New Workspace
-                </button>
-              )}
+            <div className="border-t border-slate-200 p-2 space-y-1 bg-white">
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  setIsCreateModalOpen(true);
+                }}
+                className={menuRowClasses}
+                data-testid="new-workspace-btn"
+              >
+                <Plus className="h-4 w-4" />
+                New workspace
+              </button>
 
               {activeWorkspace && isOwner(activeWorkspace) && (
                 <button
@@ -193,15 +205,86 @@ export default function WorkspaceSelector({ activeWorkspaceId, onSelectWorkspace
                     onOpenSettings();
                     setIsOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
+                  className={menuRowClasses}
                 >
                   <Settings className="h-4 w-4" />
-                  Workspace Settings
+                  Workspace settings
                 </button>
               )}
             </div>
           </div>
         </>
+      )}
+
+      {/* Create-workspace modal — a real dialog, not a form squeezed into the
+          dropdown footer. */}
+      {isCreateModalOpen && (
+        <div className="dr-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            ref={createDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-workspace-title"
+            tabIndex={-1}
+            className="dr-modal w-full max-w-md outline-none"
+          >
+            <div className="dr-modal-header">
+              <h2 id="create-workspace-title" className="dr-modal-title">New workspace</h2>
+              <button
+                type="button"
+                onClick={closeCreateModal}
+                disabled={isSubmitting}
+                className="dr-modal-close"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateWorkspace}>
+              <div className="dr-modal-body">
+                <label htmlFor="create-workspace-name" className="dr-field-label">
+                  Workspace name
+                </label>
+                <input
+                  id="create-workspace-name"
+                  ref={nameInputRef}
+                  type="text"
+                  placeholder="e.g. Product strategy"
+                  value={newWorkspaceName}
+                  onChange={(e) => setNewWorkspaceName(e.target.value)}
+                  className="dr-input w-full"
+                  data-testid="create-workspace-name-input"
+                />
+                <p className="dr-field-hint">
+                  A workspace holds your decision rooms and the people reviewing them.
+                </p>
+                {createError && (
+                  <p className="dr-notice dr-notice-error" role="alert">{createError}</p>
+                )}
+              </div>
+
+              <div className="dr-modal-footer">
+                <button
+                  type="button"
+                  onClick={closeCreateModal}
+                  disabled={isSubmitting}
+                  className="dr-btn dr-btn-ghost"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!newWorkspaceName.trim() || isSubmitting}
+                  className="dr-btn dr-btn-primary"
+                  data-testid="create-workspace-submit"
+                >
+                  {isSubmitting ? "Creating…" : "Create workspace"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

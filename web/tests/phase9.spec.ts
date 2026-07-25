@@ -46,6 +46,9 @@ test.describe("Phase 9 account-gated decision rooms", () => {
     const importedDocument = page.getByText("Imported E2E decision", { exact: true }).first();
     await expect(importedDocument).toBeVisible();
     await importedDocument.click();
+    // Selecting a room clears then re-fetches its state; `count()` does not
+    // auto-retry, so wait for the tablist to mount before counting tabs.
+    await expect(page.locator('[role="tablist"]')).toBeVisible();
     expect(await page.locator('[role="tab"]').count()).toBeGreaterThan(1);
     await expect(page.getByText("Imported E2E decision").first()).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("owner-desktop.png"), fullPage: true });

@@ -147,6 +147,7 @@ export default function VisualTabs({ artifact, plan, sourceContent }: VisualTabs
               aria-controls="decision-room-tabpanel"
               tabIndex={isActive ? 0 : -1}
               disabled={disabled}
+              title={disabled ? `No ${tab.label.toLowerCase()} in this document` : undefined}
               onClick={() => !disabled && selectTab(tab.id)}
               onKeyDown={(event) => moveTabFocus(event, tab.id)}
               className={`dr-tab ${isActive ? "dr-tab-active" : ""} ${

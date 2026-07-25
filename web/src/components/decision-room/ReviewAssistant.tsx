@@ -123,7 +123,7 @@ export default function ReviewAssistant({ documentId, artifact, expectedRevision
         </label>
         <textarea
           id={`review-question-${documentId}`}
-          className="dr-review-question"
+          className="dr-textarea dr-review-question"
           value={question}
           rows={3}
           maxLength={2000}

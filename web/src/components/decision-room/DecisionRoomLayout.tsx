@@ -54,13 +54,13 @@ export default function DecisionRoomLayout({
       {/* Left nav overlay (mobile/collapsed-drawer pattern, unchanged from the
           pre-decomposition behavior — a plain scrim, no blur). */}
       <div
-        className={`dr-nav-overlay ${navOpen ? "dr-nav-overlay-visible" : ""}`}
+        className={`dr-nav-overlay lg:hidden ${navOpen ? "dr-nav-overlay-visible" : ""}`}
         onClick={onCloseSidebar}
       />
 
       <aside
         id="tour-sidebar"
-        className={`dr-nav-aside fixed inset-y-0 left-0 z-50 shadow-2xl transform transition-transform duration-300 ${
+        className={`dr-nav-aside fixed inset-y-0 left-0 z-50 shadow-2xl transform transition-transform duration-300 lg:static lg:z-auto lg:shadow-none lg:translate-x-0 ${
           navOpen ? "translate-x-0" : "-translate-x-full"
         } ${tourNavActive ? "dr-nav-aside-tour" : ""}`}
       >

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, CircleDot, ShieldAlert } from "lucide-react";
+import { CheckCircle2, ChevronDown, CircleDot, ShieldAlert } from "lucide-react";
 import {
   calculateDecisionOutcomeMetrics,
   type DecisionOutcomeEvent,
@@ -103,6 +103,7 @@ export default function DecisionOutcomePanel({
   onCommand,
 }: DecisionOutcomePanelProps) {
   const [snapshot, setSnapshot] = React.useState<RoomOutcomeResponse | null>(null);
+  const [expanded, setExpanded] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
   const [pendingCommand, setPendingCommand] = React.useState<string | null>(null);
@@ -179,25 +180,42 @@ export default function DecisionOutcomePanel({
     setRelitigationReason("");
   };
 
+  const summary = snapshot
+    ? `${metrics.blockersOpen} open ${metrics.blockersOpen === 1 ? "blocker" : "blockers"} · ${metrics.unresolvedRisks}/${metrics.totalRisks} risks unresolved`
+    : null;
+
   return (
     <section className="dr-outcome-panel" aria-labelledby="decision-outcome-heading" data-testid="decision-outcome-panel">
-      <div className="dr-outcome-heading-row">
-        <div>
+      <button
+        type="button"
+        className="dr-outcome-summary-bar"
+        aria-expanded={expanded}
+        aria-controls="decision-outcome-detail"
+        data-testid="decision-outcome-toggle"
+        onClick={() => setExpanded((value) => !value)}
+      >
+        <div className="dr-outcome-summary-left">
           <p className="dr-label">Lifecycle</p>
           <h3 id="decision-outcome-heading" className="dr-outcome-heading">Decision outcome</h3>
         </div>
-        <p
-          ref={statusRef}
-          tabIndex={-1}
-          className={`dr-outcome-status dr-outcome-status-${outcome?.status ?? "not-started"}`}
-        >
-          {outcome?.status === "decided" ? <CheckCircle2 size={14} aria-hidden="true" /> : <CircleDot size={14} aria-hidden="true" />}
-          {outcomeStatusLabel(outcome?.status ?? null)}
-        </p>
-      </div>
+        <div className="dr-outcome-summary-right">
+          {!expanded && summary ? <span className="dr-outcome-summary-metrics">{summary}</span> : null}
+          <span
+            ref={statusRef}
+            tabIndex={-1}
+            className={`dr-outcome-status dr-outcome-status-${outcome?.status ?? "not-started"}`}
+          >
+            {outcome?.status === "decided" ? <CheckCircle2 size={14} aria-hidden="true" /> : <CircleDot size={14} aria-hidden="true" />}
+            {outcomeStatusLabel(outcome?.status ?? null)}
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className={`dr-outcome-chevron ${expanded ? "dr-outcome-chevron-open" : ""}`} />
+        </div>
+      </button>
 
-      {loading && !snapshot ? <p className="dr-outcome-message" aria-live="polite">Loading decision outcome…</p> : null}
       {error ? <div className="dr-outcome-error" role="alert"><span>{error}</span><button type="button" onClick={() => void load()}>Retry</button></div> : null}
+
+      {expanded ? <div id="decision-outcome-detail">
+      {loading && !snapshot ? <p className="dr-outcome-message" aria-live="polite">Loading decision outcome…</p> : null}
 
       {snapshot ? <>
         <p className="dr-outcome-context">
@@ -234,7 +252,7 @@ export default function DecisionOutcomePanel({
                 onClick={() => void handleRelitigate()}
                 disabled={!relitigationReason || pendingCommand !== null}
               >
-                {pendingCommand === "markDecisionRelitigated" ? "Reopening…" : "Mark Relitigated"}
+                {pendingCommand === "markDecisionRelitigated" ? "Reopening…" : "Mark relitigated"}
               </button>
             </div>
           </> : <button
@@ -244,7 +262,7 @@ export default function DecisionOutcomePanel({
             disabled={markDecided.disabled || pendingCommand !== null}
             title={markDecided.title}
           >
-            {pendingCommand === "markDecisionDecided" ? "Recording…" : "Mark Decided"}
+            {pendingCommand === "markDecisionDecided" ? "Recording…" : "Mark decided"}
           </button>}
         </div> : null}
 
@@ -283,6 +301,7 @@ export default function DecisionOutcomePanel({
           </ul>}
         </div>
       </> : null}
+      </div> : null}
     </section>
   );
 }

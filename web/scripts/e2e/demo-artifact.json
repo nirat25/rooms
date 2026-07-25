@@ -1,0 +1,491 @@
+{
+ "schemaVersion": 1,
+ "id": "sa_ed68f200b125",
+ "sourceFile": "gdoc-paste",
+ "title": "Strategy Memo: Should We Sunset Anchor Classic?",
+ "bluf": "Anchor Classic should be sunset with a 12-month migration runway ending March 2028 because it consumes 31% of engineering capacity while generating only 8% of revenue.",
+ "thesis": "Continuing to maintain Anchor Classic in its current form is no longer defensible given its declining revenue and disproportionate engineering cost, and a structured 12-month sunset with migration support best balances reclaiming engineering capacity against preserving customer trust.",
+ "primaryDecisionId": "decision_1",
+ "nodes": [
+  {
+   "id": "decision_1",
+   "kind": "decision",
+   "title": "Sunset Anchor Classic",
+   "summary": "Decide whether to sunset Anchor Classic, the legacy on-premise analytics product, and if so, on what timeline and with what level of migration support.",
+   "question": "Should Anchor Classic be sunset, and if so, on what timeline?",
+   "sourceRefs": [
+    {
+     "quote": "The question before this team is: should Anchor Classic be sunset, and if so, on what timeline?",
+     "charStart": 974,
+     "charEnd": 1069
+    },
+    {
+     "quote": "I recommend we sunset Anchor Classic, our legacy on-premise analytics product, with a 12-month customer migration runway ending March 2028.",
+     "charStart": 186,
+     "charEnd": 325
+    }
+   ],
+   "sourceStatus": "explicit",
+   "status": "proposed",
+   "recommendedOptionId": "option_2"
+  },
+  {
+   "id": "option_1",
+   "kind": "option",
+   "title": "Option A: Immediate sunset, no migration support",
+   "summary": "Stop selling Anchor Classic today and end support within 90 days. Fastest path to reclaiming engineering time but damages trust with loyal enterprise accounts.",
+   "sourceRefs": [
+    {
+     "quote": "Stop selling Anchor Classic today and end support within 90 days. Fastest path to reclaiming engineering time, but it burns trust with our most loyal enterprise accounts and likely triggers renewal cancellations across the board.",
+     "charStart": 1145,
+     "charEnd": 1374
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "tradeoff_1"
+    ]
+   }
+  },
+  {
+   "id": "option_2",
+   "kind": "option",
+   "title": "Option B: Sunset with a 12-month migration runway",
+   "summary": "Stop selling Anchor Classic today, support existing customers through March 2028, and fund a dedicated migration team to move customers onto Anchor Cloud. This is the recommended option.",
+   "sourceRefs": [
+    {
+     "quote": "Stop selling Anchor Classic today, commit to supporting existing customers through March 2028, and fund a dedicated migration team to move customers onto Anchor Cloud. This is the option I am recommending.",
+     "charStart": 1429,
+     "charEnd": 1634
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "decision_1"
+    ],
+    "dependsOn": [
+     "assumption_1",
+     "assumption_2"
+    ]
+   }
+  },
+  {
+   "id": "option_3",
+   "kind": "option",
+   "title": "Option C: Keep maintaining Anchor Classic indefinitely",
+   "summary": "Continue selling and supporting both products. Preserves current revenue and avoids customer disruption but locks in the 30% engineering tax and slows the Anchor Cloud roadmap.",
+   "sourceRefs": [
+    {
+     "quote": "Continue selling and supporting both products. Preserves current revenue and avoids customer disruption, but locks in the current 30% engineering tax indefinitely and slows the Anchor Cloud roadmap.",
+     "charStart": 1694,
+     "charEnd": 1892
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "contradicts": [
+     "decision_1"
+    ]
+   }
+  },
+  {
+   "id": "tradeoff_1",
+   "kind": "tradeoff",
+   "title": "Tradeoff: Engineering Time vs. Customer Trust",
+   "summary": "The primary axes of comparison across all three options are engineering time reclaimed and customer trust preserved.",
+   "sourceRefs": [
+    {
+     "quote": "Across all three options, the primary axes of comparison are engineering time reclaimed and customer trust preserved. Option A reclaims engineering time fastest but preserves the least customer trust. Option C preserves the most trust but reclaims no engineering time.",
+     "charStart": 3597,
+     "charEnd": 3865
+    }
+   ],
+   "sourceStatus": "explicit",
+   "dimension": "Engineering time reclaimed vs. customer trust preserved",
+   "relationships": {
+    "supports": [
+     "decision_1"
+    ]
+   }
+  },
+  {
+   "id": "claim_1",
+   "kind": "claim",
+   "title": "Maintaining Anchor Classic Is No Longer Defensible",
+   "summary": "The declining revenue and disproportionate engineering cost of Anchor Classic mean continuing to maintain it in its current form is no longer justified.",
+   "sourceRefs": [
+    {
+     "quote": "The declining revenue and disproportionate engineering cost of Anchor Classic mean continuing to maintain it in its current form is no longer defensible.",
+     "charStart": 2460,
+     "charEnd": 2613
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "decision_1"
+    ],
+    "dependsOn": [
+     "evidence_1",
+     "evidence_2"
+    ]
+   }
+  },
+  {
+   "id": "claim_2",
+   "kind": "claim",
+   "title": "Private-VPC Removes Original Justification for On-Premise",
+   "summary": "The compliance requirements that originally drove customers to Anchor Classic are now met by the private-VPC deployment option in Anchor Cloud, removing the primary reason customers chose the legacy product.",
+   "sourceRefs": [
+    {
+     "quote": "The compliance requirements that justified on-premise deployment in 2019 are now met by the new private-VPC deployment option in Anchor Cloud, which removes the original reason many customers chose Anchor Classic.",
+     "charStart": 2614,
+     "charEnd": 2827
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "claim_1"
+    ],
+    "dependsOn": [
+     "assumption_2"
+    ]
+   }
+  },
+  {
+   "id": "evidence_1",
+   "kind": "evidence",
+   "title": "Anchor Classic Revenue Decline",
+   "summary": "Anchor Classic revenue has declined for six consecutive quarters, falling from $2.1M ARR in Q1 2026 to $1.4M ARR in Q4 2026, and now represents only 8% of total company revenue, down from 34% two years ago.",
+   "sourceRefs": [
+    {
+     "quote": "Anchor Classic revenue has declined for six consecutive quarters, from $2.1M ARR in Q1 2026 to $1.4M ARR in Q4 2026.",
+     "charStart": 1905,
+     "charEnd": 2021
+    },
+    {
+     "quote": "Anchor Classic now represents 8% of total company revenue, down from 34% two years ago.",
+     "charStart": 2022,
+     "charEnd": 2109
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "claim_1"
+    ]
+   }
+  },
+  {
+   "id": "evidence_2",
+   "kind": "evidence",
+   "title": "Engineering Time Disproportionate to Revenue",
+   "summary": "The on-premise stack consumes 31% of sprint capacity while generating only 8% of revenue.",
+   "sourceRefs": [
+    {
+     "quote": "Engineering time-tracking shows the on-premise stack consumes 31% of sprint capacity despite generating 8% of revenue.",
+     "charStart": 2110,
+     "charEnd": 2228
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "claim_1"
+    ]
+   }
+  },
+  {
+   "id": "evidence_3",
+   "kind": "evidence",
+   "title": "Anchor Cloud Dominates New Bookings",
+   "summary": "Anchor Cloud drove 92% of new bookings in the last two quarters, demonstrating it is the primary growth engine.",
+   "sourceRefs": [
+    {
+     "quote": "Anchor Cloud drove 92% of new bookings in the last two quarters.",
+     "charStart": 2229,
+     "charEnd": 2293
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "claim_1"
+    ]
+   }
+  },
+  {
+   "id": "evidence_4",
+   "kind": "evidence",
+   "title": "Compliance-Driven Customer Concentration",
+   "summary": "Twenty-three of thirty-one Anchor Classic customers have healthcare or finance compliance requirements that originally justified on-premise deployment.",
+   "sourceRefs": [
+    {
+     "quote": "Twenty-three of our thirty-one Anchor Classic customers have healthcare or finance compliance requirements that originally justified on-premise deployment.",
+     "charStart": 2294,
+     "charEnd": 2449
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "claim_2"
+    ],
+    "dependsOn": [
+     "assumption_2"
+    ]
+   }
+  },
+  {
+   "id": "risk_1",
+   "kind": "risk",
+   "title": "Customer Churn Risk",
+   "summary": "Some of the largest healthcare accounts may leave rather than migrate if the private-VPC option does not meet their compliance needs.",
+   "sourceRefs": [
+    {
+     "quote": "Customer churn risk: some of our largest healthcare accounts may leave rather than migrate, especially if the private-VPC option does not meet their compliance needs. Likelihood: medium. Impact: high.",
+     "charStart": 2837,
+     "charEnd": 3037
+    }
+   ],
+   "sourceStatus": "explicit",
+   "likelihood": "medium",
+   "impact": "high",
+   "relationships": {
+    "dependsOn": [
+     "assumption_2"
+    ]
+   }
+  },
+  {
+   "id": "risk_2",
+   "kind": "risk",
+   "title": "Competitor Opportunity Risk",
+   "summary": "A sunset announcement gives competitors an opening to court the Anchor Classic customer base during the migration window.",
+   "sourceRefs": [
+    {
+     "quote": "Competitor opportunity risk: a sunset announcement gives competitors an opening to court our Anchor Classic customer base during the migration window. Likelihood: medium. Impact: medium.",
+     "charStart": 3038,
+     "charEnd": 3224
+    }
+   ],
+   "sourceStatus": "explicit",
+   "likelihood": "medium",
+   "impact": "medium"
+  },
+  {
+   "id": "assumption_1",
+   "kind": "assumption",
+   "title": "Assumption: Private-VPC GA Before Migration Begins",
+   "summary": "The private-VPC deployment option in Anchor Cloud, currently in beta, is assumed to reach general availability before the migration runway begins in earnest.",
+   "sourceRefs": [
+    {
+     "quote": "We are assuming the private-VPC deployment option in Anchor Cloud, currently in beta, will be generally available before the migration runway begins in earnest.",
+     "charStart": 3240,
+     "charEnd": 3400
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "option_2"
+    ]
+   }
+  },
+  {
+   "id": "assumption_2",
+   "kind": "assumption",
+   "title": "Assumption: Compliance Customers Will Accept Private-VPC",
+   "summary": "The twenty-three compliance-driven customers are assumed to accept private-VPC as a substitute for fully on-premise deployment, though this has not been validated with all of them.",
+   "sourceRefs": [
+    {
+     "quote": "We are assuming the twenty-three compliance-driven customers will accept private-VPC as a substitute for fully on-premise deployment; we have not validated this with all of them yet.",
+     "charStart": 3401,
+     "charEnd": 3583
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "supports": [
+     "claim_2"
+    ]
+   }
+  },
+  {
+   "id": "action_1",
+   "kind": "action",
+   "title": "Finalize Private-VPC GA Date",
+   "summary": "Sarah Kim will finalize the private-VPC general-availability date by March 20, 2027.",
+   "sourceRefs": [
+    {
+     "quote": "Sarah Kim (VP Engineering) will finalize the private-VPC general-availability date by March 20, 2027.",
+     "charStart": 3882,
+     "charEnd": 3983
+    }
+   ],
+   "sourceStatus": "explicit",
+   "owner": "Sarah Kim (VP Engineering)",
+   "due": "March 20, 2027",
+   "relationships": {
+    "supports": [
+     "assumption_1"
+    ]
+   }
+  },
+  {
+   "id": "action_2",
+   "kind": "action",
+   "title": "Call All Anchor Classic Customers Before Announcement",
+   "summary": "Marcus Webb will personally call all thirty-one Anchor Classic customers before the sunset announcement, starting March 10, 2027.",
+   "sourceRefs": [
+    {
+     "quote": "Marcus Webb (Head of Customer Success) will personally call all thirty-one Anchor Classic customers before the sunset announcement, starting March 10, 2027.",
+     "charStart": 3984,
+     "charEnd": 4140
+    }
+   ],
+   "sourceStatus": "explicit",
+   "owner": "Marcus Webb (Head of Customer Success)",
+   "due": "March 10, 2027",
+   "relationships": {
+    "supports": [
+     "option_2"
+    ]
+   }
+  },
+  {
+   "id": "action_3",
+   "kind": "action",
+   "title": "Draft Customer-Facing Migration Guide",
+   "summary": "Priya Nair will draft the customer-facing migration guide by April 1, 2027.",
+   "sourceRefs": [
+    {
+     "quote": "Priya Nair (Head of Product) will draft the customer-facing migration guide by April 1, 2027.",
+     "charStart": 4141,
+     "charEnd": 4234
+    }
+   ],
+   "sourceStatus": "explicit",
+   "owner": "Priya Nair (Head of Product)",
+   "due": "April 1, 2027",
+   "relationships": {
+    "supports": [
+     "option_2"
+    ]
+   }
+  },
+  {
+   "id": "question_1",
+   "kind": "question",
+   "title": "Migration Discount for Early Movers?",
+   "summary": "Should Anchor Cloud pricing discounts be offered to Anchor Classic customers who migrate before the runway ends?",
+   "sourceRefs": [
+    {
+     "quote": "Should we offer a discount on Anchor Cloud pricing to Anchor Classic customers who migrate before the runway ends?",
+     "charStart": 4253,
+     "charEnd": 4367
+    }
+   ],
+   "sourceStatus": "explicit"
+  },
+  {
+   "id": "question_2",
+   "kind": "question",
+   "title": "Contingency If Compliance Customers Reject Private-VPC",
+   "summary": "What is the contingency plan if more than five of the twenty-three compliance-driven customers reject the private-VPC option?",
+   "sourceRefs": [
+    {
+     "quote": "What is our contingency plan if more than five of the twenty-three compliance-driven customers reject the private-VPC option?",
+     "charStart": 4368,
+     "charEnd": 4493
+    }
+   ],
+   "sourceStatus": "explicit",
+   "relationships": {
+    "dependsOn": [
+     "assumption_2",
+     "risk_1"
+    ]
+   }
+  },
+  {
+   "id": "stakeholder_1",
+   "kind": "stakeholder",
+   "title": "Sarah Kim",
+   "summary": "VP Engineering; responsible for finalizing the private-VPC GA date and affected by the engineering resource reallocation decision.",
+   "sourceRefs": [
+    {
+     "quote": "Sarah Kim (VP Engineering) will finalize the private-VPC general-availability date by March 20, 2027.",
+     "charStart": 3882,
+     "charEnd": 3983
+    }
+   ],
+   "sourceStatus": "explicit",
+   "role": "VP Engineering",
+   "relationships": {
+    "ownedBy": [
+     "action_1"
+    ]
+   }
+  },
+  {
+   "id": "stakeholder_2",
+   "kind": "stakeholder",
+   "title": "Marcus Webb",
+   "summary": "Head of Customer Success; responsible for personally reaching all thirty-one Anchor Classic customers before the sunset announcement.",
+   "sourceRefs": [
+    {
+     "quote": "Marcus Webb (Head of Customer Success) will personally call all thirty-one Anchor Classic customers before the sunset announcement, starting March 10, 2027.",
+     "charStart": 3984,
+     "charEnd": 4140
+    }
+   ],
+   "sourceStatus": "explicit",
+   "role": "Head of Customer Success",
+   "relationships": {
+    "ownedBy": [
+     "action_2"
+    ]
+   }
+  },
+  {
+   "id": "stakeholder_3",
+   "kind": "stakeholder",
+   "title": "Priya Nair",
+   "summary": "Head of Product; responsible for drafting the customer-facing migration guide.",
+   "sourceRefs": [
+    {
+     "quote": "Priya Nair (Head of Product) will draft the customer-facing migration guide by April 1, 2027.",
+     "charStart": 4141,
+     "charEnd": 4234
+    }
+   ],
+   "sourceStatus": "explicit",
+   "role": "Head of Product",
+   "relationships": {
+    "ownedBy": [
+     "action_3"
+    ]
+   }
+  },
+  {
+   "id": "stakeholder_4",
+   "kind": "stakeholder",
+   "title": "Anchor Classic Account Owners",
+   "summary": "The thirty-one Anchor Classic account owners on the Customer Success team who are affected by the sunset decision.",
+   "sourceRefs": [
+    {
+     "quote": "This decision affects Sarah Kim (VP Engineering), Marcus Webb (Head of Customer Success), Priya Nair (Head of Product), and the thirty-one Anchor Classic account owners on the Customer Success team.",
+     "charStart": 4510,
+     "charEnd": 4708
+    }
+   ],
+   "sourceStatus": "explicit",
+   "role": "Customer Success team account owners"
+  }
+ ],
+ "extractedBy": "claude-sonnet-4-6"
+}

@@ -200,7 +200,7 @@ export default function ReviewRail({
             <div className="dr-rail-composer-header">
               <span className="dr-rail-composer-title">
                 <Plus className="h-4 w-4" />
-                New Comment
+                New comment
               </span>
               <button
                 onClick={() => setIsAddingComment(false)}
@@ -230,7 +230,7 @@ export default function ReviewRail({
               <textarea
                 required
                 data-testid="comment-body-input"
-                className="dr-rail-textarea"
+                className="dr-textarea dr-rail-textarea"
                 placeholder="Type your comment... Use @name for mentions"
                 rows={3}
                 value={commentText}
@@ -243,13 +243,13 @@ export default function ReviewRail({
                   onChange={(e) => setCommentFeedbackType((e.target.value || null) as Comment["feedbackType"])}
                   className="dr-select dr-rail-feedback-select"
                 >
-                  <option value="">General (No Badge)</option>
+                  <option value="">General (no badge)</option>
                   <option value="question">Question</option>
                   <option value="approve">Approval</option>
                   <option value="flag">Flag risk</option>
-                  <option value="needs">Needs Data</option>
+                  <option value="needs">Needs data</option>
                 </select>
-                <button type="submit" data-testid="comment-submit-button" className="dr-rail-post-btn">
+                <button type="submit" data-testid="comment-submit-button" className="dr-btn dr-btn-primary dr-btn-sm dr-rail-post-btn">
                   Post
                 </button>
               </div>
@@ -406,7 +406,7 @@ export default function ReviewRail({
                                   type="button"
                                 >
                                   <Check className="h-3.5 w-3.5" />
-                                  {comment.lifecycle === "open" ? "Mark Resolved" : "Reopen Thread"}
+                                  {comment.lifecycle === "open" ? "Mark resolved" : "Reopen thread"}
                                 </button>
                               )}
                             </div>

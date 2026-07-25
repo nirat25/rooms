@@ -102,20 +102,20 @@ export default function InviteReviewerModal({
 
   return createPortal(
     <div className="dr-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1} className="dr-modal w-full max-w-md p-4 shadow-2xl outline-none sm:p-6">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1} className="dr-modal w-full max-w-md p-5 outline-none sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id={headingId} className="text-base font-bold text-slate-900">Invite reviewer</h2>
-            <p className="mt-1 text-sm text-slate-600">Create a seven-day viewer invitation for an account username.</p>
+            <h2 id={headingId} className="dr-modal-title">Invite reviewer</h2>
+            <p className="mt-1 dr-field-hint">Create a seven-day viewer invitation for an account username.</p>
           </div>
-          <button type="button" onClick={onClose} disabled={isSubmitting} aria-label="Close invite reviewer" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={isSubmitting} aria-label="Close invite reviewer" className="dr-modal-close">
             <X size={18} />
           </button>
         </div>
 
         <form className="mt-5 space-y-4" onSubmit={submit}>
           <div>
-            <label htmlFor="invite-reviewer-username" className="block text-sm font-semibold text-slate-800">Reviewer username</label>
+            <label htmlFor="invite-reviewer-username" className="dr-field-label">Reviewer username</label>
             <input
               ref={inputRef}
               id="invite-reviewer-username"
@@ -124,16 +124,16 @@ export default function InviteReviewerModal({
               autoComplete="username"
               required
               data-testid="invite-reviewer-username"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+              className="dr-input"
               placeholder="e.g. alex"
             />
           </div>
-          <p className="text-xs leading-5 text-slate-600">No email is sent. Share the product URL and invited username separately; no room link or secret is created.</p>
-          {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-          {success && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{success}</p>}
+          <p className="dr-field-hint">No email is sent. Share the product URL and invited username separately; no room link or secret is created.</p>
+          {error && <p role="alert" className="dr-notice dr-notice-error">{error}</p>}
+          {success && <p role="status" className="dr-notice dr-notice-success">{success}</p>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onClose} disabled={isSubmitting} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">Close</button>
-            <button type="submit" disabled={isSubmitting || !username.trim()} data-testid="invite-reviewer-submit" className="inline-flex items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={onClose} disabled={isSubmitting} className="dr-btn dr-btn-ghost">Close</button>
+            <button type="submit" disabled={isSubmitting || !username.trim()} data-testid="invite-reviewer-submit" className="dr-btn dr-btn-primary">
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               Create invitation
             </button>

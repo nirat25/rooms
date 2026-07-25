@@ -484,22 +484,6 @@ div.vcd-accordion-body { padding: 1.5rem; font-size: 0.95rem; color: #334155; }
 .vcd-back-to-top { display: inline-block; margin-top: 1rem; font-size: 0.85rem; color: #6366f1; text-decoration: none; font-weight: 600; }
 .vcd-back-to-top:hover { text-decoration: underline; }
 
-
-/* Resilient fallbacks for LLM-hallucinated classes */
-.vcd-grid { display: grid; gap: 1.5rem; margin: 1.5rem 0; }
-.vcd-grid--2 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
-.vcd-callout { background: rgba(241, 245, 249, 0.8); border-left: 4px solid #94a3b8; padding: 1.25rem; margin: 1.5rem 0; border-radius: 0 8px 8px 0; }
-.vcd-callout--tip { background: rgba(238, 242, 255, 0.8); border-left-color: #6366f1; color: #312e81; }
-.vcd-section { margin-bottom: 3rem; }
-.vcd-section-title { font-size: 1.5rem; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
-
-/* Fallback for div-based accordion */
-div.vcd-accordion { margin: 1.5rem 0; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px 0 rgba(0,0,0,0.05); }
-div.vcd-accordion-header { padding: 1.25rem 1.5rem; font-weight: 600; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
-div.vcd-accordion-body { padding: 1.5rem; font-size: 0.95rem; color: #334155; }
-.vcd-back-to-top { display: inline-block; margin-top: 1rem; font-size: 0.85rem; color: #6366f1; text-decoration: none; font-weight: 600; }
-.vcd-back-to-top:hover { text-decoration: underline; }
-
 /* --- Legacy AI Generated Toggles (Sections, Levers, QA) --- */
 .vc-artifact .section-header, .vc-artifact .lever-header, .vc-artifact .qa-q {
   cursor: pointer;
@@ -508,8 +492,8 @@ div.vcd-accordion-body { padding: 1.5rem; font-size: 0.95rem; color: #334155; }
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem;
-  background: #fdfdfc;
-  border: 1px solid #e0e0d8;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 6px;
   margin-top: 1.25rem;
   margin-bottom: 0.25rem;
@@ -517,7 +501,7 @@ div.vcd-accordion-body { padding: 1.5rem; font-size: 0.95rem; color: #334155; }
 }
 
 .vc-artifact .section-header:hover, .vc-artifact .lever-header:hover, .vc-artifact .qa-q:hover {
-  background: #f7f7f0;
+  background: #f8fafc;
 }
 
 .vc-artifact .section-header.open, .vc-artifact .lever-header.open, .vc-artifact .qa-q.open {
@@ -530,7 +514,7 @@ div.vcd-accordion-body { padding: 1.5rem; font-size: 0.95rem; color: #334155; }
 .vc-artifact .section-body, .vc-artifact .lever-body, .vc-artifact .qa-a {
   display: none;
   padding: 1rem 1.25rem;
-  border: 1px solid #e0e0d8;
+  border: 1px solid #e2e8f0;
   border-top: none;
   border-bottom-left-radius: 6px;
   border-bottom-right-radius: 6px;
@@ -547,7 +531,7 @@ div.vcd-accordion-body { padding: 1.5rem; font-size: 0.95rem; color: #334155; }
   flex-grow: 1;
   font-weight: 700;
   font-size: 1.05rem;
-  color: #2a6e3f;
+  color: #4338ca;
 }
 
 .vc-artifact .section-summary {
@@ -575,14 +559,14 @@ div.vcd-accordion-body { padding: 1.5rem; font-size: 0.95rem; color: #334155; }
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background: #f0f0ea;
+  background: #f1f5f9;
   font-size: 1.1rem;
   flex-shrink: 0;
 }
 
 .vc-artifact .lever-rank {
   font-family: 'Courier New', monospace;
-  background: #2a6e3f;
+  background: #4338ca;
   color: white;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;

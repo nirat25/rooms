@@ -32,7 +32,7 @@ export interface TopDecisionBarProps {
 
 const VERDICT_LABEL: Record<Exclude<DecisionVerdict, null>, string> = {
   approve: "Approved",
-  changes: "Request Changes",
+  changes: "Request changes",
   block: "Blocked",
 };
 
@@ -80,9 +80,9 @@ export default function TopDecisionBar({
             data-testid="verdict-select"
             className="dr-select"
           >
-            <option value="">Pending...</option>
+            <option value="">Choose a verdict</option>
             <option value="approve">Approve</option>
-            <option value="changes">Request Changes</option>
+            <option value="changes">Request changes</option>
             <option value="block">Block</option>
           </select>
         </label>}

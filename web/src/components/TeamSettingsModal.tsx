@@ -175,34 +175,34 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
       >
         
         {/* Header */}
-        <div className="dr-modal-header px-6 py-4 flex items-center justify-between">
+        <div className="dr-modal-header">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
-              <Users className="h-5 w-5" />
+            <div className="dr-member-avatar" aria-hidden="true">
+              <Users className="h-4 w-4" />
             </div>
-            <h2 id={headingId} className="text-lg font-bold text-slate-800">Team Settings</h2>
+            <h2 id={headingId} className="dr-modal-title">Team settings</h2>
           </div>
-          <button 
+          <button
             onClick={onClose}
             type="button"
-            aria-label="Close Team Settings"
+            aria-label="Close team settings"
             data-testid="team-modal-close"
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+            className="dr-modal-close"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-8">
-          
+        <div className="dr-modal-body flex-1 space-y-8">
+
           {/* Invite Section */}
           <section>
-            <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-slate-400" />
-              Invite Teammate
+            <h3 className="dr-modal-section-title">
+              <UserPlus className="h-4 w-4" />
+              Invite teammate
             </h3>
-            
-            <form onSubmit={handleInvite} className="bg-slate-50 border border-slate-200/60 rounded-xl p-4 flex flex-col gap-3">
+
+            <form onSubmit={handleInvite} className="dr-modal-panel flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row gap-3">
                 <input
                   ref={inviteInputRef}
@@ -212,7 +212,7 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
                   value={inviteUsername}
                   onChange={(e) => setInviteUsername(e.target.value)}
                   data-testid="invite-username-input"
-                  className="flex-1 px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="dr-input flex-1"
                   required
                   list="workspace-members-list"
                 />
@@ -226,7 +226,7 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
                   data-testid="invite-role-select"
-                  className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="dr-select"
                 >
                   <option value="collaborator">Collaborator</option>
                   <option value="commenter">Commenter</option>
@@ -236,52 +236,63 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
                   type="submit"
                   disabled={isInviting || !inviteUsername.trim()}
                   data-testid="invite-submit-button"
-                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="dr-btn dr-btn-primary"
                 >
                   {isInviting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create invitation"}
                 </button>
               </div>
-              
-              {error && <p data-testid="invite-error-alert" className="text-sm text-rose-500 font-medium">{error}</p>}
-              {successMsg && <p data-testid="invite-success-alert" className="text-sm text-emerald-600 font-medium">{successMsg}</p>}
+
+              {error && <p data-testid="invite-error-alert" role="alert" className="dr-notice dr-notice-error">{error}</p>}
+              {successMsg && <p data-testid="invite-success-alert" role="status" className="dr-notice dr-notice-success">{successMsg}</p>}
             </form>
           </section>
 
           {/* Members List */}
           <section>
-            <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-              <Shield className="h-4 w-4 text-slate-400" />
-              Existing Members
+            <h3 className="dr-modal-section-title">
+              <Shield className="h-4 w-4" />
+              Members
             </h3>
-            
-            <div className="border border-slate-200/60 rounded-xl overflow-hidden">
+
+            <div className="dr-member-list">
               {isLoading ? (
-                <div className="p-8 flex items-center justify-center">
-                  <Loader2 className="h-6 w-6 animate-spin text-slate-300" />
-                </div>
-              ) : members.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-500">
-                  No members found.
-                </div>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {members.map((member, idx) => (
-                    <li key={idx} className="p-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold uppercase">
-                          {member.username.charAt(0)}
-                        </div>
-                        <div>
-                          <p data-testid={`member-username-${member.username.toLowerCase()}`} className="text-sm font-bold text-slate-800">{member.username}</p>
-                          <p data-testid={`member-role-${member.username.toLowerCase()}`} className="text-xs text-slate-500 capitalize">{member.role}</p>
+                <ul className="dr-member-list-inner" aria-hidden="true">
+                  {[0, 1, 2].map((i) => (
+                    <li key={i} className="dr-member-row">
+                      <div className="dr-member-id">
+                        <span className="dr-skeleton" style={{ width: 34, height: 34, borderRadius: 999 }} />
+                        <div style={{ display: "grid", gap: 6 }}>
+                          <span className="dr-skeleton dr-skeleton-text" style={{ width: 120 }} />
+                          <span className="dr-skeleton dr-skeleton-text" style={{ width: 70 }} />
                         </div>
                       </div>
-                      
-                      <div className="flex items-center gap-2">
+                    </li>
+                  ))}
+                </ul>
+              ) : members.length === 0 ? (
+                <div className="dr-member-empty">
+                  No members yet.
+                </div>
+              ) : (
+                <ul className="dr-member-list-inner">
+                  {members.map((member, idx) => (
+                    <li key={idx} className="dr-member-row">
+                      <div className="dr-member-id">
+                        <div className="dr-member-avatar">
+                          {member.username.charAt(0)}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <p data-testid={`member-username-${member.username.toLowerCase()}`} className="dr-member-name">{member.username}</p>
+                          <p data-testid={`member-role-${member.username.toLowerCase()}`} className="dr-member-role">{member.role}</p>
+                        </div>
+                      </div>
+
+                      <div className="dr-member-actions">
                         <select
                           value={member.role}
                           onChange={(e) => handleRoleChange(member, e.target.value)}
-                          className="px-2.5 py-1.5 border border-slate-200 rounded-md text-xs font-semibold capitalize bg-white text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                          aria-label={`Role for ${member.username}`}
+                          className="dr-select"
                         >
                           <option value="collaborator">Collaborator</option>
                           <option value="commenter">Commenter</option>
@@ -289,8 +300,9 @@ export default function TeamSettingsModal({ isOpen, onClose, activeDocumentId, a
                         </select>
                         <button
                           onClick={() => handleRemoveMember(member)}
-                          className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
-                          title="Remove user"
+                          className="dr-icon-danger"
+                          title="Remove member"
+                          aria-label={`Remove ${member.username}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

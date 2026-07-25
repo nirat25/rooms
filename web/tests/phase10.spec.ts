@@ -43,7 +43,10 @@ async function signOut(page: Page) {
 }
 
 async function openRoom(page: Page, title: string) {
-  await page.getByTitle("Open Workspace Explorer").click();
+  // The workspace nav is a persistent sidebar on desktop and a drawer on mobile;
+  // only click the explorer toggle when it is actually shown (mobile/narrow).
+  const explorer = page.getByTitle("Open Workspace Explorer");
+  if (await explorer.isVisible().catch(() => false)) await explorer.click();
   await page.locator("#tour-sidebar").getByText(title, { exact: true }).click();
 }
 
@@ -204,6 +207,8 @@ test.describe("Phase 10 account-gated launch loop", () => {
     await openRoom(page, "Phase 10 outcome room");
     const panel = page.getByTestId("decision-outcome-panel");
     await expect(panel).toBeVisible();
+    // The outcome detail is collapsed by default; expand it to assert controls.
+    await panel.getByTestId("decision-outcome-toggle").click();
     await expect(panel.getByRole("button", { name: "Mark Decided" })).toHaveCount(0);
     await expect(panel.locator("select")).toHaveCount(0);
     await openRoom(page, "Phase 10 legacy room");
@@ -218,6 +223,7 @@ test.describe("Phase 10 account-gated launch loop", () => {
     await signIn(page, "phase10collaborator");
     await openRoom(page, "Phase 10 outcome room");
     const collaboratorPanel = page.getByTestId("decision-outcome-panel");
+    await collaboratorPanel.getByTestId("decision-outcome-toggle").click();
     await expect(collaboratorPanel.getByRole("button", { name: "Mark Decided" })).toHaveCount(0);
     await collaboratorPanel.getByLabel("Disposition for Delivery risk").selectOption("mitigated");
     await expect.poll(async () => {
@@ -230,6 +236,7 @@ test.describe("Phase 10 account-gated launch loop", () => {
     await signIn(page, "phase10owner");
     await openRoom(page, "Phase 10 outcome room");
     const panel = page.getByTestId("decision-outcome-panel");
+    await panel.getByTestId("decision-outcome-toggle").click();
     const decide = panel.getByRole("button", { name: "Mark Decided" });
     await expect(decide).toBeDisabled();
     await expect(decide).toHaveAttribute("title", /active version is Draft/);
@@ -244,6 +251,8 @@ test.describe("Phase 10 account-gated launch loop", () => {
     });
     expect(published.ok()).toBeTruthy();
     await page.reload();
+    // Reload resets the panel to its collapsed default; re-expand to act on it.
+    await panel.getByTestId("decision-outcome-toggle").click();
     await expect(decide).toBeEnabled();
 
     const staleState = await roomState(context, OUTCOME_ROOM);
