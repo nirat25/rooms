@@ -65,7 +65,11 @@ test.describe("Phase 9 account-gated decision rooms", () => {
     await page.screenshot({ path: testInfo.outputPath("semantic-mobile.png"), fullPage: true });
 
     // Direct member catalog, not a guessed/default document id, exposes the
-    // legacy fixture alongside the semantic decision room.
+    // legacy fixture alongside the semantic decision room. At this width the
+    // workspace nav is a drawer and selecting a room closes it, so open it
+    // explicitly rather than relying on another surface holding it open.
+    const explorer = page.getByTitle("Open Workspace Explorer");
+    if (await explorer.isVisible().catch(() => false)) await explorer.click();
     await page.getByText("E2E legacy document", { exact: true }).first().click();
     await expect(page.locator("#legacy-source")).toBeVisible();
     await expect(page.locator("header")).toBeVisible();
