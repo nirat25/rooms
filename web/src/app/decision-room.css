@@ -1601,6 +1601,93 @@
 }
 
 /* ---------------------------------------------------------------- *
+ * Hover/focus "Comment" affordance (2026-07-28 follow-up to          *
+ * COLLAB-004) — every semantic node is a comment target, but a bare *
+ * pointer cursor doesn't say so (2026-07-24 handoff). On real       *
+ * hover/keyboard focus: the same quiet accent ring + tint          *
+ * `.dr-link-active` already uses, plus a small "Comment" tag so the *
+ * meaning of the ring is unambiguous. CSS-driven (not the JS         *
+ * mouseover delegate), so it also covers :focus-visible, which       *
+ * useCommentLinks never wires up.                                   *
+ * ---------------------------------------------------------------- */
+
+/* Chips are pills (border-radius: 999px). `.dr-link-active` above forces 8px,
+ * so before this they visibly squared off the moment they were hovered; keep
+ * their own shape instead.  The rule below deliberately sets no radius at all,
+ * for the same reason: an outline already follows the element's own radius. */
+.dr-chip.dr-link-active,
+.decision-room-root .dr-chip[data-semantic-node-id]:hover,
+.decision-room-root .dr-chip[data-semantic-node-id]:focus-visible {
+  border-radius: 999px;
+}
+
+.decision-room-root [data-semantic-node-id]:hover,
+.decision-room-root [data-semantic-node-id]:focus-visible {
+  background: var(--dr-accent-soft, #eef2ff);
+  outline: 2px solid var(--dr-accent, #4338ca);
+  outline-offset: 2px;
+  transition: outline-color 0.15s ease, background 0.15s ease;
+}
+
+/* The word itself: generated content (never a real text node), so it can't
+ * collide with getByText-style spec locators. Opposite corner from the
+ * open-comment-count pill (::after, top:-7px right:-7px) so the two never
+ * overlap. Hidden until hover/focus; pointer-events:none keeps it from ever
+ * intercepting the click it is announcing.
+ *
+ * The `/ ""` is the content alt-text syntax, and it matters: the tag is
+ * generated on every node and merely faded out, and opacity:0 does NOT remove
+ * content from the accessibility tree.  Without the empty alt every node would
+ * announce as "Comment <node text>".  Browsers that don't support the syntax
+ * drop the declaration and simply get the ring and tint, which is a fine
+ * degradation. */
+.decision-room-root [data-semantic-node-id]::before {
+  content: "Comment" / "";
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  height: 16px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dr-accent, #4338ca);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 1;
+}
+
+.decision-room-root [data-semantic-node-id]:hover::before,
+.decision-room-root [data-semantic-node-id]:focus-visible::before {
+  opacity: 1;
+}
+
+/* Table header/row cells (dr-table th) sit flush against the table's own
+ * edge and a horizontally-scrolling, overflow-hidden ancestor (same reason
+ * the comment-count pill gets an in-cell override just above) — a floating
+ * tag would clip or collide with the row above. The hover ring + tint alone
+ * is enough signal in an already-dense matrix; skip the tag there. */
+.dr-table th[data-semantic-node-id]::before {
+  content: none;
+}
+
+/* Graph cards, for the same reason plus one of their own: `.dr-flow-shell` is
+ * `overflow: hidden` so the view can pan, and auto-fit routinely parks cards
+ * flush against its top/left edge — in the default view of a 37-node map, 3 of
+ * the 9 on-screen cards sit at 1px, including the root Decision node.  A tag
+ * hung 7px outside the card would be clipped in half exactly there.  The map
+ * is also the densest surface, where a floating tag per node would be noise;
+ * ring and tint carry the affordance instead. */
+.dr-flow-card[data-semantic-node-id]::before {
+  content: none;
+}
+
+/* ---------------------------------------------------------------- *
  * Review rail (ReviewRail.tsx) — Phase 7, COLLAB-003. Light,        *
  * grouped, filterable. Decision-room-only (legacy CommentSidebar    *
  * keeps its own dark chrome, untouched).                            *
