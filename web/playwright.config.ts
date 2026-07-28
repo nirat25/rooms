@@ -8,6 +8,17 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   timeout: 45000,
   retries: 0,
+  // One worker. Playwright's default is one worker per file, which runs the
+  // phase9 and phase10 specs concurrently against a single seeded JSON store
+  // behind a single dev server. Their id namespaces are disjoint (phase9 uses
+  // 10000000-..., phase10 uses 20000000-...), but that buys nothing here: the
+  // JSON adapter rewrites the WHOLE file on every write, so a phase9 write
+  // still rewrites phase10's rows. Cross-file parallelism also multiplies the
+  // dev server's on-demand route compiles, which is what makes the require-
+  // cache churn described in server/persistence/json.ts bite. Within a file
+  // nothing changes -- `fullyParallel` is unset and both describe blocks are
+  // already `mode: "serial"`.
+  workers: 1,
   reporter: [["list"]],
   use: {
     baseURL: BASE_URL,

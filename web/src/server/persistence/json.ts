@@ -33,7 +33,25 @@ import {
 } from "./repository";
 
 const JSON_SCHEMA_VERSION = 1;
-const writeLocks = new Map<string, Promise<void>>();
+
+/**
+ * Every write is a whole-file read-modify-write, so two overlapping writes
+ * silently drop the loser's changes.  `withFileLock` is the only thing
+ * preventing that, which means the lock table must be *process* wide.
+ *
+ * A module-local map is not.  Routes do share one instance of this module
+ * (they share a webpack module cache), but in `next dev` that cache is torn
+ * down repeatedly: NextJsRequireCacheHotReloader purges `webpack-runtime.js`
+ * and every `app/`/`pages/` entry from `require.cache` on every compilation's
+ * `afterEmit`, and routes compile on demand.  The next request rebuilds the
+ * registry and re-runs this module with a fresh, empty map while an in-flight
+ * write still holds the old one -- two writers, two lock tables, no mutual
+ * exclusion, and a silently lost write.  (Symptom seen: an invitation accept
+ * returned 200, then the membership it wrote was gone milliseconds later.)
+ * `globalThis` survives require-cache purges, so every instance shares a map.
+ */
+type GlobalWithWriteLocks = typeof globalThis & { __htmlcollabJsonWriteLocks?: Map<string, Promise<void>> };
+const writeLocks: Map<string, Promise<void>> = ((globalThis as GlobalWithWriteLocks).__htmlcollabJsonWriteLocks ??= new Map());
 const CODE_REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 
 interface JsonStore extends PersistedSnapshot { schemaVersion: 1; }
