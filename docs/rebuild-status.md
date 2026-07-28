@@ -1,6 +1,8 @@
 # Decision-Rooms Rebuild — Status & Handoff Checklist
 
-Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT push — pushing `main` deploys via Vercel; the owner also declined branch pushes) · This file is the **canonical, provider-agnostic resume point**: any agent/LLM session continuing the rebuild starts by reading this file, then the governing docs below. **Current state: Phases 0–9 ✅. Phase 10 agent-owned implementation and technical gates ✅; the owner-led three-cycle dogfood/final retention gate remains OPEN. Hosted reads are back on the verified blob mirror with dual-write enabled.**
+Last updated: **2026-07-28** · Branch: **`main`** (the rebuild has been merged and pushed; `rebuild/decision-rooms` is historical) · This file is the **canonical, provider-agnostic resume point**: any agent/LLM session continuing the rebuild starts by reading this file, then the governing docs below. **Current state: Phases 0–9 ✅. Phase 10 agent-owned implementation and technical gates ✅. The public production domain is now serving the rebuild (see "Production promotion" below). The owner-led three-cycle dogfood/final retention gate is the SOLE outstanding item. Hosted reads remain on the verified blob mirror with dual-write enabled.**
+
+> **⚠️ Pushing `main` deploys to production.** Vercel's Git integration is wired to `main`, so any push promotes to `viscollab.niratpatel.com` with no separate approval step. This is not a branch-protection setting anyone opted into per-push — treat every `main` push as a production release.
 
 ## Governing docs (read in this order)
 1. `docs/rebuild-architecture.md` — **BINDING** architecture brief (Phases 0–6). Type contracts are copied verbatim into code; §4 planner rules, §5 extraction contract, §7 projection/layout, §8 build order + review checklists, §12 pinned dependency versions.
@@ -18,12 +20,42 @@ Last updated: **2026-07-21** · Branch: **`rebuild/decision-rooms`** (do NOT pus
 - Commit per reviewed task group on this branch. Never push.
 - The owner's 2026-07-19 instruction to resume the remaining phase cleared the post-Phase-7 UX checkpoint and authorized Phase 8. The owner cleared the Phase-9 architecture gate on **2026-07-20**; `rebuild-architecture-phase9.md` and the dated plan clarifications are now binding. Implement only the `PERS-001..010` sequence and its gates; no push.
 
-## Exact resume point (2026-07-21)
+## Production promotion (2026-07-28) — READ THIS FIRST
 
-- **Phase 9 is complete.** Hosted gate evidence is recorded under the Phase-9 checklist below. The deployed canary remains isolated behind Vercel preview protection; the public production deployment/domain was not changed.
+The owner authorized pushing `main` to publish the rebuild + UI refresh (49 commits). Because
+Vercel's Git integration deploys `main`, that push **also promoted the public production
+domain** — no separate promotion step was run, and none was intended at the time. Recorded
+here because the prior state of this file said production-domain promotion was unauthorized.
+
+What is live and verified on `https://viscollab.niratpatel.com`:
+- Production deployments for `8712211` and `6ad9983`; the latest reports success.
+- The served CSS bundle is byte-identical (SHA-256) to a local production build, so the domain
+  is genuinely on this code, not a stale alias.
+- Runtime is healthy: `/api/auth/providers` 200; anonymous `/api/collab` and `/api/invitations`
+  both 401, so the no-anonymous-access invariant (Phase 9 gate item 6) holds in production.
+
+What did **not** change, and still needs an owner decision:
+- **The data plane was not cut over.** `persistence_cutover_state` is still `read_mode='blob'`
+  with `dual_write_enabled=TRUE` per the entry below; production reads come off the blob
+  mirror, not the Postgres tables. Flipping to `read_mode='table'` is a separate, hard-to-
+  reverse action that nobody has performed or authorized. (Not verified live this session — no
+  Neon access — so treat the doc as the source of truth until re-checked.)
+- **The three-cycle dogfood gate is untouched.** It is `[HUMAN]` work and was not run,
+  simulated, or waived. Promotion happening early does not satisfy it.
+- **CI is red on `main` and has been since at least 2026-07-08.** `npm run lint` fails with 80
+  errors, and since lint runs before the Playwright step, **CI has never executed the test
+  suite**. The repo has no effective automated gate; the 11/11 Playwright evidence in this file
+  comes from local runs only. Worth fixing before relying on CI for anything.
+
+## Exact resume point (2026-07-21, amended 2026-07-28)
+
+- **Phase 9 is complete.** Hosted gate evidence is recorded under the Phase-9 checklist below. The Phase-9/10 canaries were isolated behind Vercel preview protection; the public production domain was not changed *at that time* — see "Production promotion (2026-07-28)" above for what changed since.
 - Safe resting state: Neon `persistence_cutover_state` is `read_mode='blob'`, `dual_write_enabled=TRUE`, with parity + rollback evidence and zero open migration issues. Preserve the blob mirror and the pre-migration Neon branch until the owner makes a later retention decision.
 - Phase 10 `LOOP-001..007` agent work is implemented and technically verified. Resume with the owner-led three real decision cycles in `docs/phase10-dogfood-observation.md`; do not fabricate results or remove the blob mirror.
-- Keep `.claude/settings.local.json` untouched/uncommitted. Never push this branch unless the owner explicitly reverses the no-push decision.
+- Keep `.claude/settings.local.json` untouched/uncommitted. The no-push decision was reversed by the owner on 2026-07-28 and `main` is published — but see the production warning at the top of this file: a push is now a release, so treat each one as such.
+- **Owner note (2026-07-28):** the owner intends to rethink the overall approach before further
+  build work. Do not start new phase work, the dogfood cycles, or a data-plane cutover on the
+  assumption that the plan below is still current — confirm direction first.
 
 ## State checklist
 
