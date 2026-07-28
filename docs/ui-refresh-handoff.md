@@ -19,29 +19,29 @@ except where explicitly marked unverified.
 - Owner authorised pushing `main` despite the CLAUDE.md "do not push this branch" note.
   Merging to `main` publishes all 42 rebuild commits, not just the UI work.
 
-## THE ONE OPEN FAILURE — start here
+## THE ONE OPEN FAILURE — RESOLVED 2026-07-28
 
-`web/tests/phase10.spec.ts:63` "a real pre-account signup sees and accepts only its
-username invitation" fails at **line 71**:
+`web/tests/phase10.spec.ts:63` failed at line 71 because of a **real product bug**, not a
+flaky test or a stale seed store. The captured status was **403** (`{"error":"forbidden"}`)
+immediately after the accept returned **200** — the membership the accept had just written
+was gone milliseconds later.
 
-```
-expect((await roomState(context, INVITE_ROOM)).revision).toBeGreaterThanOrEqual(1);
-// -> expect(response.ok()).toBeTruthy() received false
-```
+Root cause: `writeLocks` in `web/src/server/persistence/json.ts` was a module-local `Map`.
+Every JSON write is a whole-file read-modify-write and `withFileLock` is the only thing
+serializing them. In `next dev`, `NextJsRequireCacheHotReloader` (dev-only, gated at
+`next/dist/build/webpack-config.js`) purges `webpack-runtime.js` and every `app/`/`pages/`
+entry from `require.cache` on each compilation's `afterEmit`, and routes compile on demand.
+The next request re-runs this module with a fresh, empty lock map while an in-flight write
+still holds the old one — two writers, two lock tables, no mutual exclusion, one silently
+lost write. Fixed by hanging the table off `globalThis`, which survives cache purges.
 
-What is known:
+Note the earlier guess that Next "bundles each route separately" is **wrong** — all route
+bundles share one webpack module id and one runtime. Don't reintroduce that explanation.
 
-- The UI half **succeeded**: invitation was pending (line 67), Accept clicked, inbox
-  hidden (69), room visible in the nav (70). Only the immediately following
-  `GET /api/collab?documentId=...` came back not-ok.
-- The full suite was **11/11 green** at `3cb3507`. The delta since (`fd3d5fe`, `b18cc8e`)
-  is CSS, the tour effect removal, rail copy, a nav label, and map zoom —
-  `git diff 3cb3507..HEAD -- web/src | grep -iE "invit|member|accept|revision|capabilit"`
-  returns **nothing**. Server code on this path is unchanged.
-- Leading hypotheses, untested: (a) stale/partially-consumed seed store from a reused
-  `PHASE9_E2E_DIR`; (b) a pre-existing race between the accept write and the immediate
-  read. The HTTP status code was never captured — **get it first** (log
-  `response.status()` or read the saved `error-context.md`).
+`workers: 1` was also added to `playwright.config.ts`. The phase9/phase10 id namespaces are
+disjoint (`10000000-…` vs `20000000-…`), so that is *not* the reason; the reason is that the
+JSON adapter rewrites the whole file regardless of namespace, and cross-file parallelism
+multiplies the on-demand compiles that trigger the churn above.
 
 ## Verification gate (must pass before `git push origin main`)
 
@@ -117,14 +117,47 @@ cursor plus rail copy. Worth a proper affordance later.
 - **Verified in-browser:** all six tabs render real content; outcome panel collapse/expand;
   overflow + avatar menus; rooms overview → open room; comment composer opens on node click;
   tour no longer auto-launches; map labels legible.
-- **Verified green:** full Playwright suite 11/11 at `3cb3507`'s content.
-- **Unverified:** `npm run build` since these commits; the suite since `fd3d5fe`/`b18cc8e`;
-  anything in production.
+- **Verified green (2026-07-28):** `app` tsc, `web` `npm run build`, `tsc --noEmit`,
+  41/41 persistence tests, and the full Playwright suite **11/11 twice** on fresh seed dirs.
+
+## Gate status (2026-07-28)
+
+All gate items above now pass. Run the suite on a dedicated port
+(`PLAYWRIGHT_PORT=3200 …`) if another worktree may be running it — a concurrent run in
+`.claude/worktrees/` will otherwise collide on 3100 and produce misleading failures.
+
+## Comment affordance (added 2026-07-28)
+
+Semantic nodes now show an accent ring + tint and a small "Comment" tag on hover **and**
+`:focus-visible` (`decision-room.css`, after the COLLAB-004 block). Three things there are
+load-bearing — don't undo them:
+
+1. The tag uses `content: "Comment" / ""`. The empty alt is required: the tag is generated on
+   every node and only faded out, and `opacity: 0` does **not** remove content from the
+   accessibility tree, so without it every node announces as "Comment &lt;node text&gt;".
+2. No `border-radius` in the hover rule, and `.dr-chip.dr-link-active` restores `999px` —
+   otherwise pill chips visibly square off the instant they are hovered.
+3. The tag is suppressed on `.dr-table th` and `.dr-flow-card`. `.dr-flow-shell` is
+   `overflow: hidden` for panning and auto-fit routinely parks cards flush against its edge
+   (in the default 37-node map view, 3 of the 9 on-screen cards sit at 1px, including the
+   root Decision node), so a tag hung 7px outside would be clipped in half.
 
 ## Suggested next steps
 
-1. Capture the real HTTP status in the phase10 invitation failure; fix or confirm flake.
-2. Run the gate above; push `main` only when green.
-3. Optional polish: a visible hover affordance ("Comment") on semantic nodes; tune the map
-   auto-fit floor (currently `minZoom: 0.6`) once seen with real memos; the tradeoff matrix
-   looks sparse because extraction yields one dimension — a data question, not UI.
+1. ~~Capture the real HTTP status in the phase10 invitation failure~~ — done, see above.
+2. ~~Run the gate; push `main` only when green.~~ — done.
+3. Remaining polish: tune the map auto-fit floor (currently `minZoom: 0.6`) once seen with
+   real memos; the tradeoff matrix looks sparse because extraction yields one dimension —
+   confirmed in-browser (one dimension column renders), so it is a data question, not UI.
+4. **Known, not fixed:** `runtime.ts` caches `repositoryPromise` module-locally, so the
+   bundler's two webpack layers (`(instrument)` via `instrumentation.node.ts` and `(rsc)` via
+   routes) each build their own `pg.Pool` — 2 pools per process in production, and one leaked
+   pool per compile in dev since `close()` is never called. Moving it to `globalThis` the way
+   `json.ts` does was **tried and reverted**: it makes `phase10.spec.ts:74` return 503, because
+   sharing a *stateful, layer-dependent* resource (unlike the inert lock map) means one failed
+   init poisons every route process-wide with a permanently cached rejected promise. Any retry
+   needs to not cache rejections, and needs its own verification.
+5. **Filed separately:** `InvitationInbox.refresh()` has no request sequencing, and never
+   clears `cards` on a failed refresh (a transient GET failure after a successful decline
+   leaves a stale card with live buttons). The ordering race's only live trigger is the
+   dev-only StrictMode double-mount; the failed-refresh half is production-reachable.

@@ -12,6 +12,15 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "web"],
       "port": 3000
+    },
+    {
+      "name": "web-demo",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "COLLAB_JSON_DB_PATH=\"$HOME/viscollab-data/state.json\" npm run dev --prefix web"
+      ],
+      "port": 3000
     }
   ]
 }
