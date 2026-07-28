@@ -43,6 +43,8 @@ function isInvitationCard(value: unknown): value is InvitationCard {
     && typeof card.revision === "number";
 }
 
+const LOAD_ERROR = "Couldn't load your invitations — check your connection, then use Refresh to try again.";
+
 function messageFrom(response: InboxResponse | null, fallback: string): string {
   return typeof response?.error === "string" ? response.error : fallback;
 }
@@ -76,27 +78,41 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [cards, setCards] = useState<InvitationCard[]>([]);
   const [error, setError] = useState("");
+  const [isStale, setIsStale] = useState(false);
   const [workingId, setWorkingId] = useState<string | null>(null);
   const headingId = useId();
   const didAutoOpen = useRef(false);
+  const latestRequest = useRef(0);
   const dialogRef = useModalDialog<HTMLDivElement>({
     isOpen,
     onClose: () => setIsOpen(false),
     closeDisabled: workingId !== null,
   });
 
-  const refresh = async () => {
+  /**
+   * Loads the pending cards. Only the most recent call may write state: two
+   * overlapping GETs resolve in arbitrary order, and without this guard an
+   * older list could land last and resurrect an invitation the caller just
+   * answered (React StrictMode double-mounts the effect below in dev).
+   * Returns false only when this call is the current one and it failed.
+   */
+  const refresh = async (): Promise<boolean> => {
+    const requestId = ++latestRequest.current;
+    const isCurrent = () => latestRequest.current === requestId;
     setIsLoading(true);
     setError("");
     try {
       const response = await fetch("/api/invitations", { cache: "no-store" });
       const data: InboxResponse | null = await response.json().catch(() => null);
+      if (!isCurrent()) return true;
       if (!response.ok) {
-        setError(messageFrom(data, "Unable to load invitations right now."));
-        return;
+        setError(messageFrom(data, LOAD_ERROR));
+        setIsStale(true);
+        return false;
       }
       const next = Array.isArray(data?.invitations) ? data.invitations.filter(isInvitationCard) : [];
       setCards(next);
+      setIsStale(false);
       // A just-signed-in invited reviewer should see the inbox without having
       // to discover a secondary navigation control. Empty accounts are never
       // interrupted with an empty dialog.
@@ -104,11 +120,17 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
         didAutoOpen.current = true;
         setIsOpen(true);
       }
+      return true;
     } catch {
-      setError("Unable to load invitations right now.");
+      if (!isCurrent()) return true;
+      setError(LOAD_ERROR);
+      setIsStale(true);
+      return false;
     } finally {
-      setHasLoaded(true);
-      setIsLoading(false);
+      if (isCurrent()) {
+        setHasLoaded(true);
+        setIsLoading(false);
+      }
     }
   };
 
@@ -127,8 +149,8 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
       });
       const data: InboxResponse | null = await response.json().catch(() => null);
       if (response.status === 409) {
-        await refresh();
-        setError("This invitation changed. The inbox has been refreshed.");
+        // Keep the reload's own failure message when it could not reconcile.
+        if (await refresh()) setError("This invitation changed. The inbox has been refreshed.");
         return;
       }
       if (!response.ok) {
@@ -138,8 +160,10 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
       if (action === "accept") {
         const room = acceptedRoom(data && typeof data === "object" ? (data as { room?: unknown }).room : null);
         if (!room) {
-          setError("Invitation accepted, but the room could not be opened. Refresh the workspace.");
+          // Reload first: refresh() clears the notice, so it has to run before
+          // this message is set or the caller never sees it.
           await refresh();
+          setError("Invitation accepted, but the room could not be opened. Refresh the workspace.");
           return;
         }
         await onAccepted(room);
@@ -197,8 +221,11 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
 
             <div className="dr-modal-body" style={{ maxHeight: "min(60vh, 32rem)" }}>
               {error && (
-                <div role="alert" className="dr-notice dr-notice-error" style={{ marginBottom: 16 }}>
-                  {error}
+                <div role="alert" className="dr-notice dr-notice-error dr-notice-col" style={{ marginBottom: 16 }}>
+                  <p>{error}</p>
+                  {isStale && cards.length > 0 && (
+                    <p>Accepting and declining stay paused until this list reloads.</p>
+                  )}
                 </div>
               )}
 
@@ -213,15 +240,23 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
                   ))}
                 </ul>
               ) : cards.length === 0 ? (
-                <div className="dr-inbox-empty">
-                  <Inbox className="mx-auto h-7 w-7" style={{ color: "var(--dr-ink-muted, #64748b)" }} />
-                  <p className="dr-inbox-empty-title">No pending invitations</p>
-                  <p className="dr-inbox-empty-copy">When someone invites this username to a room, it will appear here.</p>
-                </div>
+                // A failed load knows nothing about this account's invitations,
+                // so it must not claim there are none. The notice above stands
+                // on its own until a reload succeeds.
+                isStale ? null : (
+                  <div className="dr-inbox-empty">
+                    <Inbox className="mx-auto h-7 w-7" style={{ color: "var(--dr-ink-muted, #64748b)" }} />
+                    <p className="dr-inbox-empty-title">No pending invitations</p>
+                    <p className="dr-inbox-empty-copy">When someone invites this username to a room, it will appear here.</p>
+                  </div>
+                )
               ) : (
                 <ul className="space-y-3" aria-live="polite">
                   {cards.map((card) => {
                     const isWorking = workingId === card.id;
+                    // A card the last reload could not confirm may already be
+                    // answered, expired, or revoked — don't offer an action on it.
+                    const isActionable = !isWorking && !isStale;
                     return (
                       <li key={card.id} className="dr-invite-card">
                         <p className="dr-invite-card-title">{card.roomTitle}</p>
@@ -230,7 +265,7 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
                         <div className="dr-invite-card-actions">
                           <button
                             type="button"
-                            disabled={isWorking}
+                            disabled={!isActionable}
                             onClick={() => void respond(card, "decline")}
                             className="dr-btn dr-btn-danger"
                           >
@@ -238,7 +273,7 @@ export default function InvitationInbox({ onAccepted }: InvitationInboxProps) {
                           </button>
                           <button
                             type="button"
-                            disabled={isWorking}
+                            disabled={!isActionable}
                             onClick={() => void respond(card, "accept")}
                             className="dr-btn dr-btn-primary"
                           >
