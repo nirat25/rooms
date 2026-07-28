@@ -112,9 +112,23 @@ function databaseSsl(environment: NodeJS.ProcessEnv): false | { rejectUnauthoriz
   return mode === "disable" ? false : { rejectUnauthorized: mode === "verify-full" };
 }
 
+/** Stated rather than inherited, so the connection budget an operator sizes for
+ *  is the one actually used.  10 is pg's own default, i.e. current behaviour. */
+const DEFAULT_POOL_MAX = 10;
+
+function poolMax(environment: NodeJS.ProcessEnv): number {
+  const raw = environment.DATABASE_POOL_MAX;
+  if (raw === undefined) return DEFAULT_POOL_MAX;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new PersistenceInvariantError(`DATABASE_POOL_MAX must be a positive integer; received ${raw}`);
+  }
+  return parsed;
+}
+
 export function createPostgresPoolFromEnvironment(environment: NodeJS.ProcessEnv = process.env): Pool {
   if (!environment.DATABASE_URL) throw new PersistenceInvariantError("DATABASE_URL is required for Postgres persistence");
-  return new Pool({ connectionString: environment.DATABASE_URL, ssl: databaseSsl(environment) });
+  return new Pool({ connectionString: environment.DATABASE_URL, ssl: databaseSsl(environment), max: poolMax(environment) });
 }
 
 /**
