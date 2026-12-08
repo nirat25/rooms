@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "prebuild": "npm --prefix ../packages/core ci && npm --prefix ../packages/engine ci && npm --prefix ../packages/store ci && npm --prefix ../packages/mcp ci",
+    "prebuild": "npm --prefix ../packages/core ci --include=dev && npm --prefix ../packages/engine ci --include=dev && npm --prefix ../packages/store ci --include=dev && npm --prefix ../packages/mcp ci --include=dev",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
@@ -34,5 +34,8 @@
     "eslint-config-next": "16.2.9",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
