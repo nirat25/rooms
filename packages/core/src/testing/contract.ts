@@ -11,7 +11,7 @@ import * as commands from "../commands";
 import { replay } from "../events";
 import type { Item, TaskItem } from "../schemas";
 import type { Store } from "../store";
-import { StoreError } from "../store";
+import { StoreError, isStoreError } from "../store";
 import { seed, type Seed } from "./fixtures";
 
 export function runStoreContract(name: string, makeStore: () => Store | Promise<Store>): void {
@@ -87,6 +87,17 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect(await store.getPasswordHash(s.sam.id)).toBe("hash-two");
         expect(await store.getPerson(s.sam.id)).toEqual(s.sam);
         await expect(store.setPasswordHash("nope", "x")).rejects.toBeInstanceOf(StoreError);
+      });
+
+      it("throws errors that isStoreError recognises by code", async () => {
+        const { store } = await fresh();
+        const e = await store.putTeam({ id: "team_x", name: "Dup", slug: "acme" }).catch((x: unknown) => x);
+        expect(isStoreError(e)).toBe(true);
+        expect(isStoreError(e, "unique")).toBe(true);
+        expect(isStoreError(e, "not_found")).toBe(false);
+        expect(isStoreError(new Error("other"))).toBe(false);
+        // a copy from another module instance (same name and code) still counts
+        expect(isStoreError(Object.assign(new Error("x"), { name: "StoreError", code: "unique" }), "unique")).toBe(true);
       });
 
       it("adds and removes room members", async () => {

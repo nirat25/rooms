@@ -8,6 +8,7 @@ import {
   canMintAgentToken,
   createAgent,
   errorText,
+  isStoreError,
   newId,
   revokeAgent,
   validatePerson,
@@ -27,8 +28,7 @@ export interface FormState {
   token?: { value: string; vendor: string; machine: string; url: string };
 }
 
-/** Duck-typed on purpose: core can be loaded twice by the bundler, which breaks `instanceof StoreError`. */
-const isUnique = (e: unknown): boolean => (e as { name?: string; code?: string } | null)?.name === "StoreError" && (e as { code?: string }).code === "unique";
+const isUnique = (e: unknown): boolean => isStoreError(e, "unique");
 
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 

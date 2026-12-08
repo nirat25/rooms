@@ -35,6 +35,16 @@ export class StoreError extends Error {
   }
 }
 
+/**
+ * True for a StoreError (optionally with the given code). Checks by name, not
+ * `instanceof`, because bundlers can load this module twice (for example the
+ * Next.js server layers), which makes `instanceof` fail across copies.
+ */
+export function isStoreError(e: unknown, code?: StoreErrorCode): e is StoreError {
+  const x = e as { name?: unknown; code?: unknown } | null;
+  return !!x && x.name === "StoreError" && (code === undefined || x.code === code);
+}
+
 export interface Commit {
   roomId: string;
   type: EventType;
