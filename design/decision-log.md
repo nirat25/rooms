@@ -26,6 +26,7 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 - 8 Dec 2026: the chosen direction is Proun Room. Owner: "Proun Room".
 - 8 Dec 2026: people disc icons. Owner: "I like the people profile icons please keep them in the prototype" (confirmed: Skyspace's round disc). Each person has a solid disc with their initial (owner: "With their initials", then "Two initials": first and last name) beside their name; never red, never the only identity mark. This overrides lesson 1 for person marks.
 - 8 Dec 2026: render path. Owner: "The walls of the room should feel realistic and smooth to navigate, i think we can build it with threejs. Isometric views with full screen views." The overview is a Three.js isometric diorama with real geometry, soft light and shadows; each surface tweens to a full-screen straight-on view, then the flat reading page.
+- 8 Dec 2026: switching rooms. Owner: "Also switching between rooms should feel natural like walkthing through a hallway". The team level is a hallway of doors; switching walks out of one room, along the hallway, into the next.
 - Liquid glass stays (from the plan approval). It must earn its place: glass only on chrome over the 3D room, never under reading text.
 
 ## Must survive (Proun Room)

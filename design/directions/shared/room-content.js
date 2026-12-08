@@ -119,7 +119,16 @@
 
   window.ROOM = {
     sample: true,
-    team: { name: "Acme" },
+    team: {
+      name: "Acme",
+      // Every room in the team, in hallway order. Only "pro-launch" has full content; the others are light shells.
+      rooms: [
+        { id: "pro-launch", name: "Pro launch", goal: "Launch a Pro tier by January", open: { decisions: 2, tasks: 7 }, needsLook: 1, lastBy: { person: "sam", agent: "sam-cursor" }, lastOn: "Thu 18 Feb 2027" },
+        { id: "onboarding", name: "Onboarding redesign", goal: "Get new teams to their first room in five minutes", open: { decisions: 1, tasks: 4 }, needsLook: 0, lastBy: { person: "dev", agent: "dev-chatgpt" }, lastOn: "Wed 17 Feb 2027" },
+        { id: "eu-billing", name: "EU billing", goal: "Charge EU teams in euros with VAT", open: { decisions: 3, tasks: 2 }, needsLook: 0, lastBy: { person: "lena", agent: "lena-gemini" }, lastOn: "Mon 15 Feb 2027" },
+        { id: "hiring", name: "Hiring Q1", goal: "Hire one engineer and one designer", open: { decisions: 0, tasks: 3 }, needsLook: 0, lastBy: { person: "maya", agent: "maya-claude" }, lastOn: "Fri 12 Feb 2027" },
+      ],
+    },
     room: { name: "Pro launch", goal: "Launch a Pro tier by January" },
     viewer: "maya", // the signed-in person in these prototypes
     people, agents, decisions, checks, evidence, tasks, timeline,
