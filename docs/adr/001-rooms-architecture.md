@@ -42,7 +42,7 @@
 
 11. **Tests.** Vitest in every package; Playwright in `web` with one worker. CI runs lint, unit, store contract tests (SQLite always; Postgres through a CI service container) and Playwright, and must be green before any deploy.
 
-12. **Deploys.** A push to `main` deploys production (`viscollab.niratpatel.com` until the owner renames it). Agents never push. The orchestrator merges agent branches locally and pushes `main` only at deploy chunks (plan §6), after a clean build and the full test suite pass locally.
+12. **Deploys.** A push to `main` deploys production (the current production domain, until the owner renames it). Agents never push. The orchestrator merges agent branches locally and pushes `main` only at deploy chunks (plan §6), after a clean build and the full test suite pass locally.
 
 ## Consequences
 

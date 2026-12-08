@@ -8,7 +8,7 @@
 
 Each teammate keeps their own AI (Claude, ChatGPT, Cursor, Claude Code, Codex, Gemini) on their own machine. A **room** gives the whole team, and every AI, one record of messages, tasks, evidence and decisions. People read it as a page; agents read and write it over MCP.
 
-- **Repository:** `nirat25/viscollab` (the owner renames it later). **Product name:** Rooms.
+- **Repository:** the current GitHub repository (the owner renames it later). **Product name:** Rooms.
 - **Structure:** Team → Room (one per project; the unit you share) → Items.
 - **Items:** message, task, evidence (quote, claim, assumption, risk, question), decision, check. Each item is signed with the person and the AI that wrote it.
 - **Links:** typed links between items (§4.3), a deliberate slice of a knowledge graph.
