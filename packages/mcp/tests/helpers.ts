@@ -1,8 +1,7 @@
 import { MemoryStore } from "@rooms/core";
 import type { Store } from "@rooms/core";
 import { createMcpHandler, type AskFn } from "../src";
-// The fixtures are not part of core's public exports (see report): import by path.
-import { makeClock, seed, type Seed } from "../../core/src/testing/fixtures";
+import { makeClock, seed, type Seed } from "@rooms/core/testing/fixtures";
 
 export interface Harness extends Seed {
   store: Store;

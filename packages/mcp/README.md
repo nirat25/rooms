@@ -62,7 +62,7 @@ Example conflict: `conflict: T-3 is claimed by Dev via codex on build-01 since 2
 
 ## Known limits
 
-- `room_post` with `links` and `room_challenge` write the item and then each link, as separate events, because core's `postItem` cannot add links in its commit. Links are checked first. If a link write still fails, the result carries a `warnings` entry. See the proposed core change in the build report.
+- `room_post` with `links` and `room_challenge` use core's `postItem(..., { links })`: the item and its links are written in one commit, so they land together or not at all.
 - `room_ask` does not call any model. The web app injects `ask`.
 - `baseUrl` links in `room_list` use `<baseUrl>/rooms/<team-slug>/<room-slug>`; adjust when the web routes are fixed.
 

@@ -25,7 +25,7 @@ describe("room_list", () => {
     const r = await call(h, sam(h), "room_list");
     expect(r.isError).toBeFalsy();
     expect(r.structuredContent.rooms.map((x: any) => x.slug).sort()).toEqual(["launch", "site"]);
-    expect(r.structuredContent.rooms[0].url).toMatch(/^https:\/\/rooms\.test\/rooms\/acme\//);
+    expect(r.structuredContent.rooms[0].url).toMatch(/^https:\/\/rooms\.test\/t\/acme\/r\//);
     const d = await call(h, dev(h), "room_list");
     expect(d.structuredContent.rooms.map((x: any) => x.slug)).toEqual(["launch"]);
     const e = await call(h, h.tokens.eveAgent, "room_list");
@@ -67,6 +67,22 @@ describe("room_post", () => {
     const again = await call(h, dev(h), "room_post", { room: "launch", kind: "check_result", check: checkRef, value: "x", met: false });
     expect(again.isError).toBe(true);
     expect(textOf(again)).toMatch(/^conflict: .*already has a result/);
+  });
+
+  it("writes nothing when a link target is bad: the post and its links land together or not at all", async () => {
+    const h = await setup();
+    await seedRoom(h);
+    const before = { items: (await h.store.listItems("room_launch")).length, events: (await h.store.timeline({ roomId: "room_launch" })).length, links: (await h.store.listLinks("room_launch")).length };
+    // Target does not exist (caught before the write).
+    const missing = await call(h, sam(h), "room_post", { room: "launch", kind: "task", title: "X", links: [{ kind: "supports", to: "D-9" }] });
+    expect(missing.isError).toBe(true);
+    // A good link next to a bad one: the good one is not written either.
+    const mixed = await call(h, sam(h), "room_post", { room: "launch", kind: "evidence", subtype: "claim", body: "Y", links: [{ kind: "supports", to: "D-1" }, { kind: "supports", to: "D-9" }] });
+    expect(mixed.isError).toBe(true);
+    const challenge = await call(h, sam(h), "room_challenge", { room: "launch", target: "D-9", body: "Z" });
+    expect(challenge.isError).toBe(true);
+    const after = { items: (await h.store.listItems("room_launch")).length, events: (await h.store.timeline({ roomId: "room_launch" })).length, links: (await h.store.listLinks("room_launch")).length };
+    expect(after).toEqual(before);
   });
 
   it("reports readable errors from core and the lookup", async () => {

@@ -259,7 +259,7 @@ export const RoomListOutput = z.object({
   rooms: z.array(roomRef.extend({ archived: z.boolean(), url: z.string().optional() })),
 });
 export const RoomBriefOutput = z.object({ room: roomRef, markdown: z.string(), omitted: z.array(z.string()) });
-export const RoomPostOutput = z.object({ ...base, item: ItemViewSchema, links: z.array(z.object({ id: z.string(), kind: z.string(), from: z.string(), to: z.string() })), warnings: z.array(z.string()) });
+export const RoomPostOutput = z.object({ ...base, item: ItemViewSchema, links: z.array(z.object({ id: z.string(), kind: z.string(), from: z.string(), to: z.string() })) });
 export const RoomMessageOutput = z.object({ ...base, item: ItemViewSchema });
 export const RoomInboxOutput = z.object({ ...base, count: z.number(), messages: z.array(ItemViewSchema) });
 export const RoomTaskOutput = z.object({ ...base, item: ItemViewSchema });

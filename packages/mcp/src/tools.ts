@@ -89,23 +89,16 @@ function resolveLinks(items: Item[], links: Array<{ kind: LinkKind; to: string }
   return out;
 }
 
-/** Post a draft, then add its links. Links were checked first, so a failure here is rare and reported. */
+/** Post a draft and its links in one commit: all of it is written, or none of it. */
 async function postWithLinks(
   ctx: ToolContext,
   l: Loaded,
   draft: ItemDraft,
   pending: PendingLink[],
-): Promise<{ item: Item; links: Array<ReturnType<typeof linkView>>; warnings: string[] }> {
-  const { item } = unwrap(await commands.postItem(ctx.cmd, l.room.id, l.author, draft));
+): Promise<{ item: Item; links: Array<ReturnType<typeof linkView>> }> {
+  const { item, links } = unwrap(await commands.postItem(ctx.cmd, l.room.id, l.author, draft, { links: pending }));
   l.dir = new Directory(l.dir.peopleList, l.dir.agentList, [...l.items, item]);
-  const links: Array<ReturnType<typeof linkView>> = [];
-  const warnings: string[] = [];
-  for (const p of pending) {
-    const r = await commands.linkItems(ctx.cmd, l.room.id, l.author, item.id, p.toId, p.kind);
-    if (r.ok) links.push(linkView(r.value.link, l.dir));
-    else warnings.push(`The ${itemRef(item)} was posted, but the ${p.kind} link to ${l.dir.refOf(p.toId)} failed: ${r.errors.join("; ")} Add it with room_link.`);
-  }
-  return { item, links, warnings };
+  return { item, links: links.map((k) => linkView(k, l.dir)) };
 }
 
 async function memberByEmail(ctx: ToolContext, l: Loaded, email: string, field: string) {
@@ -141,7 +134,7 @@ export const TOOLS: ToolDef[] = [
           slug: r.slug,
           name: r.name,
           archived: !!r.archivedAt,
-          ...(ctx.baseUrl && team ? { url: `${ctx.baseUrl.replace(/\/+$/, "")}/rooms/${team.slug}/${r.slug}` } : {}),
+          ...(ctx.baseUrl && team ? { url: `${ctx.baseUrl.replace(/\/+$/, "")}/t/${team.slug}/r/${r.slug}` } : {}),
         });
       }
       const lines = rooms.map((r) => `- ${r.slug}: ${q(r.name)}${r.archived ? " (archived, read-only)" : ""}${"url" in r ? ` ${r.url}` : ""}`);
@@ -190,7 +183,7 @@ export const TOOLS: ToolDef[] = [
         const v = view(ctx, l, item);
         return {
           text: withNotice(`Posted the result of ${itemRef(item)}: ${a.met ? "condition met" : "condition not met"}.`, renderView(v)),
-          data: { summary: `Posted the result of ${itemRef(item)}.`, item: v, links: [], warnings: [] },
+          data: { summary: `Posted the result of ${itemRef(item)}.`, item: v, links: [] },
         };
       }
 
@@ -214,12 +207,12 @@ export const TOOLS: ToolDef[] = [
           break;
         }
       }
-      const { item, links, warnings } = await postWithLinks(ctx, l, draft, pending);
+      const { item, links } = await postWithLinks(ctx, l, draft, pending);
       const v = view(ctx, l, item);
       const summary = `Posted ${itemRef(item)} (${item.kind})${links.length ? ` with ${links.length} link(s)` : ""}.`;
       return {
-        text: withNotice([summary, ...warnings].join("\n"), [...renderView(v), ...links.map((k) => `  link: ${k.from} ${k.kind} ${k.to}`)]),
-        data: { summary, item: v, links, warnings },
+        text: withNotice(summary, [...renderView(v), ...links.map((k) => `  link: ${k.from} ${k.kind} ${k.to}`)]),
+        data: { summary, item: v, links },
       };
     },
   }),
@@ -352,12 +345,12 @@ export const TOOLS: ToolDef[] = [
       const l = await load(ctx, a.room, "write");
       const target = resolveItem(l.items, a.target, "target");
       const draft: ItemDraft = { kind: "evidence", subtype: a.subtype ?? "claim", body: a.body };
-      const { item, links, warnings } = await postWithLinks(ctx, l, draft, [{ kind: "contradicts", toId: target.id }]);
+      const { item, links } = await postWithLinks(ctx, l, draft, [{ kind: "contradicts", toId: target.id }]);
       const v = view(ctx, l, item);
       const summary = `Posted ${itemRef(item)} challenging ${itemRef(target)}.`;
       return {
-        text: withNotice([summary, ...warnings].join("\n"), [...renderView(v), ...links.map((k) => `  link: ${k.from} ${k.kind} ${k.to}`)]),
-        data: { summary, item: v, links, warnings },
+        text: withNotice(summary, [...renderView(v), ...links.map((k) => `  link: ${k.from} ${k.kind} ${k.to}`)]),
+        data: { summary, item: v, links },
       };
     },
   }),
