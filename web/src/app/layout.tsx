@@ -1,19 +1,36 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
+import { SignOutButton } from "@/components/AuthForms";
+import { currentPerson } from "@/server/access";
 
 export const metadata: Metadata = {
   title: "Rooms",
   description: "One shared place for a team and all its AIs.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const person = await currentPerson();
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <header className="flex items-center justify-between gap-3 border-b border-stone-300 px-4 py-3 dark:border-stone-700 sm:px-6">
+          <Link href="/" className="text-lg font-semibold">
+            Rooms
+          </Link>
+          {person ? (
+            <div className="flex items-center gap-3 text-sm">
+              <span>{person.name}</span>
+              <SignOutButton />
+            </div>
+          ) : null}
+        </header>
+        {children}
+      </body>
     </html>
   );
 }

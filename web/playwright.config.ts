@@ -2,6 +2,13 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT || "3100");
 const BASE_URL = `http://localhost:${PORT}`;
+const GATED_PORT = PORT + 1;
+const GATED_URL = `http://localhost:${GATED_PORT}`;
+// Keep in step with tests/gated.spec.ts.
+const GATED_ALLOWED = "allowed-person@example.com, Second-Allowed@example.com";
+
+// Fixed test values: CI needs no secrets, and a developer's env cannot leak in.
+const TEST_SECRET = "playwright-test-secret-not-for-production";
 
 export default defineConfig({
   testDir: "./tests",
@@ -26,18 +33,45 @@ export default defineConfig({
         }
       : {},
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `npm run dev -- --port ${PORT}`,
-    url: BASE_URL,
-    // Never attach to a developer's running server: it may use other config.
-    reuseExistingServer: false,
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: 60000,
-    env: {
-      NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET || "playwright-secret",
-      MOCK_AI: "1",
+  projects: [
+    { name: "chromium", testIgnore: "**/gated.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "gated",
+      testMatch: "**/gated.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: GATED_URL },
     },
-  },
+  ],
+  webServer: [
+    {
+      command: `npm run dev -- --port ${PORT}`,
+      url: BASE_URL,
+      // Never attach to a developer's running server: it may use other config.
+      reuseExistingServer: false,
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 60000,
+      env: {
+        NEXTAUTH_SECRET: TEST_SECRET,
+        NEXTAUTH_URL: BASE_URL,
+        ROOMS_ALLOWED_EMAILS: "",
+        MOCK_AI: "1",
+      },
+    },
+    {
+      // Second server with the sign-up gate on, in its own build folder.
+      command: `npm run dev -- --port ${GATED_PORT}`,
+      url: GATED_URL,
+      reuseExistingServer: false,
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 60000,
+      env: {
+        NEXTAUTH_SECRET: TEST_SECRET,
+        NEXTAUTH_URL: GATED_URL,
+        ROOMS_ALLOWED_EMAILS: GATED_ALLOWED,
+        NEXT_DIST_DIR: ".next-gated",
+        MOCK_AI: "1",
+      },
+    },
+  ],
 });

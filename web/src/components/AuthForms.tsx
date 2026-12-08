@@ -1,0 +1,108 @@
+"use client";
+
+import { signIn, signOut } from "next-auth/react";
+import { useState } from "react";
+import { signUpAction } from "@/server/actions";
+import { Field, buttonClass, quietButtonClass } from "./ui";
+
+async function doSignIn(email: string, password: string): Promise<string | null> {
+  const res = await signIn("credentials", { email, password, redirect: false });
+  return res?.ok ? null : "Email or password is not correct.";
+}
+
+export function SignInForm() {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        setPending(true);
+        setError(null);
+        const err = await doSignIn(String(fd.get("email")), String(fd.get("password")));
+        if (err) {
+          setError(err);
+          setPending(false);
+        } else {
+          window.location.assign("/");
+        }
+      }}
+    >
+      <Field label="Email" name="email" type="email" autoComplete="email" />
+      <Field label="Password" name="password" type="password" autoComplete="current-password" />
+      {error ? (
+        <p role="alert" className="font-medium text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" disabled={pending} className={buttonClass}>
+        {pending ? "Signing in…" : "Sign in"}
+      </button>
+    </form>
+  );
+}
+
+export function SignUpForm() {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        setPending(true);
+        setError(null);
+        let result;
+        try {
+          result = await signUpAction({}, fd);
+        } catch {
+          setError("Something went wrong. Try again.");
+          setPending(false);
+          return;
+        }
+        if (result.error) {
+          setError(result.error);
+          setPending(false);
+          return;
+        }
+        const err = await doSignIn(String(fd.get("email")), String(fd.get("password")));
+        if (err) {
+          setError("Your account was created, but sign-in failed. Try signing in.");
+          setPending(false);
+        } else {
+          window.location.assign("/");
+        }
+      }}
+    >
+      <Field label="Name" name="name" autoComplete="name" />
+      <Field label="Email" name="email" type="email" autoComplete="email" />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        minLength={12}
+        hint="At least 12 characters."
+      />
+      {error ? (
+        <p role="alert" className="font-medium text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" disabled={pending} className={buttonClass}>
+        {pending ? "Creating account…" : "Create account"}
+      </button>
+    </form>
+  );
+}
+
+export function SignOutButton() {
+  return (
+    <button type="button" className={quietButtonClass} onClick={() => signOut({ callbackUrl: "/" })}>
+      Sign out
+    </button>
+  );
+}
