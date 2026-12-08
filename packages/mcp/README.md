@@ -64,8 +64,10 @@ Example conflict: `conflict: T-3 is claimed by Dev via codex on build-01 since 2
 
 - `room_post` with `links` and `room_challenge` use core's `postItem(..., { links })`: the item and its links are written in one commit, so they land together or not at all.
 - `room_ask` does not call any model. The web app injects `ask`.
-- `baseUrl` links in `room_list` use `<baseUrl>/rooms/<team-slug>/<room-slug>`; adjust when the web routes are fixed.
+- `baseUrl` links in `room_list` use the web routes: `<baseUrl>/t/<team-slug>/r/<room-slug>`.
 
 ## Tests
 
-`npm test` (Vitest, no network) and `npm run typecheck`. Install `packages/core` first (`npm ci`), because `@rooms/core` is `file:../core`.
+`npm test` (Vitest) and `npm run typecheck`. Run `npm ci` in `packages/core` and `packages/store` first (`file:` links; store is a dev dependency).
+
+`tests/cross-process.test.ts` (R3-T6) bundles `tests/cross-process/{server,client}.ts` with rolldown, then starts a Node HTTP server (SQLite file store) and two SDK client processes on localhost (free port). The test drives the clients line by line over stdin/stdout. It binds only to 127.0.0.1 and removes its temp dir and processes in `afterAll`, even on failure.
