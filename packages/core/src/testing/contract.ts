@@ -350,6 +350,19 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect([t1.number, t2.number]).toEqual([1, 2]);
         expect(d.ok && d.value.item.kind === "decision" && d.value.item.number).toBe(1);
       });
+
+      it("posts an item and its links in one commit, or writes nothing", async () => {
+        const { store, s } = await fresh();
+        const target = await postTask(s);
+        const before = (await store.timeline({ roomId: s.launch.id })).length;
+        const r = await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "task", title: "Linked" }, { links: [{ kind: "blocks", toId: target.id }] });
+        expect(r.ok).toBe(true);
+        expect((await store.timeline({ roomId: s.launch.id })).length).toBe(before + 1);
+        expect((await store.linksFor(target.id)).some((l) => l.kind === "blocks")).toBe(true);
+        const bad = await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "task", title: "Orphan" }, { links: [{ kind: "blocks", toId: "missing" }] });
+        expect(bad.ok).toBe(false);
+        expect((await store.timeline({ roomId: s.launch.id })).length).toBe(before + 1);
+      });
     });
 
     describe("claims", () => {

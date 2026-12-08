@@ -18,6 +18,17 @@ describe("inbox", () => {
     expect(ids).toEqual(["m1", "m2"]);
   });
 
+  it("includes a hand-off from one of the person's AIs to another of their AIs, but not an AI messaging itself", () => {
+    const samCursor = { personId: "p_sam", agentId: "agt_sam_cursor" };
+    const items: Item[] = [
+      message({ id: "h1", author: sam, to: { agentId: "agt_sam_cursor" }, createdAt: at(1) }),
+      message({ id: "h2", author: samCursor, to: { agentId: "agt_sam_cursor" }, createdAt: at(2) }),
+      message({ id: "h3", author: sam, to: { personId: "p_sam" }, createdAt: at(3) }),
+    ];
+    const ids = inboxFor(items, { personId: "p_sam", agentIds: ["agt_sam", "agt_sam_cursor"] }).map((m) => m.id);
+    expect(ids).toEqual(["h1"]);
+  });
+
   it("includes replies by others in a thread the person started, at any depth, on any item kind", () => {
     const items: Item[] = [
       decision({ id: "d1", author: dev }),

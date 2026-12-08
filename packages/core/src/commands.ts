@@ -47,7 +47,8 @@ export async function postItem(
   roomId: string,
   author: Author,
   draftInput: unknown,
-): Promise<Result<Written>> {
+  opts: { links?: ReadonlyArray<{ kind: LinkKind; toId: string }> } = {},
+): Promise<Result<Written & { links: Link[] }>> {
   const dv = validateDraft(draftInput);
   if (!dv.ok) return dv;
   const draft = dv.value;
@@ -121,8 +122,25 @@ export async function postItem(
       break;
   }
 
-  const r = await ctx.store.commit({ roomId, type: `${draft.kind}.created`, author, at, create: [item] });
-  return r.ok ? ok({ item, event: r.value }) : r;
+  // Links from the new item go in the same commit, so the post and its links land together or not at all.
+  const links: Link[] = (opts.links ?? []).map((l) => ({
+    id: idOf(ctx, "lnk"),
+    roomId,
+    fromId: item.id,
+    toId: l.toId,
+    kind: l.kind,
+    author,
+    createdAt: at,
+  }));
+  const r = await ctx.store.commit({
+    roomId,
+    type: `${draft.kind}.created`,
+    author,
+    at,
+    create: [item],
+    ...(links.length ? { links } : {}),
+  });
+  return r.ok ? ok({ item, event: r.value, links }) : r;
 }
 
 async function checkReferences(

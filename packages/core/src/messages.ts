@@ -39,9 +39,11 @@ export function inboxFor(
   return items
     .filter((i): i is MessageItem => {
       if (i.kind !== "message") return false;
+      // Addressed to one of my AIs: counts even when another of my own AIs sent it
+      // (a hand-off between my tools), but not when an AI messages itself.
+      if (i.to?.agentId && agentIds.has(i.to.agentId)) return i.author.agentId !== i.to.agentId;
       if (i.author.personId === who.personId) return false;
       if (i.to?.personId === who.personId) return true;
-      if (i.to?.agentId && agentIds.has(i.to.agentId)) return true;
       if (i.parentId) {
         const root = threadRoot(byId, i);
         return root.id !== i.id && root.author.personId === who.personId;
