@@ -1,5 +1,5 @@
 # Comment Lifecycle — competitive research & recommendation
-*2026-05-30. Source: web research across Google Docs, Word/M365, Figma, Notion, Confluence, GitHub, GitLab, Hypothesis, Acrobat, Paper/Quip. Drives the Viscollab collaboration layer.*
+*2026-05-30. Source: web research across Google Docs, Word/M365, Figma, Notion, Confluence, GitHub, GitLab, Hypothesis, Acrobat, Paper/Quip. Informs how comments anchor to text in Rooms.*
 
 ## Two problems researched
 1. **Resolution / history** — when a comment is acted on, keep it in history shown as "done", not deleted.
@@ -22,14 +22,14 @@
 - **Load-bearing rule both good tools honor: NEVER silently attach a comment to possibly-wrong text.** GitHub refuses to re-anchor (changed line = "outdated", full stop). Hypothesis attempts fuzzy re-anchor (verify quote between fuzzy-matched prefix/suffix) and **orphans only on total failure** → dedicated **Orphans tab**.
 - Hypothesis stores **redundant W3C selectors**: TextQuoteSelector (exact + ~32ch prefix/suffix) + TextPositionSelector (offsets) + RangeSelector (xpath). Fuzzy via diff-match-patch/Bitap. (Real scale: ~27% of annotations orphaned, ~61% at risk on live pages.)
 
-## Recommended model for Viscollab
-Text-quote anchors on an author-editable HTML artifact ≈ the **Hypothesis anchoring problem + GitHub "outdated" UX**. Adopt preserve-and-flag; reject Word/Confluence patterns.
+## Recommended model
+Text-quote anchors on an editable HTML page ≈ the **Hypothesis anchoring problem + GitHub "outdated" UX**. Adopt preserve-and-flag; reject Word/Confluence patterns.
 
 **Two ORTHOGONAL axes (do not conflate — Confluence's mistake):**
 - **Lifecycle:** `open → resolved → (reopened)`; `deleted` separate + destructive (prefer soft-delete/trash).
 - **Anchor health:** `anchored | stale | orphaned`, tracked independently. A comment can be open+orphaned or resolved+anchored.
 
-**Anchoring:** store redundant selectors (textQuote primary — already in spike — + textPosition). On each edit re-run chain: exact quote → position → context-first fuzzy (verify quote between prefix/suffix) → quote-only fuzzy. **Below confidence threshold → mark orphaned, do NOT re-anchor.** Optional `stale` ("anchor moved — verify?") when a fuzzy match relocates.
+**Anchoring:** store redundant selectors (textQuote primary — the primary selector — + textPosition). On each edit re-run chain: exact quote → position → context-first fuzzy (verify quote between prefix/suffix) → quote-only fuzzy. **Below confidence threshold → mark orphaned, do NOT re-anchor.** Optional `stale` ("anchor moved — verify?") when a fuzzy match relocates.
 
 **Resolved UX:** collapse + de-highlight, retain in "Resolved" filter, reopenable, record `resolvedBy/resolvedAt`.
 
