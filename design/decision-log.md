@@ -98,5 +98,12 @@ Directions (seeded, then shaped by the owner's sources: architecture and interio
 - Gallery: a concrete-and-travertine museum room. The decision is a lit plaque, evidence sits in glass vitrines, the timeline is a walnut ledge, rooms open in an enfilade. Attention: one red dot.
 - Atelier: a Japanese-modernist workroom of backlit washi screens, hinoki and tatami. Tasks are sheets on the screens, the decision is a scroll in the alcove, rooms connect by an engawa corridor and sliding screens. Attention: one vermilion seal. People's discs become personal seals.
 
+## Round 4 critic scores (9 Dec 2026)
+- Mill 6/10. Keep: the decision page, the stamped poster on the wall, the signatures, cream/ink/one red. Fix: table sheets read as stickers, the "Needs your look" box floats in a corner, screen chips on brick, blank rail cards, avatar colours.
+- Gallery 6/10. Keep: the plate, the decision set into the travertine (the best moment of the round), restraint, reading-page structure. Fix: attention is a web tooltip, evidence printed on the walnut instead of under the glass, ledge cards show only dates, soft upscaling in the push, stock-looking nav.
+- Atelier 6/10. Keep: the concept and photograph, the surface map (scroll, shoji, table), colour discipline, serif headline. Fix: attention card is small and flat, text does not take the scene's light, heading sheets look like tasks, boxed "Here now" panel, heavy linen texture.
+- Shared across all three: make the attention item a physical object in the room (a sealed slip, a lit card); let laid-on text take the scene's light and shadow; no web widgets floating on the photo; compose the phone crop on purpose; hold sharp plates at push depth.
+- All three critics again asked to drop the colours from the people discs. Not applied: owner decision.
+
 ## Open
-- Round 4: owner picks a material direction from the plates; then a live vertical slice.
+- Round 4: owner picks one of Mill, Gallery, Atelier by feel; then a bolder second pass with the shared fixes.
