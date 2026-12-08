@@ -50,5 +50,10 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 - Orchestrator: this log, `design/directions/shared/`.
 - Builders: one folder each under `design/directions/<slug>/`.
 
+## Round 1 (8 Dec 2026), critic scores
+- Proun Room 7/10: a 3D constructivist room (decisions on the back wall, board on the right wall, timeline on the floor), flat Swiss pages on drill-in. Keep: the room overview, paper/black/one red, task-state encoding, the Decisions page. Fix: placeholder shapes, red spent on links, signatures missing on overview and quotes, greying page tones, heavy composer, glossy nav pill.
+- Skyspace 6/10: one calm column with a coloured disc (Turrell). Fix: disc too big, glass tabs bleed colour, dolly transition reads as a bug, composer misaligned.
+- Carlton 6/10: Memphis furniture, one cabinet per person. Keep: the Decision column. Fix: five unrelated textures, the pink dome is not a gauge, composer cuts content.
+
 ## Open
 - Owner chooses a direction after round 1.
