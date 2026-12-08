@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 body[data-flat] .view.glass{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--ink)}
 .view{display:flex;margin-top:14px;height:48px;padding:0}
 .view .thumb{position:absolute;left:0;top:0;bottom:0;width:80px;background:var(--ink);transition:transform .45s cubic-bezier(.22,1,.36,1),width .45s cubic-bezier(.22,1,.36,1)}
-.view button{position:relative;z-index:1;min-width:92px;padding:0 16px;height:48px;text-align:center;font:600 14px/48px var(--f);color:var(--ink);transition:color .2s}
+.view button{position:relative;z-index:1;width:96px;min-width:96px;flex:none;padding:0 8px;height:48px;text-align:center;font:600 14px/48px var(--f);color:var(--ink);transition:color .2s}
 .view button[aria-selected=true]{color:var(--paper)}
 .view button:active{transform:scale(.97)}
 
@@ -172,7 +172,8 @@ button.ln:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .composer{border-top:1px solid var(--ink);background:var(--paper);padding:0 24px}
 .composer form{max-width:1160px;margin:0 auto;display:flex;gap:12px;align-items:center;padding:14px 0 18px}
 .composer .field{flex:1;min-width:0;display:flex;align-items:stretch;border:1px solid var(--ink);min-height:48px}
-.composer .as{gap:.4em;font:500 16px/1.2 var(--f);color:var(--ink);white-space:nowrap;padding:0 14px;display:flex;align-items:center;border-right:1px solid var(--ink)}
+.composer .as .dc{margin:0 .5em 0 0}
+.composer .as{gap:0;font:500 16px/1.2 var(--f);color:var(--ink);white-space:nowrap;padding:0 14px;display:flex;align-items:center;border-right:1px solid var(--ink)}
 .composer input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:400 16px/1.2 var(--f);padding:0 14px;border-radius:0;height:46px}
 .composer input::placeholder{color:var(--ink2)}
 .composer input:focus-visible{outline:0}
@@ -205,7 +206,7 @@ button.ln:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
   .who{display:none}
   .view{position:absolute;left:12px;right:12px;top:72px;margin-top:0;height:46px}
   .view [data-v=overview]{display:none}
-  .view button{min-width:0;flex:1;padding:0 4px;height:46px;font-size:14px;line-height:46px}
+  .view button{width:auto;min-width:0;flex:1;padding:0 4px;height:46px;font-size:14px;line-height:46px}
   .view,.view.glass{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--ink)}
   .inner{padding:10px 16px 48px}
   .page h1{font-size:30px;margin:10px 0 22px}
@@ -219,11 +220,13 @@ button.ln:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
   .en.hot h3{font-size:26px}
   .en.decision .bd{margin-left:-8px;padding-left:12px}
   .composer{padding:0 12px}
-  .composer form{padding:12px 0 14px;gap:8px;align-items:stretch}
-  .composer .field{flex-direction:column;height:auto;min-height:0;align-self:flex-start}
-  .composer .as{border-right:0;border-bottom:1px solid var(--ink);padding:10px 12px;font-size:15px}
-  .composer input{flex:none;height:46px;width:100%}
-  .composer .btn{height:auto;align-self:stretch}
+  .composer form{padding:10px 0 12px;gap:8px;align-items:stretch}
+  .composer .field{flex-direction:row;height:auto;min-height:0}
+  .composer .as{padding:0 10px}
+  .composer .as .nm{display:none}
+  .composer .as .dc{margin:0}
+  .composer input{flex:1;height:46px;width:auto}
+  .composer .btn{height:auto;min-width:76px;align-self:stretch}
   .inspector{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:72vh;transform-origin:50% 100%}
   .inspector .sheet{max-height:calc(72vh - 16px)}
   .replay{display:none}
@@ -338,8 +341,8 @@ var forEv=evList.filter(function(e){return e.supports}), agEv=evList.filter(func
 /* ================= rooms and the Three.js scene ================= */
 var SP=16, RW=13, RD=12, RH=7;
 var ROOMS=R.team.rooms.map(function(r,i){return Object.assign({idx:i,ox:i*SP,full:i===0},r)});
-var CRACK=330, BEAM={x:280,y:110,w:740,h:190}, D2={x:560,y:470,w:520,h:96}, CHANNEL=84;
-var COLS={open:40,claimed:420,done:800}, ROW0=96, ROWH=148, LANE=410;
+var CRACK=410, BEAM={x:360,y:350,w:600,h:160}, D2={x:720,y:612,w:360,h:66}, CHANNEL=560;
+var COLS={open:40,claimed:420,done:800}, ROW0=96, ROWH=148, LANE=520;
 var SEQ_END=3.4, SPEED=1500;
 function taskPos(){
   var pos={}, by={open:[],claimed:[],done:[]};
@@ -435,43 +438,35 @@ function buildGL(T,ENV,stage){
   }
   function solid(parent,geo,color,x,y,z){var m=new T.Mesh(geo,M(color));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 
-  /* ---- Pro launch: the detailed room ---- */
-  function backDraw(g){
-    cap(g,"Decisions",20,46,26);
-    cap(g,"Supports",20,BEAM.y+3*122+30,22); cap(g,"Argues against",1044,BEAM.y+2*122+30,22);
-    g.font=F(500,26); g.fillStyle=col.ink2; g.fillText("Open · derived from "+d2.dependsOn,D2.x,D2.y+D2.h+42);
+  /* ---- Pro launch: the calm map ---- */
+  function mix(a,b,t){
+    function p(h){h=(h||"").trim();if(h[0]!=="#")return null;if(h.length===4)h="#"+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16)})}
+    var x=p(a),y=p(b); if(!x||!y)return a;
+    return "#"+x.map(function(v,i){return ("0"+Math.round(v+(y[i]-v)*t).toString(16)).slice(-2)}).join("");
   }
+  function fitFont(g,str,w,px,wt){while(px>20){g.font=F(wt,px);if(g.measureText(str).width<=w)break;px-=2}g.font=F(wt,px);return px}
+  function backDraw(g){}
+  var COUNTX={open:60,claimed:460,done:860}, STACK_Y=430, PLATE=300;
   function leftDraw(tp){return function(g){
-    cap(g,"Open · "+tp.by.open.length,COLS.open,56,26); cap(g,"Claimed · "+tp.by.claimed.length,COLS.claimed,56,26); cap(g,"Done · "+tp.by.done.length,COLS.done,56,26);
+    ["open","claimed","done"].forEach(function(s){
+      g.font=F(800,62); g.fillStyle=col.ink; g.fillText(tp.by[s].length+" "+s,COUNTX[s],236);
+    });
   }}
-  function evDraw(e){return function(g,w,h){
-    g.fillStyle=col.plate; g.fillRect(0,0,w,h); g.strokeStyle=col.ink; g.lineWidth=6; g.strokeRect(3,3,w-6,h-6);
-    g.font=F(500,18); drawSig(g,evBy,16,34,18,col.ink2,e.ref+" · ",true);
-    g.font=F(700,27); g.fillStyle=col.ink; wrap(g,shortEv(e),16,70,w-32,29,2);
-  }}
-  function beamDraw(g,w,h){
-    g.fillStyle=col.form; g.fillRect(0,0,w,h);
-    g.fillStyle=col.formfg; g.globalAlpha=.85; g.font=F(600,26); g.fillText(d1.ref,34,52); g.globalAlpha=1;
-    g.font=F(800,84); g.fillStyle=col.formfg; g.fillText(d1.title,34,138);
-    drawSig(g,d1.decidedBy,34,176,24,col.formfg,"Decided · ",true);
+  function plateMap(w,h,fill,stroke,lw){return tex(w,h,function(g){g.fillStyle=fill;g.fillRect(0,0,w,h);if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.strokeRect(lw/2,lw/2,w-lw,h-lw)}})}
+  function stack(parent,cx,by,w,n,th,d,color,map){
+    var g=new T.Group(); g.position.set(cx/100,(700-by)/100,0); parent.add(g);
+    for(var i=0;i<n;i++){
+      var m=new T.Mesh(new T.BoxGeometry(w/100,th,d),map?[M(color),M(color),M(color),M(color),TM(map),M(color)]:M(color));
+      m.position.set(0,th/2+i*(th+.06),d/2); m.castShadow=m.receiveShadow=true; g.add(m);
+    }
+    return g;
   }
-  function cardDraw(p,ref){return function(g,w,h){
-    var t=p.t, bg=p.s==="open"?col.right:p.s==="claimed"?col.claimBg:col.doneBg, fg=p.s==="open"?col.ink:p.s==="claimed"?col.claimFg:col.doneFg;
-    g.fillStyle=bg; g.fillRect(0,0,w,h);
-    if(p.s==="open"){g.strokeStyle=col.ink;g.lineWidth=10;g.strokeRect(0,0,w,h)}
-    g.fillStyle=fg;
-    if(t.by)drawSig(g,t.by,22,40,23,fg,ref+" · ",true); else {g.font=F(500,23);g.fillText(ref+" · Unclaimed",22,40)}
-    g.font=F(700,33); g.fillStyle=fg; g.fillText(shortTask(t),22,86);
-    var link=null; d1.impact.forEach(function(i){if(i.ref===ref)link=i.link+" "+d1.ref});
-    var third=link||(t.waiting?t.waiting:t.status==="done"?"Done "+t.doneOn.replace(/^\w+ /,""):t.since?"Since "+t.since.replace(/^\w+ /,""):"");
-    if(third){g.font=F(600,23);g.fillText(third,22,120)}
-  }}
   function pushLink(parent,pts){
     var segs=[], len=0;
     for(var i=1;i<pts.length;i++){
       var a=pts[i-1], b=pts[i], l=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]); if(!l)continue;
       var g=new T.Group(); g.position.set(a[0]/100,(700-a[1])/100,.06); g.rotation.z=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
-      var m=new T.Mesh(new T.BoxGeometry(1,.04,.03),linkMat); m.scale.x=l/100; m.position.x=l/200; g.add(m); g.scale.x=.0001; parent.add(g);
+      var m=new T.Mesh(new T.BoxGeometry(1,.025,.02),linkMat); m.scale.x=l/100; m.position.x=l/200; g.add(m); g.scale.x=.0001; parent.add(g);
       segs.push({g:g,len:l}); len+=l;
     }
     return {segs:segs,len:len};
@@ -479,13 +474,15 @@ function buildGL(T,ENV,stage){
   var linkMat=null;
 
   function buildFull(room,G,B,L,Fl){
-    var tp=taskPos(), pos=tp.pos, c1=R.checks["C-1"];
+    var tp=taskPos(), c1=R.checks["C-1"], mid=mix(col.ink,col.back,.62);
     var bwall=wallGroup(1300,700,col.back,backDraw,-.4,13); bwall.userData.skip=1; B.add(bwall);
     var lwall=wallGroup(1200,700,col.right,leftDraw(tp),0,12); L.add(lwall);
-    /* D-1: two pieces that split */
+    /* D-1: one beam that splits at the crack */
     var bw=BEAM.w/100, bh=BEAM.h/100, cx=CRACK/100;
-    var tx=tex(BEAM.w,BEAM.h,beamDraw);
-    var zig=[[0,bh],[-.16,bh*.62],[.14,bh*.28],[0,0]];
+    var tx=tex(BEAM.w,BEAM.h,function(g,w,h){
+      g.fillStyle=col.form; g.fillRect(0,0,w,h); g.fillStyle=col.formfg;
+      var px=fitFont(g,d1.title,CRACK-56,92,800); g.fillText(d1.title,28,h/2+px*.34);
+    });
     function piece(left){
       var sh=new T.Shape();
       if(left){sh.moveTo(-cx,bh);sh.lineTo(0,bh);sh.lineTo(-.16,bh*.62);sh.lineTo(.14,bh*.28);sh.lineTo(0,0);sh.lineTo(-cx,0);}
@@ -497,53 +494,41 @@ function buildGL(T,ENV,stage){
       var g=new T.Group(); g.position.set((BEAM.x+CRACK)/100,(700-BEAM.y-BEAM.h)/100,0); g.add(m); B.add(g); return g;
     }
     crack.l=piece(true); crack.r=piece(false);
-    forEv.forEach(function(e,i){var b=box(B,{x:20,y:BEAM.y+i*122,w:236,h:112,d:.22,color:col.plate,draw:evDraw(e)});b.mesh.userData.ref=e.ref});
-    agEv.forEach(function(e,i){box(B,{x:1044,y:BEAM.y+i*122,w:236,h:112,d:.22,color:col.plate,draw:evDraw(e)})});
-    var pl=box(B,{x:640,y:322,w:380,h:104,d:.3,color:col.red,pivot:[640,374],draw:function(g,w,h){
-      g.fillStyle=col.red;g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font=F(700,32);g.fillText("Reopen proposed",28,46);g.font=F(800,38);g.fillText(c1.result.value+" vs "+c1.result.limit,28,90)}});
-    planeG=pl.g;
-    var dd=box(B,{x:D2.x,y:D2.y,w:D2.w,h:D2.h,d:.4,color:col.form,pivot:[D2.x+D2.w/2,D2.y],draw:function(g,w,h){
-      g.fillStyle=col.form;g.fillRect(0,0,w,h);g.fillStyle=col.formfg;g.globalAlpha=.85;g.font=F(600,22);g.fillText(d2.ref,30,34);g.globalAlpha=1;g.font=F(800,54);g.fillText(d2.title,30,80)}});
+    /* evidence: two text-free stacks beside Pricing (3 for, 2 against) */
+    var evMap=plateMap(190,34,col.plate,col.ink2,4), evBase=BEAM.y+BEAM.h;
+    stack(B,200,evBase,190,forEv.length,.34,.3,col.plate,evMap).userData.ref="E";
+    stack(B,1100,evBase,190,agEv.length,.34,.3,col.plate,evMap);
+    /* the red plane: stands off the wall above the beam and turns to face the camera */
+    var pl=box(B,{x:BEAM.x+CRACK-270,y:14,w:540,h:180,d:.3,color:col.red,draw:function(g,w,h){
+      g.fillStyle=col.red;g.fillRect(0,0,w,h);g.fillStyle="#fff";
+      fitFont(g,"Reopen proposed",w-56,58,700); g.fillText("Reopen proposed",28,68);
+      var v=c1.result.value+" vs "+c1.result.limit; fitFont(g,v,w-56,100,800); g.fillText(v,28,156)}});
+    pl.g.position.z=1.2; pl.g.rotation.y=.5; planeG=pl.g;
+    /* D-2: smaller and quiet */
+    var dd=box(B,{x:D2.x,y:D2.y,w:D2.w,h:D2.h,d:.3,color:mid,pivot:[D2.x+D2.w/2,D2.y],draw:function(g,w,h){
+      g.fillStyle=mid;g.fillRect(0,0,w,h);g.fillStyle=col.back;var px=fitFont(g,d2.title,w-50,46,700);g.fillText(d2.title,26,h/2+px*.34)}});
     d2G=dd.g;
+    /* board wall: three plate stacks, counts painted above */
     cardG={};
-    Object.keys(pos).forEach(function(ref){
-      var p=pos[ref], bg=p.s==="open"?col.right:p.s==="claimed"?col.claimBg:col.doneBg;
-      var b=box(L,{x:p.x,y:p.y,w:340,h:132,d:.2,color:bg,pivot:[p.x,p.y+66],draw:cardDraw(p,ref)}); cardG[ref]=b.g;
+    var stl={open:{c:col.right,m:plateMap(PLATE,40,col.right,col.ink,8)},claimed:{c:col.claimBg},done:{c:col.doneBg}};
+    ["open","claimed","done"].forEach(function(s){
+      var sg=stack(L,COUNTX[s]+PLATE/2,STACK_Y,PLATE,tp.by[s].length,.4,.28,stl[s].c,stl[s].m); cardG[s]=sg;
     });
-    /* hairlines: right angles on the wall grid, square at the corner seam */
-    var X=BEAM.x+CRACK;
-    LINKS=[];
-    d1.impact.forEach(function(i){
-      var pcs=[];
-      if(i.ref==="D-2")pcs.push(pushLink(B,[[X,BEAM.y+BEAM.h],[X,D2.y]]));
-      else if(pos[i.ref]){
-        var p=pos[i.ref], gap=p.s==="claimed"?COLS.claimed-10:COLS.done-20, cy=p.y+66;
-        pcs.push(pushLink(B,[[X,BEAM.y],[X,CHANNEL],[0,CHANNEL]]));
-        pcs.push(pushLink(L,[[1200,CHANNEL],[gap,CHANNEL],[gap,cy],[p.x,cy]]));
-      }
-      LINKS.push({ref:i.ref,pieces:pcs,total:pcs.reduce(function(s,q){return s+q.len},0)});
-    });
-    /* people: freestanding slabs on the floor, a disc on top, plinths for their AIs */
-    var zs=[.4,2.0,3.6,5.2], hs=[2.4,1.9,2.7,2.1];
+    /* hairlines: grey, right angles, drawn only during the wedge */
+    var X=BEAM.x+CRACK, cxc=COUNTX.claimed+PLATE/2, yb=BEAM.y+BEAM.h;
+    var lkD2=[pushLink(B,[[X,yb],[X,D2.y]])];
+    var lkCl=[pushLink(B,[[X,yb],[X,CHANNEL],[0,CHANNEL]]),pushLink(L,[[1200,CHANNEL],[cxc,CHANNEL],[cxc,STACK_Y+10]])];
+    LINKS=[{ref:"D-2",pieces:lkD2},{ref:"claimed",pieces:lkCl}];
+    LINKS.forEach(function(k){k.total=k.pieces.reduce(function(s,q){return s+q.len},0)});
+    /* people: four discs on short stems, grouped near the door */
     Object.keys(R.people).forEach(function(k,i){
-      var p=R.people[k], hg=hs[i], g=new T.Group(); g.position.set(4.3,0,zs[i]); g.userData.face="people"; Fl.add(g);
-      var face=tex(130,hg*100,function(c,w,h){
-        c.fillStyle=col.form;c.fillRect(0,0,w,h);c.fillStyle=col.formfg;c.font=F(800,40);c.fillText(p.name,12,56);
-        c.font=F(600,24);c.fillText(p.last,12,88);c.globalAlpha=.85;c.font=F(500,19);c.fillText(p.role,12,116);c.globalAlpha=1;
-        var hd=holds(k); if(hd.length){c.font=F(600,20);c.fillText("Holds "+hd.map(function(t){return t.ref}).join(", "),12,150)}
-      });
-      var sideM=M(col.form), body=new T.Mesh(new T.BoxGeometry(.6,hg,1.3),[TM(face),sideM,sideM,sideM,sideM,sideM]);
-      body.position.y=hg/2; body.castShadow=body.receiveShadow=true; g.add(body);
-      var dg=new T.Group(); dg.position.y=hg+.66; dg.rotation.y=Math.PI/4; g.add(dg);
+      var p=R.people[k], off=(i-1.5)*1.75, hst=.55+(i%2)*.4, g=new T.Group();
+      g.position.set(3.6+off*.7071,0,3.3-off*.7071); g.userData.face="people"; Fl.add(g);
+      var st=new T.Mesh(new T.CylinderGeometry(.05,.05,hst,12),M(mix(col.ink,col.floor,.5))); st.position.y=hst/2; st.castShadow=true; g.add(st);
+      var dg=new T.Group(); dg.position.y=hst+.62; dg.rotation.y=Math.PI/4; g.add(dg);
       var cyl=new T.Mesh(new T.CylinderGeometry(.62,.62,.14,64),M(col.dc[k])); cyl.rotation.x=Math.PI/2; cyl.castShadow=true; dg.add(cyl);
       var ft=tex(256,256,function(c){c.fillStyle=col.dc[k];c.fillRect(0,0,256,256);c.fillStyle=col.dcf;c.font=F(700,115);c.textAlign="center";c.textBaseline="middle";c.letterSpacing="-5px";c.fillText(p.initials,128,134)},2);
       var face2=new T.Mesh(new T.CircleGeometry(.62,64),TM(ft)); face2.position.z=.072; dg.add(face2);
-      var ags=agentsOf(k), offs=ags.length===1?[0]:[-.38,.38];
-      ags.forEach(function(a,j){
-        var top=tex(150,72,function(c,w,h){c.fillStyle=col.form;c.fillRect(0,0,w,h);c.fillStyle=col.formfg;c.font=F(700,26);c.fillText(a.vendor,10,30);c.globalAlpha=.85;c.font=F(500,20);c.fillText("on "+a.machine,10,58);c.globalAlpha=1});
-        var pm=new T.Mesh(new T.BoxGeometry(1.5,.3,.72),[M(col.form),M(col.form),TM(top),M(col.form),M(col.form),M(col.form)]);
-        pm.position.set(1.35,.15,offs[j]); pm.castShadow=pm.receiveShadow=true; g.add(pm);
-      });
     });
     /* the red wedge */
     var sh=new T.Shape(); sh.moveTo(0,-.5); sh.lineTo(1,0); sh.lineTo(0,.5);
@@ -552,18 +537,13 @@ function buildGL(T,ENV,stage){
   }
   function floorDraw(room,newId){return function(g,w,h){
     g.fillStyle=col.floor; g.fillRect(0,0,w,h);
-    if(!room.full){cap(g,"Timeline",30,70,34);return}
-    g.fillStyle=col.ink2; g.globalAlpha=.5; g.fillRect(LANE-2,50,3,h-100); g.globalAlpha=1;
+    if(!room.full)return;
     var items=tl.slice().reverse(), n=items.length, step=Math.min(112,1010/(n-1)), y0=1200-92;
     items.forEach(function(e,i){
-      var y=y0-(n-1-i)*step, left=i%2===1;
-      g.font=F(e.kind==="decision"?800:600,e.kind==="decision"?40:36); g.fillStyle=col.ink; g.textAlign=left?"right":"left";
-      g.fillText(shortTl(e),left?LANE-76:LANE+76,y+13); g.textAlign="left";
+      if(e.id!=="i10")return;
+      var y=y0-(n-1-i)*step;
+      g.font=F(700,64); g.fillStyle=col.ink; g.textAlign="right"; g.fillText("Churn "+R.checks["C-1"].result.value,LANE-62,y+22); g.textAlign="left";
     });
-    cap(g,"Timeline",880,100,54,col.ink);
-    var ky=150; g.fillStyle=col.form;
-    g.beginPath();g.arc(890,ky,10,0,6.3);g.fill(); g.fillRect(868,ky+42,44,16); g.fillRect(880,ky+84,20,20);
-    g.font=F(500,28);g.fillStyle=col.ink2; g.fillText("message",928,ky+10); g.fillText("decision",928,ky+60); g.fillText("check, task, evidence",928,ky+102); g.fillText("newest nearest you",880,ky+160);
   }}
   var arrivals=[];
   function buildFloorContent(room,newId){
@@ -573,32 +553,30 @@ function buildGL(T,ENV,stage){
     (room.glyphs||[]).forEach(function(m){Fl.remove(m)}); room.glyphs=[];
     if(!room.full)return;
     var items=tl.slice().reverse(), n=items.length, step=Math.min(112,1010/(n-1)), y0=1200-92;
-    var gm=M(col.form);
+    var gm=M(mix(col.ink,col.floor,.62)), gr=M(col.red,.7);
     items.forEach(function(e,i){
       var y=y0-(n-1-i)*step, x=(LANE-650)/100, z=(y-600)/100, kind=glyphOf(e);
       if(e.id==="i10")FYZ=z;
-      var geo=kind==="circle"?new T.CylinderGeometry(.2,.2,.1,40):kind==="bar"?new T.BoxGeometry(.96,.1,.3):new T.BoxGeometry(.38,.1,.38);
-      var m=new T.Mesh(geo,gm); m.position.set(x,.05,z); m.castShadow=m.receiveShadow=true; Fl.add(m); room.glyphs.push(m);
+      var isC=e.id==="i10", geo=isC?new T.BoxGeometry(.5,.12,.5):new T.CylinderGeometry(.17,.17,.08,32);
+      var m=new T.Mesh(geo,isC?gr:gm); m.position.set(x,isC?.06:.04,z); m.castShadow=m.receiveShadow=true; Fl.add(m); room.glyphs.push(m);
       if(e.id===newId){m.position.z=z+8;m.visible=false;arrivals.push({m:m,z:z,t0:0})}
     });
   }
 
   /* ---- shells: the other rooms ---- */
+  var SHELL={onboarding:{d:["Welcome flow"],t:["Invite step","Empty state","Tour copy","Setup email"]},
+    "eu-billing":{d:["VAT handling","Euro prices","Invoice layout"],t:["VAT lookup","Euro invoices"]},
+    hiring:{d:[],t:["Engineer post","Designer brief","Interview kit"]}};
   function buildShell(room,G,B,L,Fl){
-    var bwall=wallGroup(1300,700,col.back,function(g){
-      g.fillStyle=col.ink;g.font=F(800,92);wrap(g,room.name,60,150,1000,100,2);
-      g.fillStyle=col.ink2;g.font=F(500,32);wrap(g,room.goal,60,230,900,42,2);
-      g.fillStyle=col.ink;g.font=F(600,32);g.fillText(room.open.decisions+(room.open.decisions===1?" open decision":" open decisions")+" · "+room.open.tasks+" open tasks",60,350);
-      drawSig(g,room.lastBy,60,404,28,col.ink2,"Last: ",true);
-      g.fillStyle=col.ink2;g.font=F(500,26);g.fillText(room.lastOn,60,450);
-    },-.4,13); B.add(bwall);
-    var lwall=wallGroup(1200,700,col.right,function(g){cap(g,"Tasks",40,56,26)},0,12); L.add(lwall);
-    for(var k=0;k<Math.min(room.open.decisions,3);k++){
-      box(B,{x:60,y:490+k*66,w:520-k*60,h:56,d:.4,color:col.form,draw:function(kk){return function(g,w,h){g.fillStyle=col.form;g.fillRect(0,0,w,h);g.fillStyle=col.formfg;g.font=F(700,34);g.fillText("D-"+(kk+1),24,40)}}(k)});
-    }
-    for(var j=0;j<Math.min(room.open.tasks,4);j++){
-      box(L,{x:40+(j%2)*380,y:110+Math.floor(j/2)*150,w:340,h:120,d:.18,color:col.right,draw:function(jj){return function(g,w,h){g.fillStyle=col.right;g.fillRect(0,0,w,h);g.strokeStyle=col.ink;g.lineWidth=10;g.strokeRect(0,0,w,h);g.fillStyle=col.ink;g.font=F(700,33);g.fillText("T-"+(jj+1)+" · open",22,70)}}(j)});
-    }
+    var sc=SHELL[room.id]||{d:[],t:[]};
+    B.add(wallGroup(1300,700,col.back,function(){},-.4,13));
+    L.add(wallGroup(1200,700,col.right,function(){},0,12));
+    sc.d.forEach(function(t,k){
+      box(B,{x:300,y:200+k*150,w:700,h:110,d:.4,color:col.form,draw:function(g,w,h){g.fillStyle=col.form;g.fillRect(0,0,w,h);g.fillStyle=col.formfg;var px=fitFont(g,t,w-60,64,800);g.fillText(t,30,h/2+px*.34)}});
+    });
+    sc.t.forEach(function(t,j){
+      box(L,{x:90+(j%2)*540,y:190+Math.floor(j/2)*170,w:480,h:130,d:.18,color:col.right,draw:function(g,w,h){g.fillStyle=col.right;g.fillRect(0,0,w,h);g.strokeStyle=col.ink;g.lineWidth=10;g.strokeRect(0,0,w,h);g.fillStyle=col.ink;var px=fitFont(g,t,w-50,52,700);g.fillText(t,26,h/2+px*.34)}});
+    });
   }
 
   /* ---- gates and placards in the hallway ---- */
@@ -632,7 +610,7 @@ function buildGL(T,ENV,stage){
   }
   function buildAll(){
     readColors(); clearRoot();
-    linkMat=new T.MeshBasicMaterial({color:col.ink});
+    linkMat=new T.MeshBasicMaterial({color:mix(col.ink,col.back,.5)});
     rootG=new T.Group(); scene.add(rootG); lifts={};
     var last=ROOMS[ROOMS.length-1];
     var hw=new T.Mesh(new T.BoxGeometry(last.ox+14.8,.4,6.4),M(col.floor)); hw.position.set(last.ox/2,-.2,9.2); hw.receiveShadow=true; rootG.add(hw);
@@ -701,7 +679,7 @@ function buildGL(T,ENV,stage){
       case "board":return {az:90,el:0,hh:fit(3.9,6.4),tx:ox-6.5,ty:3.5,tz:0};
       case "people":return {az:90,el:12,hh:fit(3.7,5.6),tx:ox+5,ty:1.5,tz:1};
       case "timeline":return {az:0,el:89.5,hh:fit(6.4,7),tx:ox,ty:0,tz:0};
-      default:return {az:45+o.az,el:35.264+o.el,hh:fit(8.9,12.8)*o.zoom,tx:ox,ty:3.5,tz:0};
+      default:return ri?{az:45+o.az,el:35.264+o.el,hh:fit(6.9,10.2)*o.zoom,tx:ox,ty:4.1,tz:1}:{az:45+o.az,el:35.264+o.el,hh:fit(9.2,13.4)*o.zoom,tx:ox,ty:3.5,tz:0};
     }
   }
   var KEYS=["az","el","hh","tx","ty","tz"];
@@ -905,7 +883,7 @@ function buildGL(T,ENV,stage){
 var vote=null;
 var PH="Write to the room";
 function composer(){
-  return '<div class="composer"><form data-composer autocomplete="off"><label class="field"><span class="as">As '+sigH(VIEWER)+'</span><input aria-label="'+PH+'" placeholder="'+PH+'" maxlength="240"></label><button class="btn" type="submit">Post</button></form></div>';
+  return '<div class="composer"><form data-composer autocomplete="off"><label class="field"><span class="as">'+disc(VIEWER.person)+'<span class="nm">'+esc(hint(VIEWER))+'</span></span><input aria-label="'+PH+'" placeholder="'+PH+'" maxlength="240"></label><button class="btn" type="submit">Post</button></form></div>';
 }
 function pageHead(){return '<button class="back-btn" data-go="overview" aria-label="Go to the room overview"><span aria-hidden="true">←</span> Room</button>'}
 function refLabel(r){
@@ -926,7 +904,7 @@ function decisionPage(){
   h+='<div class="cols"><div>';
   h+='<div class="cap">'+d1.ref+' · '+esc(d1.title)+'</div>';
   h+='<h1 class="disp">'+esc(d1.statement)+'</h1>';
-  h+='<div class="status"><span class="sq" aria-hidden="true"></span><p>'+status+'</p></div>';
+  h+='<div class="status"><p>'+status+'</p></div>';
   h+='<div class="acts"><button class="btn pri" data-vote="reopen" aria-pressed="'+(vote==="reopen")+'">Agree to reopen</button><button class="btn sec" data-vote="keep" aria-pressed="'+(vote==="keep")+'">Keep the decision</button></div>';
   h+='<p class="said" role="status">'+(vote==="reopen"?"You agreed to reopen. Signed "+sigH(VIEWER)+".":vote==="keep"?"You kept the decision. Signed "+sigH(VIEWER)+".":"")+'</p>';
   h+='<blockquote class="quote"><p>“'+esc(concern.note)+'”</p><cite>'+sigH(mainBy(concern.person))+' · '+esc(P_(concern.person).role)+', has a concern</cite></blockquote>';
@@ -974,15 +952,24 @@ function peoplePage(){
   var np=Object.keys(R.people).length, na=Object.keys(R.agents).length;
   var h='<div></div><div class="scroll"><div class="inner">'+pageHead();
   h+='<h1 class="disp">'+(["Zero","One","Two","Three","Four","Five","Six"][np])+' people, '+(["zero","one","two","three","four","five","six","seven"][na])+' AIs</h1><div class="ppl">';
+  var info={};
   Object.keys(R.people).forEach(function(k){
+    var waits=[];
+    Object.keys(tasks).forEach(function(r){var t=tasks[r];if(t.waiting&&t.waiting.indexOf(R.people[k].name+"'s")>=0)waits.push(1)});
+    Object.keys(R.checks).forEach(function(r){var c=R.checks[r];if(c.owner===k&&!c.result.met)waits.push(1)});
+    R.attention.forEach(function(){if(R.viewer===k)waits.push(1,1,1)});
+    info[k]=waits.length;
+  });
+  Object.keys(R.people).sort(function(a,b){return info[b]-info[a]}).forEach(function(k){
     var p=R.people[k], hd=holds(k), waits=[];
     Object.keys(tasks).forEach(function(r){var t=tasks[r];if(t.waiting&&t.waiting.indexOf(p.name+"'s")>=0)waits.push({ref:r,a:t.title,b:t.waiting})});
     Object.keys(R.checks).forEach(function(r){var c=R.checks[r];if(c.owner===k&&!c.result.met)waits.push({ref:r,a:c.condition,b:c.result.value+" against "+c.result.limit+" · not met"})});
     R.attention.forEach(function(a){if(R.viewer===k)waits.push({ref:a.decision,a:"Reopen proposed on "+R.decisions[a.decision].title,b:"Needs your look"})});
     h+='<section class="pp"><div class="slabh"><div class="dc huge" data-p="'+k+'">'+esc(p.initials)+'</div><div class="n">'+esc(p.name+" "+p.last)+'</div><div class="rl">'+esc(p.role)+(k===R.viewer?" · you":"")+'</div></div>';
-    h+='<h2>Their AIs</h2>'+agentsOf(k).map(function(a){return '<div class="ln"><b>'+esc(a.vendor)+'</b><small>on '+esc(a.machine)+'</small></div>'}).join("");
-    h+='<h2>Holds</h2>'+(hd.length?hd.map(function(t){return '<button class="ln" data-open="'+t.ref+'"><b>'+t.ref+' · '+esc(t.title)+'</b><small>'+sigH(t.by)+' · since '+esc(t.since)+'</small></button>'}).join(""):'<p class="none">Holds nothing now.</p>');
-    h+='<h2>Waits for '+esc(p.name)+'</h2>'+(waits.length?waits.map(function(w){return '<button class="ln" data-open="'+w.ref+'"><b>'+w.ref+' · '+esc(w.a)+'</b><small>'+esc(w.b)+'</small></button>'}).join(""):'<p class="none">Nothing waits on '+esc(p.name)+'.</p>');
+    h+='<p class="none">'+agentsOf(k).map(function(a){return esc(a.vendor+" on "+a.machine)}).join(" · ")+'</p>';
+    if(!hd.length&&!waits.length)h+='<p class="none">Holds nothing. Nothing waits on '+esc(p.name)+'.</p>';
+    if(hd.length)h+='<h2>Holds</h2>'+(hd.length?hd.map(function(t){return '<button class="ln" data-open="'+t.ref+'"><b>'+t.ref+' · '+esc(t.title)+'</b><small>'+sigH(t.by)+' · since '+esc(t.since)+'</small></button>'}).join(""):'<p class="none">Holds nothing now.</p>');
+    if(waits.length)h+='<h2>Waits for '+esc(p.name)+'</h2>'+(waits.length?waits.map(function(w){return '<button class="ln" data-open="'+w.ref+'"><b>'+w.ref+' · '+esc(w.a)+'</b><small>'+esc(w.b)+'</small></button>'}).join(""):'<p class="none">Nothing waits on '+esc(p.name)+'.</p>');
     h+='</section>';
   });
   h+='</div></div></div>'+composer();
@@ -993,10 +980,11 @@ function timelinePage(){
   var h='<div></div><div class="scroll"><div class="inner">'+pageHead();
   h+='<div class="cap" style="margin:0 0 14px">Timeline · newest first</div>';
   h+='<p class="key"><span><i class="circle"></i>message</span><span><i class="bar"></i>decision</span><span><i class="square"></i>check, task, evidence or room</span></p><div class="tl">';
+  var seenRef={};
   tl.forEach(function(e){
     var hot=attention(e), kind={ "check-result":"Check result","check-due":"Check due",message:"Message",decision:"Decision",tasks:"Tasks",evidence:"Evidence",room:"Room"}[e.kind]||e.kind;
     var to=e.to?(e.to.person?"To "+P_(e.to.person).name:"To "+R.agents[e.to.agent].vendor+" on "+R.agents[e.to.agent].machine):"";
-    var refs=(e.refs||[]).concat(e.ref?[e.ref]:[]).concat(e.on?[e.on]:[]);
+    var refs=(e.refs||[]).concat(e.ref?[e.ref]:[]).concat(e.on?[e.on]:[]).filter(function(r){if(seenRef[r])return false;seenRef[r]=1;return true});
     var head=esc(e.headline); if(hot)head=head.replace("4.6%",'<span class="rd">4.6%</span>');
     h+='<article class="en '+e.kind+(hot?' hot':'')+'"><div class="gl"><i class="'+glyphOf(e)+'"></i></div><div'+(e.kind==="decision"?' class="bd"':'')+'>';
     h+='<div class="dt">'+esc(e.date)+' · '+(hot?'<span class="hotlbl">'+kind+', needs a look</span>':kind)+(to?' · '+esc(to):'')+'</div>';
