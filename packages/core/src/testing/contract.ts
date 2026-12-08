@@ -1,0 +1,416 @@
+/**
+ * Store contract suite. Every adapter (memory, SQLite, Postgres) runs it:
+ *
+ *   import { runStoreContract } from "@rooms/core/testing";
+ *   runStoreContract("sqlite", async () => openSqliteStore(":memory:"));
+ *
+ * `makeStore` must return a fresh, empty store each call.
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import * as commands from "../commands";
+import { replay } from "../events";
+import type { Item, TaskItem } from "../schemas";
+import type { Store } from "../store";
+import { StoreError } from "../store";
+import { seed, type Seed } from "./fixtures";
+
+export function runStoreContract(name: string, makeStore: () => Store | Promise<Store>): void {
+  describe(`Store contract: ${name}`, () => {
+    const open: Store[] = [];
+    afterEach(async () => {
+      while (open.length) await open.pop()!.close?.();
+    });
+
+    async function fresh(): Promise<{ store: Store; s: Seed }> {
+      const store = await makeStore();
+      open.push(store);
+      return { store, s: await seed(store) };
+    }
+
+    async function postTask(s: Seed, title = "A task", roomId = "room_launch") {
+      const r = await commands.postItem(s.ctx, roomId, s.samAuthor, { kind: "task", title });
+      if (!r.ok) throw new Error(r.errors.join("; "));
+      return r.value.item as TaskItem;
+    }
+
+    describe("directory", () => {
+      it("stores and reads teams, people, memberships, rooms, agents and read links", async () => {
+        const { store, s } = await fresh();
+        expect(await store.getTeam(s.team.id)).toEqual(s.team);
+        expect(await store.getTeamBySlug("acme")).toEqual(s.team);
+        expect(await store.getPerson(s.sam.id)).toEqual(s.sam);
+        expect(await store.getPersonByEmail("SAM@acme.test")).toEqual(s.sam);
+        expect(await store.getMembership(s.team.id, s.sam.id)).toEqual({ teamId: s.team.id, personId: s.sam.id, role: "owner" });
+        expect((await store.listMemberships({ teamId: s.team.id })).map((m) => m.personId).sort()).toEqual(["p_ana", "p_dev", "p_sam"]);
+        expect((await store.listMemberships({ personId: s.eve.id })).length).toBe(1);
+        expect(await store.getRoom(s.launch.id)).toEqual(s.launch);
+        expect(await store.getRoomBySlug(s.team.id, "launch")).toEqual(s.launch);
+        expect((await store.listRooms(s.team.id)).map((r) => r.id).sort()).toEqual(["room_launch", "room_site"]);
+        expect(await store.getAgent(s.samAgent.id)).toEqual(s.samAgent);
+        expect(await store.getAgentByTokenHash(s.samAgent.tokenHash)).toEqual(s.samAgent);
+        expect(await store.getAgentByTokenHash("0".repeat(64))).toBeNull();
+        expect((await store.listAgents({ teamId: s.team.id })).map((a) => a.id).sort()).toEqual(["agt_dev", "agt_sam"]);
+        expect((await store.listAgents({ personId: s.dev.id })).map((a) => a.id)).toEqual(["agt_dev"]);
+
+        const link = { id: "rdl_1", roomId: s.launch.id, tokenHash: "a".repeat(64), createdByPersonId: s.sam.id, createdAt: "2026-12-08T10:00:00.000Z" };
+        await store.putReadLink(link);
+        expect(await store.getReadLinkByTokenHash("a".repeat(64))).toEqual(link);
+        await store.putReadLink({ ...link, revokedAt: "2026-12-09T10:00:00.000Z" });
+        expect((await store.listReadLinks(s.launch.id))[0]?.revokedAt).toBe("2026-12-09T10:00:00.000Z");
+      });
+
+      it("returns null for unknown ids", async () => {
+        const { store } = await fresh();
+        expect(await store.getTeam("nope")).toBeNull();
+        expect(await store.getPerson("nope")).toBeNull();
+        expect(await store.getRoom("nope")).toBeNull();
+        expect(await store.getItem("nope")).toBeNull();
+        expect(await store.getAgent("nope")).toBeNull();
+      });
+
+      it("enforces unique team slug, person email (case-insensitive) and room slug per team", async () => {
+        const { store, s } = await fresh();
+        await expect(store.putTeam({ id: "team_x", name: "Dup", slug: "acme" })).rejects.toBeInstanceOf(StoreError);
+        await expect(store.putPerson({ id: "p_x", email: "SAM@acme.test", name: "Dup" })).rejects.toBeInstanceOf(StoreError);
+        await expect(store.putRoom({ id: "room_x", teamId: s.team.id, name: "Dup", slug: "launch" })).rejects.toBeInstanceOf(StoreError);
+        // same slug in another team is fine, and re-putting the same id is an update
+        await store.putRoom({ id: "room_y", teamId: s.otherTeam.id, name: "Launch", slug: "launch" });
+        await store.putRoom({ ...s.launch, name: "Launch renamed" });
+        expect((await store.getRoom(s.launch.id))?.name).toBe("Launch renamed");
+      });
+
+      it("adds and removes room members", async () => {
+        const { store, s } = await fresh();
+        expect(await store.isRoomMember(s.launch.id, s.dev.id)).toBe(true);
+        expect(await store.isRoomMember(s.launch.id, s.ana.id)).toBe(false);
+        await store.addRoomMember({ roomId: s.launch.id, personId: s.ana.id });
+        expect(await store.isRoomMember(s.launch.id, s.ana.id)).toBe(true);
+        await store.removeRoomMember(s.launch.id, s.ana.id);
+        expect(await store.isRoomMember(s.launch.id, s.ana.id)).toBe(false);
+        expect((await store.listRoomMembers(s.launch.id)).map((m) => m.personId).sort()).toEqual(["p_dev", "p_sam"]);
+      });
+    });
+
+    describe("commit", () => {
+      it("stores a new item and appends one event with seq 1, then 2", async () => {
+        const { store, s } = await fresh();
+        const t1 = await postTask(s, "First");
+        expect(await store.getItem(t1.id)).toEqual(t1);
+        const t2 = await postTask(s, "Second");
+        expect(t1.version).toBe(1);
+        const events = await store.timeline({ roomId: s.launch.id });
+        expect(events.map((e) => e.seq)).toEqual([1, 2]);
+        expect(events.map((e) => e.type)).toEqual(["task.created", "task.created"]);
+        expect(events[1]?.payload.items[0]?.id).toBe(t2.id);
+        expect((await store.listItems(s.launch.id)).map((i) => i.id)).toEqual([t1.id, t2.id]);
+      });
+
+      it("numbers events per room, independently", async () => {
+        const { store, s } = await fresh();
+        await postTask(s, "A", "room_launch");
+        await postTask(s, "B", "room_launch");
+        await postTask(s, "C", "room_site");
+        expect((await store.timeline({ roomId: "room_site" })).map((e) => e.seq)).toEqual([1]);
+        expect((await store.timeline({ roomId: "room_launch" })).map((e) => e.seq)).toEqual([1, 2]);
+      });
+
+      it("rejects a commit to a missing room", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        const r = await store.commit({ roomId: "nope", type: "task.created", author: s.samAuthor, at: t.createdAt, create: [{ ...t, id: "x", roomId: "nope" }] });
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.code).toBe("not_found");
+      });
+
+      it("rejects duplicate ids, wrong room, wrong initial version and invalid items", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        const base = { roomId: s.launch.id, type: "task.created" as const, author: s.samAuthor, at: t.createdAt };
+
+        const dup = await store.commit({ ...base, create: [t] });
+        expect(!dup.ok && dup.code).toBe("exists");
+
+        const wrongRoom = await store.commit({ ...base, create: [{ ...t, id: "n1", roomId: s.site.id }] });
+        expect(!wrongRoom.ok && wrongRoom.code).toBe("invalid");
+
+        const wrongVersion = await store.commit({ ...base, create: [{ ...t, id: "n2", version: 2 }] });
+        expect(!wrongVersion.ok && wrongVersion.code).toBe("invalid");
+
+        const bad = await store.commit({ ...base, create: [{ ...t, id: "n3", title: "  " }] });
+        expect(bad.ok).toBe(false);
+        if (!bad.ok) expect(bad.errors.join(" ")).toContain("title");
+
+        expect((await store.timeline({ roomId: s.launch.id })).length).toBe(1);
+      });
+
+      it("updates an item when the expected version matches and bumps the version", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        const r = await commands.claimTask(s.ctx, t.id, s.devAuthor);
+        expect(r.ok).toBe(true);
+        const stored = (await store.getItem(t.id)) as TaskItem;
+        expect(stored.version).toBe(2);
+        expect(stored.status).toBe("claimed");
+        const last = (await store.timeline({ roomId: s.launch.id, order: "desc", limit: 1 }))[0];
+        expect(last?.type).toBe("task.claimed");
+      });
+
+      it("rejects a stale update with code conflict and changes nothing", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        await commands.claimTask(s.ctx, t.id, s.samAuthor);
+        const before = await store.timeline({ roomId: s.launch.id });
+        const stale: Item = { ...t, version: 2, status: "claimed", claim: { by: s.devAuthor, at: "2026-12-08T11:00:00.000Z" }, updatedAt: "2026-12-08T11:00:00.000Z" };
+        const r = await store.commit({ roomId: s.launch.id, type: "task.claimed", author: s.devAuthor, at: "2026-12-08T11:00:00.000Z", update: [{ item: stale, expectedVersion: 1 }] });
+        expect(!r.ok && r.code).toBe("conflict");
+        expect(((await store.getItem(t.id)) as TaskItem).claim?.by.personId).toBe(s.sam.id);
+        expect((await store.timeline({ roomId: s.launch.id })).length).toBe(before.length);
+      });
+
+      it("rejects an update that skips versions or changes kind or author", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        const mk = (item: Item) => store.commit({ roomId: s.launch.id, type: "task.claimed", author: s.samAuthor, at: t.updatedAt, update: [{ item, expectedVersion: 1 }] });
+        expect((await mk({ ...t, version: 5 })).ok).toBe(false);
+        expect((await mk({ ...t, version: 2, author: { personId: s.dev.id, agentId: null } })).ok).toBe(false);
+        expect((await mk({ id: t.id, roomId: t.roomId, author: t.author, createdAt: t.createdAt, updatedAt: t.updatedAt, version: 2, kind: "message", body: "now a message" })).ok).toBe(false);
+        expect((await store.getItem(t.id))?.version).toBe(1);
+      });
+
+      it("is all-or-nothing: a failed update leaves the other changes in the commit unapplied", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        await commands.claimTask(s.ctx, t.id, s.samAuthor); // now version 2
+        const other = await postTask(s, "Other");
+        const newTask: Item = { ...other, id: "brand_new", number: 99 };
+        const stale: Item = { ...t, version: 2 };
+        const events = (await store.timeline({ roomId: s.launch.id })).length;
+        const r = await store.commit({
+          roomId: s.launch.id, type: "task.claimed", author: s.samAuthor, at: t.updatedAt,
+          create: [newTask], update: [{ item: stale, expectedVersion: 1 }],
+        });
+        expect(r.ok).toBe(false);
+        expect(await store.getItem("brand_new")).toBeNull();
+        expect((await store.timeline({ roomId: s.launch.id })).length).toBe(events);
+      });
+
+      it("returns copies: changing a returned item does not change the store", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s, "Original");
+        const got = (await store.getItem(t.id)) as TaskItem;
+        got.title = "Mutated";
+        expect(((await store.getItem(t.id)) as TaskItem).title).toBe("Original");
+      });
+    });
+
+    describe("links", () => {
+      it("creates links and finds them from either end", async () => {
+        const { store, s } = await fresh();
+        const task = await postTask(s, "Page");
+        const dec = await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "decision", title: "Pricing", options: [{ title: "A", summary: "a" }] });
+        if (!dec.ok) throw new Error("decision");
+        const l = await commands.linkItems(s.ctx, s.launch.id, s.samAuthor, task.id, dec.value.item.id, "implements");
+        expect(l.ok).toBe(true);
+        expect((await store.linksFor(task.id)).length).toBe(1);
+        expect((await store.linksFor(dec.value.item.id))[0]?.kind).toBe("implements");
+        expect((await store.listLinks(s.launch.id)).length).toBe(1);
+        expect((await store.timeline({ roomId: s.launch.id, kinds: ["link"] })).map((e) => e.type)).toEqual(["link.created"]);
+      });
+
+      it("never lets a link cross rooms", async () => {
+        const { store, s } = await fresh();
+        const a = await postTask(s, "In launch", s.launch.id);
+        const b = await postTask(s, "In site", s.site.id);
+        const r = await commands.linkItems(s.ctx, s.launch.id, s.samAuthor, a.id, b.id, "blocks");
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.errors.join(" ")).toContain("cross rooms");
+        const r2 = await commands.linkItems(s.ctx, s.site.id, s.samAuthor, a.id, b.id, "blocks");
+        expect(r2.ok).toBe(false);
+        expect((await store.linksFor(a.id)).length).toBe(0);
+      });
+
+      it("rejects missing ends, self links and duplicates", async () => {
+        const { s } = await fresh();
+        const a = await postTask(s, "A");
+        const b = await postTask(s, "B");
+        expect((await commands.linkItems(s.ctx, s.launch.id, s.samAuthor, a.id, "ghost", "blocks")).ok).toBe(false);
+        expect((await commands.linkItems(s.ctx, s.launch.id, s.samAuthor, a.id, a.id, "blocks")).ok).toBe(false);
+        expect((await commands.linkItems(s.ctx, s.launch.id, s.samAuthor, a.id, b.id, "blocks")).ok).toBe(true);
+        const dup = await commands.linkItems(s.ctx, s.launch.id, s.samAuthor, a.id, b.id, "blocks");
+        expect(!dup.ok && dup.code).toBe("exists");
+      });
+    });
+
+    describe("timeline", () => {
+      it("supports afterSeq, limit, kinds, authorPersonId and descending order", async () => {
+        const { store, s } = await fresh();
+        await postTask(s, "T"); // 1 sam task
+        await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "message", body: "hi" }); // 2 dev message
+        await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "evidence", subtype: "claim", body: "c" }); // 3 dev evidence
+        await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "message", body: "yo" }); // 4 sam message
+
+        const seqs = async (q: Omit<Parameters<Store["timeline"]>[0], "roomId">) =>
+          (await store.timeline({ roomId: s.launch.id, ...q })).map((e) => e.seq);
+
+        expect(await seqs({})).toEqual([1, 2, 3, 4]);
+        expect(await seqs({ afterSeq: 2 })).toEqual([3, 4]);
+        expect(await seqs({ limit: 2 })).toEqual([1, 2]);
+        expect(await seqs({ afterSeq: 1, limit: 2 })).toEqual([2, 3]);
+        expect(await seqs({ kinds: ["message"] })).toEqual([2, 4]);
+        expect(await seqs({ kinds: ["task", "evidence"] })).toEqual([1, 3]);
+        expect(await seqs({ authorPersonId: s.dev.id })).toEqual([2, 3]);
+        expect(await seqs({ authorPersonId: s.dev.id, kinds: ["message"] })).toEqual([2]);
+        expect(await seqs({ order: "desc", limit: 2 })).toEqual([4, 3]);
+        expect(await seqs({ afterSeq: 4 })).toEqual([]);
+        expect((await store.timeline({ roomId: s.site.id })).length).toBe(0);
+      });
+    });
+
+    describe("inbox", () => {
+      it("returns messages to the person, to their agents, and replies in threads they started", async () => {
+        const { store, s } = await fresh();
+        const post = async (author: Seed["samAuthor"], draft: object) => {
+          const r = await commands.postItem(s.ctx, s.launch.id, author, draft);
+          if (!r.ok) throw new Error(r.errors.join("; "));
+          return r.value.item;
+        };
+        const direct = await post(s.devAuthor, { kind: "message", body: "to sam", to: { personId: s.sam.id } });
+        const toAgent = await post(s.devAuthor, { kind: "message", body: "to sam's agent", to: { agentId: s.samAgent.id } });
+        await post(s.samAuthor, { kind: "message", body: "to dev", to: { personId: s.dev.id } });
+        const root = await post(s.samAuthor, { kind: "task", title: "Sam's task" });
+        const reply = await post(s.devAuthor, { kind: "message", body: "question on your task", parentId: root.id });
+        const nested = await post(s.devAuthor, { kind: "message", body: "more", parentId: reply.id });
+        const own = await post(s.samAuthor, { kind: "message", body: "my own reply", parentId: root.id });
+        await post(s.devAuthor, { kind: "message", body: "unrelated broadcast" });
+
+        const samInbox = (await store.inbox({ roomId: s.launch.id, personId: s.sam.id })).map((m) => m.id);
+        expect(samInbox).toEqual([direct.id, toAgent.id, reply.id, nested.id]);
+        expect(samInbox).not.toContain(own.id);
+
+        const devInbox = (await store.inbox({ roomId: s.launch.id, personId: s.dev.id })).map((m) => m.body);
+        // Sam's reply sits in a thread Sam started, so it is not in Dev's inbox.
+        expect(devInbox).toEqual(["to dev"]);
+      });
+
+      it("is per room and has no read state: asking twice gives the same answer", async () => {
+        const { store, s } = await fresh();
+        await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "message", body: "hello", to: { personId: s.sam.id } });
+        const a = await store.inbox({ roomId: s.launch.id, personId: s.sam.id });
+        const b = await store.inbox({ roomId: s.launch.id, personId: s.sam.id });
+        expect(a).toEqual(b);
+        expect(a.length).toBe(1);
+        expect((await store.inbox({ roomId: s.site.id, personId: s.sam.id })).length).toBe(0);
+        expect(JSON.stringify(a)).not.toMatch(/\bread|seen\b/i);
+      });
+    });
+
+    describe("numbers", () => {
+      it("gives per-room, per-kind sequential numbers", async () => {
+        const { store, s } = await fresh();
+        expect(await store.nextNumber(s.launch.id, "task")).toBe(1);
+        expect(await store.nextNumber(s.launch.id, "task")).toBe(2);
+        expect(await store.nextNumber(s.launch.id, "decision")).toBe(1);
+        expect(await store.nextNumber(s.site.id, "task")).toBe(1);
+      });
+
+      it("never hands the same number to concurrent callers", async () => {
+        const { store, s } = await fresh();
+        const nums = await Promise.all(Array.from({ length: 20 }, () => store.nextNumber(s.launch.id, "task")));
+        expect(new Set(nums).size).toBe(20);
+        expect(Math.min(...nums)).toBe(1);
+        expect(Math.max(...nums)).toBe(20);
+      });
+
+      it("numbers tasks T-1, T-2 and decisions D-1 through postItem", async () => {
+        const { s } = await fresh();
+        const t1 = await postTask(s);
+        const t2 = await postTask(s);
+        const d = await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "decision", title: "D", options: [] });
+        expect([t1.number, t2.number]).toEqual([1, 2]);
+        expect(d.ok && d.value.item.kind === "decision" && d.value.item.number).toBe(1);
+      });
+    });
+
+    describe("claims", () => {
+      it("two concurrent claims give exactly one winner", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        const [a, b] = await Promise.all([
+          commands.claimTask(s.ctx, t.id, s.samAuthor),
+          commands.claimTask(s.ctx, t.id, s.devAuthor),
+        ]);
+        expect([a.ok, b.ok].filter(Boolean).length).toBe(1);
+        const loser = a.ok ? b : a;
+        expect(loser.ok).toBe(false);
+        const winner = a.ok ? s.samAuthor : s.devAuthor;
+        const stored = (await store.getItem(t.id)) as TaskItem;
+        expect(stored.status).toBe("claimed");
+        expect(stored.claim?.by).toEqual(winner);
+        expect(stored.version).toBe(2);
+        const claimEvents = (await store.timeline({ roomId: s.launch.id })).filter((e) => e.type === "task.claimed");
+        expect(claimEvents.length).toBe(1);
+      });
+
+      it("many concurrent claims still give exactly one winner", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        const actors = Array.from({ length: 12 }, (_, i) => ({ personId: i % 2 ? s.sam.id : s.dev.id, agentId: `agt_${i}` }));
+        const results = await Promise.all(actors.map((a) => commands.claimTask(s.ctx, t.id, a)));
+        expect(results.filter((r) => r.ok).length).toBe(1);
+        expect(((await store.getItem(t.id)) as TaskItem).version).toBe(2);
+      });
+
+      it("a stale compare-and-set loses even when computed from an old read", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        // Both read version 1 first, then both try to commit.
+        const next = (who: Seed["samAuthor"]): Item => ({ ...t, version: 2, status: "claimed", claim: { by: who, at: "2026-12-08T12:00:00.000Z" }, updatedAt: "2026-12-08T12:00:00.000Z" });
+        const commit = (who: Seed["samAuthor"]) =>
+          store.commit({ roomId: s.launch.id, type: "task.claimed", author: who, at: "2026-12-08T12:00:00.000Z", update: [{ item: next(who), expectedVersion: 1 }] });
+        const rs = await Promise.all([commit(s.samAuthor), commit(s.devAuthor)]);
+        expect(rs.filter((r) => r.ok).length).toBe(1);
+        expect(rs.find((r) => !r.ok && r.code === "conflict")).toBeTruthy();
+        expect((await store.getItem(t.id))?.version).toBe(2);
+      });
+    });
+
+    describe("replay", () => {
+      it("rebuilding from the event log equals the stored state", async () => {
+        const { store, s } = await fresh();
+        const task = await postTask(s, "Page");
+        await commands.claimTask(s.ctx, task.id, s.devAuthor);
+        await commands.completeTask(s.ctx, task.id, s.devAuthor);
+        await commands.reopenTask(s.ctx, task.id, s.samAuthor);
+        const dec = await commands.postItem(s.ctx, s.launch.id, s.samAuthor, {
+          kind: "decision", title: "Pricing", options: [{ title: "A", summary: "a" }, { title: "B", summary: "b" }],
+        });
+        if (!dec.ok) throw new Error("decision");
+        await commands.cutOption(s.ctx, dec.value.item.id, s.samAuthor, "o2", "too expensive");
+        await commands.setAgreement(s.ctx, dec.value.item.id, s.devAuthor, "agrees", "fine");
+        await commands.decide(s.ctx, dec.value.item.id, s.samAuthor, "o1");
+        await commands.reopenDecision(s.ctx, dec.value.item.id, s.samAuthor);
+        await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "message", body: "hello", to: { personId: s.sam.id } });
+        await commands.linkItems(s.ctx, s.launch.id, s.samAuthor, task.id, dec.value.item.id, "implements");
+
+        const events = await store.timeline({ roomId: s.launch.id, limit: 1000 });
+        expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i + 1));
+        const state = replay(events);
+        const items = await store.listItems(s.launch.id);
+        expect([...state.items.values()].sort((a, b) => a.id.localeCompare(b.id))).toEqual([...items].sort((a, b) => a.id.localeCompare(b.id)));
+        expect([...state.links.values()]).toEqual(await store.listLinks(s.launch.id));
+      });
+
+      it("every write is exactly one event; a failed write adds none", async () => {
+        const { store, s } = await fresh();
+        const t = await postTask(s);
+        const count = async () => (await store.timeline({ roomId: s.launch.id, limit: 1000 })).length;
+        expect(await count()).toBe(1);
+        await commands.claimTask(s.ctx, t.id, s.samAuthor);
+        expect(await count()).toBe(2);
+        const fail = await commands.claimTask(s.ctx, t.id, s.devAuthor);
+        expect(fail.ok).toBe(false);
+        expect(await count()).toBe(2);
+      });
+    });
+  });
+}

@@ -1,0 +1,273 @@
+/** In-memory Store for tests and local agent work. Single-threaded JS makes `commit` atomic. */
+import { eventKinds, type Event } from "./events";
+import { inboxFor } from "./messages";
+import { err, invalid, ok } from "./result";
+import {
+  validateItem,
+  validateLink,
+  type Agent,
+  type Item,
+  type ItemKind,
+  type Link,
+  type Membership,
+  type MessageItem,
+  type Person,
+  type ReadLink,
+  type Room,
+  type RoomMember,
+  type Team,
+} from "./schemas";
+import { newId } from "./ids";
+import {
+  StoreError,
+  type Commit,
+  type CommitResult,
+  type InboxQuery,
+  type NumberKind,
+  type Store,
+  type TimelineQuery,
+} from "./store";
+
+const clone = <T>(x: T): T => structuredClone(x);
+const cmpCreated = (a: Item, b: Item) =>
+  a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1;
+
+export class MemoryStore implements Store {
+  private teams = new Map<string, Team>();
+  private people = new Map<string, Person>();
+  private memberships = new Map<string, Membership>();
+  private rooms = new Map<string, Room>();
+  private roomMembers = new Map<string, RoomMember>();
+  private agents = new Map<string, Agent>();
+  private readLinks = new Map<string, ReadLink>();
+  private items = new Map<string, Item>();
+  private links = new Map<string, Link>();
+  private events = new Map<string, Event[]>();
+  private counters = new Map<string, number>();
+
+  // ----- teams, people, memberships -----
+  async putTeam(team: Team) {
+    for (const t of this.teams.values()) {
+      if (t.slug === team.slug && t.id !== team.id) throw new StoreError("unique", `Team slug "${team.slug}" is taken.`);
+    }
+    this.teams.set(team.id, clone(team));
+  }
+  async getTeam(id: string) {
+    return clone(this.teams.get(id) ?? null);
+  }
+  async getTeamBySlug(slug: string) {
+    for (const t of this.teams.values()) if (t.slug === slug) return clone(t);
+    return null;
+  }
+
+  async putPerson(person: Person) {
+    const email = person.email.toLowerCase();
+    for (const p of this.people.values()) {
+      if (p.email.toLowerCase() === email && p.id !== person.id) {
+        throw new StoreError("unique", `Email "${person.email}" is already registered.`);
+      }
+    }
+    this.people.set(person.id, clone(person));
+  }
+  async getPerson(id: string) {
+    return clone(this.people.get(id) ?? null);
+  }
+  async getPersonByEmail(email: string) {
+    const e = email.toLowerCase();
+    for (const p of this.people.values()) if (p.email.toLowerCase() === e) return clone(p);
+    return null;
+  }
+
+  async putMembership(m: Membership) {
+    this.memberships.set(`${m.teamId}:${m.personId}`, clone(m));
+  }
+  async getMembership(teamId: string, personId: string) {
+    return clone(this.memberships.get(`${teamId}:${personId}`) ?? null);
+  }
+  async listMemberships(q: { teamId?: string; personId?: string }) {
+    return [...this.memberships.values()]
+      .filter((m) => (!q.teamId || m.teamId === q.teamId) && (!q.personId || m.personId === q.personId))
+      .map(clone);
+  }
+
+  // ----- rooms -----
+  async putRoom(room: Room) {
+    for (const r of this.rooms.values()) {
+      if (r.teamId === room.teamId && r.slug === room.slug && r.id !== room.id) {
+        throw new StoreError("unique", `Room slug "${room.slug}" is taken in this team.`);
+      }
+    }
+    this.rooms.set(room.id, clone(room));
+  }
+  async getRoom(id: string) {
+    return clone(this.rooms.get(id) ?? null);
+  }
+  async getRoomBySlug(teamId: string, slug: string) {
+    for (const r of this.rooms.values()) if (r.teamId === teamId && r.slug === slug) return clone(r);
+    return null;
+  }
+  async listRooms(teamId: string) {
+    return [...this.rooms.values()].filter((r) => r.teamId === teamId).map(clone);
+  }
+  async addRoomMember(m: RoomMember) {
+    this.roomMembers.set(`${m.roomId}:${m.personId}`, clone(m));
+  }
+  async removeRoomMember(roomId: string, personId: string) {
+    this.roomMembers.delete(`${roomId}:${personId}`);
+  }
+  async isRoomMember(roomId: string, personId: string) {
+    return this.roomMembers.has(`${roomId}:${personId}`);
+  }
+  async listRoomMembers(roomId: string) {
+    return [...this.roomMembers.values()].filter((m) => m.roomId === roomId).map(clone);
+  }
+
+  // ----- agents and read links -----
+  async putAgent(agent: Agent) {
+    this.agents.set(agent.id, clone(agent));
+  }
+  async getAgent(id: string) {
+    return clone(this.agents.get(id) ?? null);
+  }
+  async getAgentByTokenHash(tokenHash: string) {
+    for (const a of this.agents.values()) if (a.tokenHash === tokenHash) return clone(a);
+    return null;
+  }
+  async listAgents(q: { personId?: string; teamId?: string }) {
+    return [...this.agents.values()]
+      .filter((a) => (!q.personId || a.personId === q.personId) && (!q.teamId || a.teamId === q.teamId))
+      .map(clone);
+  }
+  async putReadLink(link: ReadLink) {
+    this.readLinks.set(link.id, clone(link));
+  }
+  async getReadLinkByTokenHash(tokenHash: string) {
+    for (const l of this.readLinks.values()) if (l.tokenHash === tokenHash) return clone(l);
+    return null;
+  }
+  async listReadLinks(roomId: string) {
+    return [...this.readLinks.values()].filter((l) => l.roomId === roomId).map(clone);
+  }
+
+  // ----- items, links -----
+  async getItem(id: string) {
+    return clone(this.items.get(id) ?? null);
+  }
+  async listItems(roomId: string, q?: { kinds?: ItemKind[] }) {
+    return [...this.items.values()]
+      .filter((i) => i.roomId === roomId && (!q?.kinds || q.kinds.includes(i.kind)))
+      .sort(cmpCreated)
+      .map(clone);
+  }
+  async listLinks(roomId: string) {
+    return [...this.links.values()].filter((l) => l.roomId === roomId).map(clone);
+  }
+  async linksFor(itemId: string) {
+    return [...this.links.values()].filter((l) => l.fromId === itemId || l.toId === itemId).map(clone);
+  }
+  async nextNumber(roomId: string, kind: NumberKind) {
+    const key = `${roomId}:${kind}`;
+    const n = (this.counters.get(key) ?? 0) + 1;
+    this.counters.set(key, n);
+    return n;
+  }
+
+  // ----- commit -----
+  async commit(c: Commit): Promise<CommitResult> {
+    if (!this.rooms.has(c.roomId)) return err("not_found", `Room ${c.roomId} does not exist.`);
+
+    const created = new Map<string, Item>();
+    for (const raw of c.create ?? []) {
+      const v = validateItem(raw);
+      if (!v.ok) return v;
+      const item = v.value;
+      if (item.roomId !== c.roomId) return invalid(`Item ${item.id} belongs to room ${item.roomId}, not ${c.roomId}.`);
+      if (item.version !== 1) return invalid(`New item ${item.id} must have version 1.`);
+      if (this.items.has(item.id) || created.has(item.id)) return err("exists", `Item ${item.id} already exists.`);
+      created.set(item.id, item);
+    }
+
+    const updated = new Map<string, Item>();
+    for (const { item: raw, expectedVersion } of c.update ?? []) {
+      const v = validateItem(raw);
+      if (!v.ok) return v;
+      const next = v.value;
+      const current = this.items.get(next.id);
+      if (!current) return err("not_found", `Item ${next.id} does not exist.`);
+      if (current.roomId !== c.roomId || next.roomId !== c.roomId) return invalid(`Item ${next.id} is not in room ${c.roomId}.`);
+      if (current.version !== expectedVersion) {
+        return err(
+          "conflict",
+          `Item ${next.id} changed since you read it (stored version ${current.version}, you expected ${expectedVersion}). Read it again and retry.`,
+        );
+      }
+      if (next.version !== expectedVersion + 1) return invalid(`Updated item ${next.id} must have version ${expectedVersion + 1}.`);
+      if (next.kind !== current.kind) return invalid(`Item ${next.id} cannot change kind.`);
+      if (next.createdAt !== current.createdAt || next.author.personId !== current.author.personId) {
+        return invalid(`Item ${next.id}: createdAt and author cannot change.`);
+      }
+      if (updated.has(next.id) || created.has(next.id)) return invalid(`Item ${next.id} appears twice in one commit.`);
+      updated.set(next.id, next);
+    }
+
+    const newLinks: Link[] = [];
+    const linkKeys = new Set([...this.links.values()].map((l) => `${l.fromId}|${l.toId}|${l.kind}`));
+    for (const raw of c.links ?? []) {
+      const v = validateLink(raw);
+      if (!v.ok) return v;
+      const link = v.value;
+      if (link.roomId !== c.roomId) return invalid(`Link ${link.id} belongs to room ${link.roomId}, not ${c.roomId}.`);
+      for (const end of [link.fromId, link.toId]) {
+        const it = created.get(end) ?? this.items.get(end);
+        if (!it) return err("not_found", `Link ${link.id}: item ${end} does not exist.`);
+        if (it.roomId !== c.roomId) return invalid(`Link ${link.id}: links cannot cross rooms (item ${end} is in another room).`);
+      }
+      const key = `${link.fromId}|${link.toId}|${link.kind}`;
+      if (linkKeys.has(key) || this.links.has(link.id)) return err("exists", `Link ${link.fromId} ${link.kind} ${link.toId} already exists.`);
+      linkKeys.add(key);
+      newLinks.push(link);
+    }
+
+    // All checks passed: apply.
+    for (const i of created.values()) this.items.set(i.id, clone(i));
+    for (const i of updated.values()) this.items.set(i.id, clone(i));
+    for (const l of newLinks) this.links.set(l.id, clone(l));
+
+    const log = this.events.get(c.roomId) ?? [];
+    const event: Event = {
+      id: newId("evt"),
+      roomId: c.roomId,
+      seq: log.length + 1,
+      at: c.at,
+      author: clone(c.author),
+      type: c.type,
+      payload: {
+        items: [...created.values(), ...updated.values()].map(clone),
+        links: newLinks.map(clone),
+        ...(c.meta ? { meta: clone(c.meta) } : {}),
+      },
+    };
+    log.push(event);
+    this.events.set(c.roomId, log);
+    return ok(clone(event));
+  }
+
+  async timeline(q: TimelineQuery): Promise<Event[]> {
+    const limit = q.limit ?? 100;
+    let list = (this.events.get(q.roomId) ?? []).filter(
+      (e) =>
+        e.seq > (q.afterSeq ?? 0) &&
+        (!q.authorPersonId || e.author.personId === q.authorPersonId) &&
+        (!q.kinds || eventKinds(e).some((k) => q.kinds!.includes(k))),
+    );
+    if (q.order === "desc") list = [...list].reverse();
+    return list.slice(0, limit).map(clone);
+  }
+
+  async inbox(q: InboxQuery): Promise<MessageItem[]> {
+    const agentIds = (await this.listAgents({ personId: q.personId })).map((a) => a.id);
+    const items = await this.listItems(q.roomId);
+    const all = inboxFor(items, { personId: q.personId, agentIds });
+    return q.limit ? all.slice(-q.limit) : all;
+  }
+}

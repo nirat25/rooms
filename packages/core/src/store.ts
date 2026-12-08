@@ -1,0 +1,135 @@
+/**
+ * The Store interface. Adapters (memory here; SQLite and Postgres in
+ * packages/store) all pass the same contract suite in src/testing/contract.ts.
+ *
+ * Writes to a room go through `commit`: one call applies state changes and
+ * appends exactly one event, all or nothing. Item updates are compare-and-set
+ * on `version`, which makes claims atomic.
+ */
+import type { Event, EventType } from "./events";
+import type { Result } from "./result";
+import type {
+  Agent,
+  Author,
+  Item,
+  ItemKind,
+  Link,
+  Membership,
+  MessageItem,
+  Person,
+  ReadLink,
+  Room,
+  RoomMember,
+  Team,
+} from "./schemas";
+
+export type StoreErrorCode = "unique" | "not_found";
+
+/** Thrown for unique-key violations on teams, people and rooms. */
+export class StoreError extends Error {
+  readonly code: StoreErrorCode;
+  constructor(code: StoreErrorCode, message: string) {
+    super(message);
+    this.name = "StoreError";
+    this.code = code;
+  }
+}
+
+export interface Commit {
+  roomId: string;
+  type: EventType;
+  author: Author;
+  /** ISO timestamp for the event. */
+  at: string;
+  /** New items. version must be 1. Ids must be new. */
+  create?: Item[];
+  /**
+   * Updated items. `item.version` must equal `expectedVersion + 1`, and the
+   * stored version must equal `expectedVersion`, or the whole commit fails
+   * with code "conflict".
+   */
+  update?: Array<{ item: Item; expectedVersion: number }>;
+  /** New links. Both ends must be items of `roomId`. */
+  links?: Link[];
+  /** Small extra facts stored in the event payload. */
+  meta?: Record<string, unknown>;
+}
+
+/** Ok value is the appended event. Failure codes: invalid, conflict, not_found, exists. */
+export type CommitResult = Result<Event>;
+
+export interface TimelineQuery {
+  roomId: string;
+  /** Only events with seq greater than this. */
+  afterSeq?: number;
+  /** Max events returned. Default 100. */
+  limit?: number;
+  /** Keep events that touched any of these item kinds ("link" for link-only events). */
+  kinds?: Array<ItemKind | "link">;
+  /** Keep events written by this person (any of their agents). */
+  authorPersonId?: string;
+  /** "asc" (default) = oldest first after afterSeq. "desc" = newest first. */
+  order?: "asc" | "desc";
+}
+
+export interface InboxQuery {
+  roomId: string;
+  personId: string;
+  limit?: number;
+}
+
+export type NumberKind = "task" | "decision";
+
+export interface Store {
+  // ----- teams, people, memberships -----
+  putTeam(team: Team): Promise<void>;
+  getTeam(id: string): Promise<Team | null>;
+  getTeamBySlug(slug: string): Promise<Team | null>;
+
+  putPerson(person: Person): Promise<void>;
+  getPerson(id: string): Promise<Person | null>;
+  getPersonByEmail(email: string): Promise<Person | null>;
+
+  putMembership(m: Membership): Promise<void>;
+  getMembership(teamId: string, personId: string): Promise<Membership | null>;
+  listMemberships(q: { teamId?: string; personId?: string }): Promise<Membership[]>;
+
+  // ----- rooms and room members -----
+  putRoom(room: Room): Promise<void>;
+  getRoom(id: string): Promise<Room | null>;
+  getRoomBySlug(teamId: string, slug: string): Promise<Room | null>;
+  listRooms(teamId: string): Promise<Room[]>;
+  addRoomMember(m: RoomMember): Promise<void>;
+  removeRoomMember(roomId: string, personId: string): Promise<void>;
+  isRoomMember(roomId: string, personId: string): Promise<boolean>;
+  listRoomMembers(roomId: string): Promise<RoomMember[]>;
+
+  // ----- agents and read links (token hashes only) -----
+  putAgent(agent: Agent): Promise<void>;
+  getAgent(id: string): Promise<Agent | null>;
+  getAgentByTokenHash(tokenHash: string): Promise<Agent | null>;
+  listAgents(q: { personId?: string; teamId?: string }): Promise<Agent[]>;
+  putReadLink(link: ReadLink): Promise<void>;
+  getReadLinkByTokenHash(tokenHash: string): Promise<ReadLink | null>;
+  listReadLinks(roomId: string): Promise<ReadLink[]>;
+
+  // ----- items, links, events -----
+  getItem(id: string): Promise<Item | null>;
+  /** All items of a room, oldest first. */
+  listItems(roomId: string, q?: { kinds?: ItemKind[] }): Promise<Item[]>;
+  /** All links of a room. */
+  listLinks(roomId: string): Promise<Link[]>;
+  /** Links where the item is either end. */
+  linksFor(itemId: string): Promise<Link[]>;
+  /** Reserve the next per-room number (T-n for tasks, D-n for decisions). Atomic. Gaps are allowed. */
+  nextNumber(roomId: string, kind: NumberKind): Promise<number>;
+
+  /** Apply one write and append one event, atomically. */
+  commit(c: Commit): Promise<CommitResult>;
+
+  timeline(q: TimelineQuery): Promise<Event[]>;
+  /** Messages addressed to the person or any of their agents, plus replies in threads they started. */
+  inbox(q: InboxQuery): Promise<MessageItem[]>;
+
+  close?(): Promise<void>;
+}
