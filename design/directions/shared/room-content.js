@@ -3,10 +3,10 @@
    Directions must not edit this file; derive views from it. */
 (function () {
   const people = {
-    maya: { id: "maya", name: "Maya", role: "Founder" },
-    dev: { id: "dev", name: "Dev", role: "Product" },
-    sam: { id: "sam", name: "Sam", role: "Engineering" },
-    lena: { id: "lena", name: "Lena", role: "Growth" },
+    maya: { id: "maya", name: "Maya", last: "Okafor", initials: "MO", role: "Founder" },
+    dev: { id: "dev", name: "Dev", last: "Rao", initials: "DR", role: "Product" },
+    sam: { id: "sam", name: "Sam", last: "Lindqvist", initials: "SL", role: "Engineering" },
+    lena: { id: "lena", name: "Lena", last: "Brandt", initials: "LB", role: "Growth" },
   };
   // Each AI belongs to one person and runs on one machine (or a cloud runner).
   const agents = {
