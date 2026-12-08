@@ -76,5 +76,26 @@ Rules from it (round 3 must meet all):
 5. One focal point: the Pricing beam and the red wedge. Everything else is quieter so the eye lands on red first.
 6. Empty floor is allowed. The room must breathe.
 
+## Round 4: complete rethink (8 Dec 2026)
+Owner: "We need not only one more round but a complete rethink on how to present everything in rooms. Current design looks very basic and childish. We need much better design and touch and feel. It should look very refined and polished. Maybe we build red brick walls or something. Don't take my word for it as prescriptive. Why don't you pick all the skills from skills repository?"
+
+Diagnosis (why it read as childish):
+1. Code-drawn primitives with flat materials. The render-path notes put this rung at 5 to 7 out of 10; polish rounds stop moving the score (ours: 6, 6).
+2. Words painted onto 3D boxes as textures. They shear, blur and look like stickers. Words and product UI belong in crisp HTML laid over the picture.
+3. A toy camera: orthographic isometric reads as a board game or an infographic.
+4. Pins, stems and wedges as symbols, instead of real objects a team would have in a real room.
+
+Rules for round 4:
+- Real materials, real light: generated plates set the art direction; the live scene is built to match them (textures and baked light), not drawn from primitives.
+- All words and controls are HTML over the picture, anchored to places in the room. Nothing is painted on geometry.
+- A perspective camera at human height, with real depth. Smooth moves between places; full-screen reading views stay.
+- One attention colour, used once. People keep their two-initial discs (owner decision).
+- Keep from earlier owner decisions: hallway walk between rooms, glass only on chrome, full-screen reading views, signatures.
+
+Directions (seeded, then shaped by the owner's sources: architecture and interiors, art movements, a material):
+- Mill: a converted 1880s brick mill workroom. Brick, steel windows, oak. Tasks on a steel rail, the decision on a framed board, evidence on the worktable. Attention: one red enamel clip.
+- Gallery: a concrete-and-travertine museum room. The decision is a lit plaque, evidence sits in glass vitrines, the timeline is a walnut ledge, rooms open in an enfilade. Attention: one red dot.
+- Atelier: a Japanese-modernist workroom of backlit washi screens, hinoki and tatami. Tasks are sheets on the screens, the decision is a scroll in the alcove, rooms connect by an engawa corridor and sliding screens. Attention: one vermilion seal. People's discs become personal seals.
+
 ## Open
-- Round 2: a bolder pass on Proun Room with a new seed.
+- Round 4: owner picks a material direction from the plates; then a live vertical slice.
