@@ -1,0 +1,25 @@
+{
+  "name": "@rooms/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rooms domain model, task lifecycle, store interface, memory store and contract tests. Web-standard APIs only.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/contract.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
