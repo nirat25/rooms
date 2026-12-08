@@ -89,6 +89,9 @@ export interface Store {
   putPerson(person: Person): Promise<void>;
   getPerson(id: string): Promise<Person | null>;
   getPersonByEmail(email: string): Promise<Person | null>;
+  /** Sign-in secret for a person, stored as an opaque hash string (the caller hashes). Never returned with the Person. */
+  setPasswordHash(personId: string, hash: string): Promise<void>;
+  getPasswordHash(personId: string): Promise<string | null>;
 
   putMembership(m: Membership): Promise<void>;
   getMembership(teamId: string, personId: string): Promise<Membership | null>;

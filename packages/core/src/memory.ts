@@ -35,6 +35,7 @@ const cmpCreated = (a: Item, b: Item) =>
 export class MemoryStore implements Store {
   private teams = new Map<string, Team>();
   private people = new Map<string, Person>();
+  private passwordHashes = new Map<string, string>();
   private memberships = new Map<string, Membership>();
   private rooms = new Map<string, Room>();
   private roomMembers = new Map<string, RoomMember>();
@@ -76,6 +77,13 @@ export class MemoryStore implements Store {
     const e = email.toLowerCase();
     for (const p of this.people.values()) if (p.email.toLowerCase() === e) return clone(p);
     return null;
+  }
+  async setPasswordHash(personId: string, hash: string) {
+    if (!this.people.has(personId)) throw new StoreError("not_found", `Person ${personId} does not exist.`);
+    this.passwordHashes.set(personId, hash);
+  }
+  async getPasswordHash(personId: string) {
+    return this.passwordHashes.get(personId) ?? null;
   }
 
   async putMembership(m: Membership) {

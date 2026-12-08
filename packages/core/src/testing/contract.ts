@@ -79,6 +79,16 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect((await store.getRoom(s.launch.id))?.name).toBe("Launch renamed");
       });
 
+      it("stores a password hash per person, apart from the Person record", async () => {
+        const { store, s } = await fresh();
+        expect(await store.getPasswordHash(s.sam.id)).toBeNull();
+        await store.setPasswordHash(s.sam.id, "hash-one");
+        await store.setPasswordHash(s.sam.id, "hash-two");
+        expect(await store.getPasswordHash(s.sam.id)).toBe("hash-two");
+        expect(await store.getPerson(s.sam.id)).toEqual(s.sam);
+        await expect(store.setPasswordHash("nope", "x")).rejects.toBeInstanceOf(StoreError);
+      });
+
       it("adds and removes room members", async () => {
         const { store, s } = await fresh();
         expect(await store.isRoomMember(s.launch.id, s.dev.id)).toBe(true);
