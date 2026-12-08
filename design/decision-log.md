@@ -23,12 +23,18 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 - 8 Dec 2026: liquid glass and "cool animations" are wanted for the human-readable side (from the plan approval).
 
 ## Owner-decided style (the critic may not reverse)
-- None yet.
+- 8 Dec 2026: the chosen direction is Proun Room. Owner: "Proun Room".
+- Liquid glass stays (from the plan approval). It must earn its place: glass only on chrome over the 3D room, never under reading text.
 
-## Must survive
-- None yet (set when the owner chooses).
+## Must survive (Proun Room)
+- The room overview: a room you can see into; decisions on the back wall, tasks on the side wall, the timeline on the floor.
+- Paper, black and one red. Red means "needs a human" only.
+- Task-state encoding: outline = open, solid black = claimed, grey = done.
+- The signature format "Person · AI on machine" on every item.
+- The Decisions page: large claim headline, needs-a-look line with two plain actions, pulled dissent quote, ruled Options/Evidence column with the struck-through rejected option.
 
 ## Rejected (do not offer again)
+- 8 Dec 2026: Skyspace (single column around a coloured disc) and Carlton (Memphis furniture cabinets), not chosen.
 - 8 Dec 2026: Line (transit signage), Ledger (lab notebook), Dispatch (newspaper front page). Owner: "All 3 options are shit. We need a completely fresh perspective and a new direction." Do not offer print or signage metaphors again (posters, newspapers, notebooks, departure boards, ledgers).
 
 ## Lessons all three critics agreed on (apply to every direction)
@@ -56,4 +62,4 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 - Carlton 6/10: Memphis furniture, one cabinet per person. Keep: the Decision column. Fix: five unrelated textures, the pink dome is not a gauge, composer cuts content.
 
 ## Open
-- Owner chooses a direction after round 1.
+- Round 2: a bolder pass on Proun Room with a new seed.
