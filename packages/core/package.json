@@ -8,7 +8,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./src/testing/contract.ts"
+    "./testing": "./src/testing/contract.ts",
+    "./testing/fixtures": "./src/testing/fixtures.ts"
   },
   "sideEffects": false,
   "scripts": {
