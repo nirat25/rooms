@@ -38,6 +38,10 @@ async function createStore(): Promise<Store> {
     await store.migrate();
     return store;
   }
+  if (process.env.NODE_ENV === "production") {
+    // A memory store in production would lose every write on restart. Refuse instead.
+    throw new Error("No database configured: set DATABASE_URL (Postgres) or ROOMS_SQLITE_PATH (SQLite).");
+  }
   return new MemoryStore();
 }
 
