@@ -20,6 +20,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@rooms/store": "file:../store",
+    "@types/node": "^24.19.4",
+    "rolldown": "^1.4.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
