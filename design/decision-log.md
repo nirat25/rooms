@@ -64,5 +64,15 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 - Skyspace 6/10: one calm column with a coloured disc (Turrell). Fix: disc too big, glass tabs bleed colour, dolly transition reads as a bug, composer misaligned.
 - Carlton 6/10: Memphis furniture, one cabinet per person. Keep: the Decision column. Fix: five unrelated textures, the pink dome is not a gauge, composer cuts content.
 
+## Round 2 feedback (8 Dec 2026)
+Owner on the round-2 room overview: "Holy shit! The pro launch room is looking horrible. It's like a big bowl full of malarkey."
+Rules from it (round 3 must meet all):
+1. The 3D room is a map, not a reader. Reading happens in the full-screen views.
+2. At most seven objects in the room carry words, and every word is at least 16 px on screen at 1440. No signatures, dates, quotes, AI names or timeline captions in the room.
+3. Group, do not list: tasks are three stacks with a count; evidence is two small stacks (for, against) with no text; the timeline is a row of markers with only the newest labelled.
+4. People are four discs with initials, nothing else in the room (no pillars, no AI plinths). AIs live on the People page.
+5. One focal point: the Pricing beam and the red wedge. Everything else is quieter so the eye lands on red first.
+6. Empty floor is allowed. The room must breathe.
+
 ## Open
 - Round 2: a bolder pass on Proun Room with a new seed.
