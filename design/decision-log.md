@@ -24,7 +24,7 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 
 ## Owner-decided style (the critic may not reverse)
 - 8 Dec 2026: the chosen direction is Proun Room. Owner: "Proun Room".
-- 8 Dec 2026: people disc icons. Owner: "I like the people profile icons please keep them in the prototype" (confirmed: Skyspace's round disc). Each person has a solid disc beside their name; never red, never the only identity mark. This overrides lesson 1 for person marks.
+- 8 Dec 2026: people disc icons. Owner: "I like the people profile icons please keep them in the prototype" (confirmed: Skyspace's round disc). Each person has a solid disc with their initial (owner: "With their initials") beside their name; never red, never the only identity mark. This overrides lesson 1 for person marks.
 - Liquid glass stays (from the plan approval). It must earn its place: glass only on chrome over the 3D room, never under reading text.
 
 ## Must survive (Proun Room)
