@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "prebuild": "npm --prefix ../packages/engine ci && npm --prefix ../packages/core ci",
+    "prebuild": "npm --prefix ../packages/core ci && npm --prefix ../packages/engine ci && npm --prefix ../packages/store ci && npm --prefix ../packages/mcp ci",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
@@ -13,16 +13,20 @@
   "dependencies": {
     "@rooms/core": "file:../packages/core",
     "@rooms/engine": "file:../packages/engine",
+    "@rooms/mcp": "file:../packages/mcp",
+    "@rooms/store": "file:../packages/store",
     "@xyflow/react": "12.11.2",
     "next": "16.2.9",
     "next-auth": "^4.24.14",
+    "pg": "^8.13.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24",
+    "@types/pg": "^8.11.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",

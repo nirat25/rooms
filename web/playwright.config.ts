@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT || "3100");
@@ -9,6 +12,10 @@ const GATED_ALLOWED = "allowed-person@example.com, Second-Allowed@example.com";
 
 // Fixed test values: CI needs no secrets, and a developer's env cannot leak in.
 const TEST_SECRET = "playwright-test-secret-not-for-production";
+
+// A fresh SQLite file per run, so the suite exercises a real adapter. Workers re-read this
+// file and must see the same folder, so the main process records it in the environment.
+const E2E_DIR = (process.env.ROOMS_E2E_DIR ||= mkdtempSync(join(tmpdir(), "rooms-e2e-")));
 
 export default defineConfig({
   testDir: "./tests",
@@ -55,6 +62,9 @@ export default defineConfig({
         NEXTAUTH_URL: BASE_URL,
         ROOMS_ALLOWED_EMAILS: "",
         MOCK_AI: "1",
+        // Never a real database: DATABASE_URL is blanked, SQLite is a temp file.
+        DATABASE_URL: "",
+        ROOMS_SQLITE_PATH: join(E2E_DIR, "main.db"),
       },
     },
     {
@@ -71,6 +81,8 @@ export default defineConfig({
         ROOMS_ALLOWED_EMAILS: GATED_ALLOWED,
         NEXT_DIST_DIR: ".next-gated",
         MOCK_AI: "1",
+        DATABASE_URL: "",
+        ROOMS_SQLITE_PATH: join(E2E_DIR, "gated.db"),
       },
     },
   ],
