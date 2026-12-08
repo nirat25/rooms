@@ -1,0 +1,54 @@
+# Room UI — design decision log
+
+Method: the flagship-site-director direction process (seeded directions, moving drafts, owner chooses by feel, independent critic, bolder second pass), applied to the room UI only. Updated every round.
+
+## Buyer and value
+- **Who:** a small team whose members each work through their own AI (Claude, ChatGPT, Codex, Cursor, Claude Code, Gemini) on their own machines.
+- **Their job in the room:** see what changed, what is decided, who and which AI holds which task, and what needs a human look; then respond (agree, raise a concern, claim, reply).
+- **Value moments:**
+  1. The one thing that needs a human look is impossible to miss.
+  2. Every contribution is signed: the person and the AI (and machine) that wrote it.
+  3. A decision shows its options, its evidence and who agrees, in one place.
+  4. Reopening a decision shows its impact (typed links) on tasks and other decisions.
+  5. Two AIs hand off a task without stepping on each other (claims).
+- **Interface thesis:** Rooms helps a team that works through many AIs keep one live picture of the project by making every contribution feel signed and the one thing that needs attention impossible to miss.
+- **Dominant object:** the room's state (decisions and tasks); items are signed contributions.
+- **Most important state change:** an AI posts a result that changes a decision's status (check not met → reopen proposed), and the impact reaches tasks.
+
+## Decided (owner's words, date)
+- 8 Dec 2026, scope: "Room UI only."
+- 8 Dec 2026, sources: "Use that randomly generated seed number to come up with other creative directions, or be bold." Plus architecture or interior, and art movements.
+- 8 Dec 2026, boldness: "Bold but usable."
+- 8 Dec 2026, media: generated stills may be made with the Codex CLI; the owner makes any generated video himself (Google tools). Ask before each paid use.
+- 8 Dec 2026: liquid glass and "cool animations" are wanted for the human-readable side (from the plan approval).
+
+## Owner-decided style (the critic may not reverse)
+- None yet.
+
+## Must survive
+- None yet (set when the owner chooses).
+
+## Rejected (do not offer again)
+- 8 Dec 2026: Line (transit signage), Ledger (lab notebook), Dispatch (newspaper front page). Owner: "All 3 options are shit. We need a completely fresh perspective and a new direction." Do not offer print or signage metaphors again (posters, newspapers, notebooks, departure boards, ledgers).
+
+## Lessons all three critics agreed on (apply to every direction)
+1. Colour means one thing. Person identity by name (or a non-colour mark), not saturated text colours. One attention colour, used nowhere else.
+2. The biggest type goes to the most important content (the decision sentence, the failed check), never to labels or the room name.
+3. Say each fact once (no eyebrow repeating the headline, no "serves D-1" on every card, no room name in three places).
+4. Navigation and the composer never float over content or hide it; no fade washes.
+5. One shape language per direction. Metadata at 13 px or more with readable contrast.
+6. Dark mode is designed, not inverted.
+
+## Budgets
+- Round-1 drafts: self-contained HTML, no images over 300 KB each, total under 2 MB per direction. Generated stills only in round 2, for the chosen direction.
+- Round time: about one working session per round.
+
+## Facts and proof
+- All room content is sample data (`design/directions/shared/room-content.js`), labelled as sample.
+
+## Ownership
+- Orchestrator: this log, `design/directions/shared/`.
+- Builders: one folder each under `design/directions/<slug>/`.
+
+## Open
+- Owner chooses a direction after round 1.
