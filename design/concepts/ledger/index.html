@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rooms · Ledger · Acme / Pro launch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f5efdf; --paper-2: #ece4cf; --slip: #fffcf3; --ink: #1b1a17; --mute: #6b6555; --rule: #d9cfb6; --margin: #cdbf9f;
+  --stamp: #b3261e;
+  --maya: #6b2d7c; --dev: #1f4fa3; --sam: #1f7a55; --lena: #a8650f;
+  --glass-bg: rgba(255,251,240,.5); --glass-edge: rgba(255,255,255,.9); --glass-shadow: rgba(60,45,20,.2); --glass-solid: #fbf6e8; --thumb: rgba(255,255,255,.8);
+  --serif: "Newsreader", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #171510; --paper-2: #211e17; --slip: #26221a; --ink: #f0eadb; --mute: #a29b88; --rule: #34301f; --margin: #4a4430;
+  --stamp: #ff6a5c;
+  --maya: #cf93e6; --dev: #8aaef5; --sam: #62d19e; --lena: #eaad52;
+  --glass-bg: rgba(48,43,32,.5); --glass-edge: rgba(255,255,255,.2); --glass-shadow: rgba(0,0,0,.55); --glass-solid: #2a261c; --thumb: rgba(255,255,255,.15);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #171510; --paper-2: #211e17; --slip: #26221a; --ink: #f0eadb; --mute: #a29b88; --rule: #34301f; --margin: #4a4430;
+    --stamp: #ff6a5c;
+    --maya: #cf93e6; --dev: #8aaef5; --sam: #62d19e; --lena: #eaad52;
+    --glass-bg: rgba(48,43,32,.5); --glass-edge: rgba(255,255,255,.2); --glass-shadow: rgba(0,0,0,.55); --glass-solid: #2a261c; --thumb: rgba(255,255,255,.15);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 19px/1.55 var(--serif); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; text-wrap: pretty; padding-bottom: 150px; }
+button, input, select { font: inherit; color: inherit; }
+h1,h2,h3,p { margin: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+.mono { font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+
+/* glass: tabs, composer, dialog */
+.glass { position: relative; background: var(--glass-solid); isolation: isolate; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-bg); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
+}
+.glass { box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 rgba(0,0,0,.05), 0 0 0 .5px rgba(60,45,20,.18), 0 12px 30px -10px var(--glass-shadow); }
+.glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.4), rgba(255,255,255,0) 40%); mix-blend-mode: soft-light; }
+
+/* edge tabs */
+.ribbons { position: fixed; z-index: 20; right: 18px; top: 96px; width: 124px; padding: 5px; border-radius: 22px; display: flex; flex-direction: column; }
+.thumb { position: absolute; z-index: 0; left: 5px; right: 5px; top: 0; height: 42px; border-radius: 17px; background: var(--thumb);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(60,45,20,.18), 0 0 0 .5px rgba(60,45,20,.12);
+  transition: transform .5s cubic-bezier(.3,1.25,.4,1), height .3s; }
+.tab { position: relative; z-index: 1; height: 42px; border: 0; background: none; text-align: left; padding: 0 16px; border-radius: 17px; cursor: pointer; font: 500 17px var(--serif); color: var(--mute); transition: color .2s; }
+.tab[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.tab i { font: 400 11px var(--mono); margin-right: 8px; opacity: .6; font-style: normal; }
+
+.page { width: min(1040px, calc(100% - 200px)); margin: 0 auto 0 max(48px, calc((100% - 1040px) / 2 - 40px)); padding-top: 56px; }
+.view[hidden] { display: none; } .view { animation: viewin .4s var(--ease); }
+@keyframes viewin { from { opacity: 0; } }
+
+.title { display: grid; grid-template-columns: 172px 1fr; align-items: end; padding-bottom: 22px; border-bottom: 2px solid var(--ink); }
+.title .vol { align-self: start; padding-top: 12px; }
+.title h1 { font-weight: 500; font-style: italic; font-size: clamp(56px, 8vw, 104px); line-height: .95; letter-spacing: -.025em; }
+.title .sub { margin-top: 14px; color: var(--mute); font-size: 18px; }
+.byline { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; padding: 14px 0 14px 172px; border-bottom: 1px solid var(--rule); }
+.byline .mono { margin-right: 4px; }
+.hand { border: 0; background: none; cursor: pointer; padding: 0 0 3px; font: italic 500 22px var(--serif); color: var(--c); background-image: linear-gradient(var(--c), var(--c)); background-size: 0% 2px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size .3s var(--ease); }
+.hand:hover, .hand[aria-pressed="true"] { background-size: 100% 2px; }
+.byline select { margin-left: auto; font: 500 13px var(--mono); background: var(--slip); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px; }
+
+/* entries */
+.entry { display: grid; grid-template-columns: 172px 1fr; position: relative; border-bottom: 1px solid var(--rule); }
+.entry .mg { position: relative; padding: 28px 28px 0 0; text-align: right; border-right: 1px solid var(--margin); }
+.mg .no { font: 500 12px var(--mono); color: var(--mute); letter-spacing: .06em; }
+.mg .dt { font-size: 20px; font-weight: 500; font-variant-numeric: lining-nums; line-height: 1.2; margin-top: 2px; }
+.mg .yr { font: 400 12px var(--mono); color: var(--mute); }
+.glyph { position: absolute; right: -11px; top: 34px; background: var(--c); z-index: 2; box-shadow: 0 0 0 5px var(--paper); }
+.g-circle { width: 22px; height: 22px; border-radius: 50%; }
+.g-bar { width: 12px; height: 44px; border-radius: 2px; right: -6px; top: 26px; }
+.g-square { width: 20px; height: 20px; border-radius: 2px; right: -10px; }
+.g-square-open { width: 20px; height: 20px; border-radius: 2px; right: -10px; background: var(--paper); box-shadow: 0 0 0 5px var(--paper), inset 0 0 0 3.5px var(--c); }
+.entry .bd { padding: 26px 0 30px 34px; min-width: 0; }
+.entry h3 { font-weight: 600; font-size: 28px; line-height: 1.2; letter-spacing: -.01em; margin: 2px 0 8px; max-width: 26em; }
+.entry .tx { max-width: 38em; color: color-mix(in srgb, var(--ink) 88%, transparent); }
+.sign { display: inline-flex; align-items: baseline; gap: 6px; margin-top: 14px; border: 0; background: none; cursor: pointer; padding: 0; text-align: left; }
+.sign em { font-size: 22px; font-weight: 500; color: var(--c); border-bottom: 2px solid var(--c); padding-bottom: 1px; }
+.sign span { font: 400 12.5px var(--mono); color: var(--mute); }
+.sign:hover em { border-bottom-style: dashed; }
+.ref { display: inline-block; margin-left: 14px; font: 500 12px var(--mono); letter-spacing: .04em; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); }
+.reply { margin: 16px 0 0 4px; padding: 6px 0 4px 20px; border-left: 2px solid var(--margin); max-width: 34em; }
+.slipbox { margin-top: 14px; }
+.slipbox summary { cursor: pointer; list-style: none; font-style: italic; font-size: 18px; border-bottom: 1px dashed var(--ink); display: inline; }
+.slipbox summary::-webkit-details-marker { display: none; }
+.slips { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; max-width: 36em; }
+.slip { position: relative; background: var(--slip); border: 1px solid var(--rule); padding: 14px 18px 12px 22px; border-radius: 2px; box-shadow: 0 1px 0 var(--rule); }
+.slip::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 5px; background: var(--c); }
+.slip p { font-style: italic; font-size: 21px; line-height: 1.35; }
+.slip small { display: block; margin-top: 6px; font: 400 12.5px var(--mono); color: var(--mute); }
+.slip small b { font: italic 500 17px var(--serif); color: var(--c); margin-right: 4px; }
+
+/* result slip + stamp */
+.result { position: relative; display: grid; grid-template-columns: auto auto 1fr; gap: 6px 30px; align-items: end; background: var(--slip); border: 1px solid var(--ink); padding: 18px 22px; margin: 10px 0 4px; max-width: 34em; }
+.result .n { font: 500 clamp(40px, 6vw, 62px)/1 var(--mono); letter-spacing: -.04em; }
+.result .n small { display: block; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 6px; }
+.result .n.lim { color: var(--mute); }
+.stamp { display: inline-block; font: 600 19px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--stamp); border: 3px solid var(--stamp); outline: 1.5px solid var(--stamp); outline-offset: 3px; border-radius: 4px; padding: 10px 14px; transform: rotate(-5deg); mix-blend-mode: multiply; opacity: .92; white-space: nowrap; }
+:root[data-theme="dark"] .stamp { mix-blend-mode: normal; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .stamp { mix-blend-mode: normal; } }
+.stampwrap { grid-column: 3; justify-self: end; padding-right: 8px; }
+.lead .bd { padding-top: 22px; }
+.empty { padding: 40px 0 60px 206px; color: var(--mute); font-style: italic; }
+
+/* decision spread */
+.spread { display: grid; grid-template-columns: 1fr 1fr; margin-top: 40px; border: 1px solid var(--rule); background: var(--paper); position: relative; box-shadow: 0 30px 60px -40px rgba(60,45,20,.4); }
+.spread::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 70px; margin-left: -35px; pointer-events: none; z-index: 1; background: linear-gradient(90deg, transparent, rgba(60,45,20,.07) 45%, rgba(60,45,20,.13) 50%, rgba(60,45,20,.07) 55%, transparent); }
+.leaf { padding: 38px 48px 44px; position: relative; }
+.leaf + .leaf { border-left: 1px solid var(--rule); }
+.leaf .pg { position: absolute; bottom: 14px; font: 400 12px var(--mono); color: var(--mute); }
+.leaf:first-child .pg { left: 48px; } .leaf:last-child .pg { right: 48px; }
+.dh { display: flex; gap: 12px; align-items: center; }
+.leaf h2 { font-style: italic; font-weight: 500; font-size: 76px; line-height: .95; letter-spacing: -.025em; margin: 10px 0 8px; }
+.leaf .ch { font-size: 24px; font-weight: 600; line-height: 1.25; }
+.leaf .by { color: var(--mute); font-size: 16px; margin-top: 8px; }
+.sh { margin: 34px 0 12px; display: flex; align-items: center; gap: 12px; }
+.sh::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.opt { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.opt .box { width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 3px; margin-top: 4px; position: relative; }
+.opt.lead .box::after { content: ""; position: absolute; left: 3px; top: -8px; width: 9px; height: 18px; border: solid var(--ink); border-width: 0 3.5px 3.5px 0; transform: rotate(40deg); }
+.opt b { font-size: 22px; font-weight: 600; display: block; line-height: 1.25; }
+.opt .d { font-size: 18px; }
+.opt .n { color: var(--mute); font-size: 16px; font-style: italic; }
+.opt.cut b, .opt.cut .d { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--mute); }
+.sigs { display: grid; gap: 4px; }
+.sg { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 8px 0 6px; border-bottom: 1px solid var(--ink); }
+.sg em { font-size: 28px; font-weight: 500; color: var(--c); line-height: 1.1; }
+.sg .st { font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.sg .nt { grid-column: 1 / -1; font-size: 16px; font-style: italic; color: var(--mute); padding-top: 2px; }
+.sg.concern .st { color: var(--stamp); }
+.pasted { position: relative; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 18px; }
+.tbl td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+.tbl td:first-child { font: 500 12px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--mute); width: 120px; }
+.tbl .id { font: 500 13px var(--mono); }
+.tbl td:last-child { text-align: right; font: 400 12.5px var(--mono); color: var(--mute); }
+.tbl b { font-weight: 600; }
+.warn { margin-top: 12px; font-style: italic; color: var(--mute); font-size: 16px; }
+
+/* board */
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 0; }
+.colm { padding: 18px 22px 40px; min-height: 420px; }
+.colm + .colm { border-left: 1px solid var(--margin); }
+.colm:first-child { padding-left: 0; }
+.colm h3 { font-style: italic; font-weight: 500; font-size: 34px; display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }
+.colm h3 span { font: 400 12px var(--mono); color: var(--mute); font-style: normal; }
+.card { position: relative; background: var(--slip); border: 1px solid var(--rule); border-top: 4px solid var(--c); border-radius: 2px; padding: 14px 16px 14px; margin-bottom: 16px; box-shadow: 0 1px 0 var(--rule), 0 6px 14px -10px rgba(60,45,20,.5); }
+.card .id { font: 500 12px var(--mono); color: var(--mute); display: flex; justify-content: space-between; letter-spacing: .05em; }
+.card h4 { margin: 6px 0 12px; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.card .sg2 { display: block; }
+.card .sg2 em { font-size: 21px; font-weight: 500; color: var(--c); }
+.card .sg2 span { display: block; font: 400 12.5px var(--mono); color: var(--mute); }
+.card svg.sl { display: block; width: 140px; height: 8px; margin-top: 2px; overflow: visible; }
+.card svg.sl path { stroke: var(--c); stroke-width: 2; fill: none; stroke-linecap: round; }
+.card .serv { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule); font: 400 12px var(--mono); color: var(--mute); }
+.card .wait { font-style: italic; font-size: 16px; color: var(--ink); margin-top: 8px; }
+.card.unc { border-top-color: var(--margin); }
+.card .none { font-style: italic; color: var(--mute); }
+.card.done h4 { color: var(--mute); }
+
+/* composer */
+.composer { position: fixed; z-index: 20; bottom: 22px; left: max(48px, calc((100% - 1040px) / 2 - 40px)); width: min(640px, calc(100% - 280px)); margin-left: 206px; display: flex; gap: 10px; align-items: center; padding: 7px 8px 7px 22px; border-radius: 999px; }
+.composer input { flex: 1; min-width: 0; border: 0; background: none; font: italic 400 20px var(--serif); outline: none; padding: 8px 0; }
+.composer input::placeholder { color: var(--mute); }
+.composer:focus-within { box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 2px var(--ink), 0 12px 30px -10px var(--glass-shadow); }
+.btn { border: 0; cursor: pointer; background: var(--ink); color: var(--paper); font: 600 16px var(--serif); border-radius: 999px; padding: 9px 22px; transition: transform .15s var(--ease); }
+.btn:active { transform: scale(.96); }
+body::after { content: ""; position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; height: 110px; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--paper) 94%, transparent) 62%); }
+
+dialog { border: 0; padding: 0; background: none; color: var(--ink); max-width: min(420px, calc(100% - 28px)); }
+dialog::backdrop { background: rgba(30,22,8,.35); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+dialog[open] { animation: pop .4s cubic-bezier(.3,1.3,.4,1); }
+@keyframes pop { from { opacity: 0; transform: scale(.95) translateY(10px); } }
+.dlg { padding: 24px 26px 22px; border-radius: 28px; min-width: min(380px, 100%); }
+.dlg h3 { font-style: italic; font-weight: 500; font-size: 34px; line-height: 1.05; margin: 8px 0 6px; }
+.dlg p { margin: 8px 0; font-size: 18px; }
+.dlg .btn { margin-top: 10px; }
+
+.proto { position: fixed; z-index: 10; right: 18px; bottom: 30px; font: 400 11.5px var(--mono); display: flex; gap: 6px; align-items: center; color: var(--mute); flex-wrap: wrap; justify-content: flex-end; max-width: 300px; }
+.proto button { background: none; border: 1px solid var(--rule); color: var(--mute); padding: 3px 8px; border-radius: 6px; cursor: pointer; font: inherit; }
+.proto button:hover { color: var(--ink); border-color: var(--ink); }
+:root[data-clean] .proto { display: none; }
+
+@media (max-width: 1180px) {
+  .ribbons { top: auto; bottom: 16px; right: 50%; transform: translateX(50%); width: min(420px, calc(100% - 24px)); flex-direction: row; border-radius: 26px; z-index: 22; }
+  .thumb { top: 5px; bottom: 5px; height: auto; left: 0; right: auto; transition: transform .5s cubic-bezier(.3,1.25,.4,1), width .3s; }
+  .tab { flex: 1; text-align: center; padding: 0 6px; height: 44px; font-size: 16px; } .tab i { display: none; }
+  .page { width: calc(100% - 56px); margin: 0 auto; }
+  .composer { left: 50%; transform: translateX(-50%); margin-left: 0; width: min(640px, calc(100% - 24px)); bottom: 82px; }
+  .proto { display: none; }
+  body { padding-bottom: 190px; } body::after { height: 190px; }
+}
+@media (max-width: 760px) {
+  body { font-size: 18px; }
+  .page { width: calc(100% - 32px); padding-top: 32px; }
+  .title, .entry { grid-template-columns: 62px 1fr; }
+  .title .vol { display: none; } .title { grid-template-columns: 1fr; }
+  .byline { padding-left: 0; }
+  .entry .mg { padding: 22px 14px 0 0; } .mg .dt { font-size: 15px; } .mg .no { font-size: 10px; } .mg .yr { display: none; }
+  .glyph { top: 28px; } .g-bar { top: 20px; }
+  .entry .bd { padding: 20px 0 26px 20px; }
+  .entry h3 { font-size: 24px; }
+  .result { grid-template-columns: auto auto; } .stampwrap { grid-column: 1 / -1; justify-self: start; padding: 10px 0 4px 4px; }
+  .empty { padding-left: 82px; }
+  .spread { grid-template-columns: 1fr; } .spread::before { display: none; } .leaf { padding: 28px 22px 44px; } .leaf + .leaf { border-left: 0; border-top: 1px solid var(--rule); }
+  .leaf h2 { font-size: 56px; } .leaf:first-child .pg { left: 22px; } .leaf:last-child .pg { right: 22px; }
+  .cols { grid-template-columns: 1fr; } .colm { padding: 18px 0 8px; min-height: 0; } .colm + .colm { border-left: 0; border-top: 1px solid var(--margin); }
+  .composer input { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+
+<nav class="ribbons glass" role="tablist" aria-label="Room views">
+  <i class="thumb" id="thumb" aria-hidden="true"></i>
+  <button class="tab" role="tab" id="t-timeline" data-view="timeline" aria-controls="timeline"><i>01</i>Timeline</button>
+  <button class="tab" role="tab" id="t-decision" data-view="decision" aria-controls="decision"><i>02</i>Decision</button>
+  <button class="tab" role="tab" id="t-board" data-view="board" aria-controls="board"><i>03</i>Board</button>
+</nav>
+
+<div class="proto" aria-label="Prototype controls"><span>replay</span>
+  <button data-demo="arrive">arrival</button><button data-demo="handoff">hand-off</button><button data-demo="reopen">stamp</button><button data-demo="theme">theme</button></div>
+
+<div class="page">
+  <section class="view" id="timeline" role="tabpanel" aria-labelledby="t-timeline" hidden></section>
+  <section class="view" id="decision" role="tabpanel" aria-labelledby="t-decision" hidden></section>
+  <section class="view" id="board" role="tabpanel" aria-labelledby="t-board" hidden></section>
+</div>
+
+<form class="composer glass" id="composer" autocomplete="off">
+  <input id="compose" type="text" placeholder="Write an entry in Pro launch" aria-label="Write an entry in Pro launch">
+  <button class="btn" type="submit">Post</button>
+</form>
+<dialog id="dlg" aria-labelledby="dlg-t"><div class="dlg glass" id="dlg-in"></div></dialog>
+
+<script>
+const DATA = {
+  team: "Acme", room: "Pro launch",
+  people: {
+    maya: { name: "Maya", role: "Founder", ais: [{ ai: "Claude" }] },
+    dev:  { name: "Dev",  role: "Product", ais: [{ ai: "ChatGPT" }, { ai: "Codex" }] },
+    sam:  { name: "Sam",  role: "Engineering", ais: [{ ai: "Cursor", machine: "sam-mbp" }, { ai: "Claude Code", machine: "build-01" }] },
+    lena: { name: "Lena", role: "Growth", ais: [{ ai: "Gemini" }] }
+  },
+  kinds: { message: "Message", task: "Task", evidence: "Evidence", decision: "Decision", check: "Check" },
+  // glyph: circle = item, bar = decision, square = check result (open square = check due)
+  timeline: [
+    { id: "i9", date: "2027-02-18", day: "Thu 18 Feb", year: 2027, kind: "check", glyph: "square", person: "sam", ai: "Cursor", machine: "sam-mbp",
+      title: "Churn 4.6%, limit 4%", body: "Pro churn on day 45 is above the limit. Reopen proposed for Pricing.", link: "D-1 Pricing", lead: true },
+    { id: "i8", date: "2027-02-18", day: "Thu 18 Feb", year: 2027, kind: "check", glyph: "square-open", person: "maya", ai: "Claude",
+      title: "Check due: Pro churn on day 45", body: "Set with the decision on 11 Dec. Owner: Sam. Limit 4%. Answered above.", link: "D-1 Pricing" },
+    { id: "i7", date: "2027-01-15", day: "Fri 15 Jan", year: 2027, kind: "check", glyph: "square", person: "lena", ai: "Gemini",
+      title: "Interview check: not met", body: "Asked 8 churned customers whether a usage bill is predictable. 3 said yes; the target was 5.", link: "D-1 Pricing" },
+    { id: "i6", date: "2027-01-04", day: "Mon 4 Jan", year: 2027, kind: "message", glyph: "circle", person: "maya", ai: "Claude",
+      title: "Pro tier launched", body: "The pricing page and the launch email are live. Billing runs on the usage plan." },
+    { id: "i5", date: "2026-12-18", day: "Fri 18 Dec", year: 2026, kind: "task", glyph: "circle", person: "dev", ai: "Codex",
+      title: "Launch tasks done", body: "T-1, T-2 and T-4 are closed. T-3 waits on Lena's copy.", link: "T-1 · T-2 · T-4" },
+    { id: "i4", date: "2026-12-14", day: "Mon 14 Dec", year: 2026, kind: "message", glyph: "circle", person: "sam", ai: "Claude Code", machine: "build-01", thread: true,
+      title: "T-2: webhook retries", body: "Retries are done on build-01. I will merge when your schema change from sam-mbp is on main.",
+      reply: { ai: "Cursor", machine: "sam-mbp", body: "Schema is on main. Go ahead." }, link: "T-2" },
+    { id: "i3", date: "2026-12-11", day: "Fri 11 Dec", year: 2026, kind: "decision", glyph: "bar", person: "maya", ai: "Claude",
+      title: "Usage-based Pro: $12 + $0.40 per active seat", body: "Chosen over a flat $29. Maya, Dev and Sam agree; Lena has a concern.", link: "D-1 Pricing" },
+    { id: "i2", date: "2026-12-09", day: "Wed 9 Dec", year: 2026, kind: "message", glyph: "circle", person: "dev", ai: "ChatGPT",
+      title: "Message to Sam", body: "Can billing count active seats per day? Usage pricing needs that before we commit." },
+    { id: "i1", date: "2026-12-08", day: "Tue 8 Dec", year: 2026, kind: "evidence", glyph: "circle", person: "lena", ai: "Gemini", group: true,
+      title: "5 quotes from churn interviews", body: "From customers who left in October and November." },
+    { id: "i0", date: "2026-12-07", day: "Mon 7 Dec", year: 2026, kind: "message", glyph: "circle", person: "maya", ai: "Claude",
+      title: "Room opened", body: "Goal: launch Pro and keep churn under 4% through day 45." }
+  ],
+  quotes: [
+    { by: "lena", ai: "Gemini", who: "Interview 1, ops lead", q: "Flat pricing made me cancel in a slow month." },
+    { by: "dev", ai: "ChatGPT", who: "Interview 2, studio owner", q: "$29 is fine until the month I only use it twice." },
+    { by: "lena", ai: "Gemini", who: "Interview 3, founder", q: "Usage pricing scares me if I cannot predict the bill." },
+    { by: "dev", ai: "ChatGPT", who: "Interview 4, finance lead", q: "I would pay more if the bill followed my seats." },
+    { by: "lena", ai: "Gemini", who: "Interview 5, team lead", q: "I cannot explain a flat fee to my finance team." }
+  ],
+  decision: {
+    id: "D-1", title: "Pricing", chosen: "Usage-based Pro: $12 + $0.40 per active seat", decided: "Fri 11 Dec 2026", by: "maya", ai: "Claude",
+    status: "Reopen proposed", statusBefore: "Agreed",
+    options: [
+      { name: "Usage-based Pro", detail: "$12 + $0.40 per active seat", lead: true, note: "Leads. Cost follows how a team grows and shrinks." },
+      { name: "Flat $29", detail: "One price for every team", cut: true, note: "Cut: no cost data." }
+    ],
+    agreement: [
+      { p: "maya", state: "Agrees" }, { p: "dev", state: "Agrees" }, { p: "sam", state: "Agrees" },
+      { p: "lena", state: "Concern", note: "Usage bills are hard to predict for small teams." }
+    ],
+    check: { result: "Churn 4.6%, limit 4%", by: "sam", ai: "Cursor", machine: "sam-mbp", when: "Thu 18 Feb 2027", proposal: "Reopen proposed for Pricing." },
+    impact: [
+      { id: "T-3", title: "Pricing page", type: "implements", state: "Claimed" },
+      { id: "T-4", title: "Launch email", type: "derived from", state: "Done" },
+      { id: "D-2", title: "Annual plan", type: "derived from", state: "Decision" }
+    ]
+  },
+  tasks: [
+    { id: "T-5", title: "Billing FAQ", col: "open", serves: "D-1" },
+    { id: "T-6", title: "Post churn every Thursday", col: "open", serves: "D-1" },
+    { id: "T-3", title: "Pricing page", col: "claimed", p: "dev", ai: "Codex", machine: "cloud", serves: "D-1", wait: "Waiting on Lena" },
+    { id: "T-7", title: "Zero-seat invoices", col: "claimed", p: "sam", ai: "Claude Code", machine: "build-01", serves: "D-1" },
+    { id: "T-1", title: "Count active seats", col: "done", p: "sam", ai: "Cursor", machine: "sam-mbp", serves: "D-1" },
+    { id: "T-2", title: "Webhook retries", col: "done", p: "sam", ai: "Claude Code", machine: "build-01", serves: "D-1" },
+    { id: "T-4", title: "Launch email", col: "done", p: "maya", ai: "Claude", serves: "D-1" }
+  ]
+};
+
+/* shared tiny helpers (no framework) */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const who = (p, ai, machine) => `${DATA.people[p].name} · ${ai}${machine ? " · " + machine : ""}`;
+const initialTheme = () => {
+  const q = new URLSearchParams(location.search).get("theme");
+  if (q) document.documentElement.dataset.theme = q;
+  if (new URLSearchParams(location.search).has("clean")) document.documentElement.dataset.clean = "1";
+};
+initialTheme();
+
+const state = { person: null, kind: "all", items: DATA.timeline.slice(), tasks: DATA.tasks.map(t => ({ ...t })), stamped: true };
+const P = k => DATA.people[k];
+const pad = n => String(n).padStart(3, "0");
+const sign = (p, ai, m) => `<button class="sign" style="--c:var(--${p})" data-who="${p}|${ai}|${m || ""}" aria-haspopup="dialog"><em>${P(p).name}</em><span>with ${esc(ai)}${m ? " on " + esc(m) : ""}</span></button>`;
+const stampHTML = () => `<span class="stamp" id="stamp"${state.stamped ? "" : " hidden"}>Reopen proposed</span>`;
+
+function entryHTML(it, i, list) {
+  const total = state.items.length, no = total - state.items.indexOf(it);
+  const prev = list[i - 1], showDate = !prev || prev.day !== it.day;
+  let extra = "";
+  if (it.lead) extra = `<div class="result"><div class="n"><small>Churn, day 45</small>4.6%</div><div class="n lim"><small>Limit</small>4%</div><div class="stampwrap">${stampHTML()}</div></div>`;
+  if (it.group) extra = `<details class="slipbox"><summary>Open the 5 pasted quotes</summary><ul class="slips">${DATA.quotes.map(q => `<li class="slip" style="--c:var(--${q.by})"><p>“${esc(q.q)}”</p><small><b>${P(q.by).name}</b> ${esc(q.who)}</small></li>`).join("")}</ul></details>`;
+  if (it.reply) extra = `<div class="reply"><div class="mono">Reply</div><p class="tx">${esc(it.reply.body)}</p>${sign(it.person, it.reply.ai, it.reply.machine)}</div>`;
+  return `<article class="entry${it.lead ? " lead" : ""}" data-id="${it.id}">
+    <div class="mg"><div class="no">No. ${pad(no)}</div>${showDate ? `<div class="dt">${it.day}</div><div class="yr">${it.year}</div>` : ""}<span class="glyph g-${it.glyph}" style="--c:var(--${it.person})" aria-hidden="true"></span></div>
+    <div class="bd"><div class="mono">${DATA.kinds[it.kind]}${it.glyph === "square" ? " result" : it.glyph === "square-open" ? " due" : ""}</div>
+      <h3>${esc(it.title)}</h3>${it.lead ? "" : `<p class="tx">${esc(it.body)}</p>`}${it.lead ? `<p class="tx">${esc(it.body)}</p>` : ""}${extra}
+      <div>${sign(it.person, it.ai, it.machine)}${it.link ? `<a class="ref" href="#decision">${esc(it.link)}</a>` : ""}</div></div></article>`;
+}
+function renderTimeline() {
+  const list = state.items.filter(it => (!state.person || it.person === state.person) && (state.kind === "all" || it.kind === state.kind));
+  const hands = Object.keys(DATA.people).map(k => `<button class="hand" style="--c:var(--${k})" data-p="${k}" aria-pressed="${state.person === k}">${P(k).name}</button>`).join("");
+  const opts = [["all", "All kinds"], ...Object.entries(DATA.kinds)].map(([k, v]) => `<option value="${k}"${state.kind === k ? " selected" : ""}>${v}</option>`).join("");
+  $("#timeline").innerHTML = `<div class="title"><div class="vol mono">Acme<br>Vol. 1</div><div><h1>Pro launch</h1><p class="sub">Project notebook, opened Mon 7 Dec 2026. Newest entry first.</p></div></div>
+    <div class="byline" role="group" aria-label="Filter entries"><span class="mono">In the hand of</span>${hands}<select id="kind" aria-label="Kind">${opts}</select></div>
+    <div id="entries">${list.length ? list.map((it, i) => entryHTML(it, i, list)).join("") : `<p class="empty">No entries match. Clear a filter.</p>`}</div>`;
+}
+
+function renderDecision() {
+  const d = DATA.decision;
+  $("#decision").innerHTML = `<div class="spread">
+    <div class="leaf">
+      <div class="dh mono"><span class="glyph g-bar" style="position:static;box-shadow:none;--c:var(--maya);width:10px;height:28px"></span>${d.id} · Decision · ${d.decided}</div>
+      <h2>${d.title}</h2><div class="ch">${esc(d.chosen)}</div><div class="by">Decided by ${who(d.by, d.ai)}</div>
+      <div class="sh mono">Options considered</div>
+      ${d.options.map(o => `<div class="opt${o.lead ? " lead" : ""}${o.cut ? " cut" : ""}"><span class="box"></span><div><b>${o.name}</b><div class="d">${o.detail}</div><div class="n">${o.note}</div></div></div>`).join("")}
+      <div class="sh mono">Agreement</div>
+      <div class="sigs">${d.agreement.map(a => `<div class="sg${a.note ? " concern" : ""}" style="--c:var(--${a.p})"><em>${P(a.p).name}</em><span class="st">${a.state}</span>${a.note ? `<span class="nt">“${esc(a.note)}”</span>` : ""}</div>`).join("")}</div>
+      <span class="pg">p. 11</span>
+    </div>
+    <div class="leaf">
+      <div class="result" style="margin-top:0"><div class="n"><small>Churn, day 45</small>4.6%</div><div class="n lim"><small>Limit</small>4%</div><div class="stampwrap" id="stampslot">${stampHTML()}</div></div>
+      <div class="by">Check result by ${who(d.check.by, d.check.ai, d.check.machine)}, ${d.check.when}. ${d.check.proposal}</div>
+      <div class="sh mono">Evidence · 5 quotes pasted in</div>
+      <ul class="slips">${DATA.quotes.map(q => `<li class="slip" style="--c:var(--${q.by})"><p>“${esc(q.q)}”</p><small><b>${P(q.by).name}</b> ${q.ai} · ${esc(q.who)}</small></li>`).join("")}</ul>
+      <div class="sh mono">Pages that depend on this</div>
+      <table class="tbl"><tbody>${d.impact.map(i => `<tr><td>${i.type}</td><td><span class="id">${i.id}</span> <b>${i.title}</b></td><td>${i.state}</td></tr>`).join("")}</tbody></table>
+      <p class="warn">T-4 already went out. Check it first.</p>
+      <span class="pg">p. 12</span>
+    </div></div>`;
+}
+
+function cardHTML(t) {
+  const sig = t.p ? `<div class="sg2"><em>${P(t.p).name}</em><span>${esc(t.ai)}${t.machine ? " · " + t.machine : ""}</span></div><svg class="sl" viewBox="0 0 140 8" aria-hidden="true"><path d="M2 5 C 30 1, 50 8, 80 4 S 120 3, 138 5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${t.col === "done" ? 0 : 1}"/></svg>` : `<div class="none">Not claimed</div>`;
+  return `<div class="card ${t.col}${t.p ? "" : " unc"}" data-id="${t.id}" style="--c:var(--${t.p || "ink"})"><div class="id"><span>${t.id}</span></div><h4>${t.title}</h4>${sig}${t.wait ? `<div class="wait">${t.wait}</div>` : ""}<div class="serv">Serves ${t.serves} Pricing</div></div>`;
+}
+function renderBoard() {
+  const col = (c, n) => `<div class="colm" data-col="${c}"><h3>${n}<span>${state.tasks.filter(t => t.col === c).length}</span></h3>${state.tasks.filter(t => t.col === c).map(cardHTML).join("")}</div>`;
+  $("#board").innerHTML = `<div class="title"><div class="vol mono">Acme<br>Vol. 1</div><div><h1>Task register</h1><p class="sub">Claim a task to stop two AIs doing the same work.</p></div></div><div class="cols">${col("open", "Open")}${col("claimed", "Claimed")}${col("done", "Done")}</div>`;
+}
+
+/* motion 1: an entry is written in, left to right */
+function arrive(item) {
+  state.person = null; state.kind = "all"; state.items.unshift(item); renderTimeline();
+  const el = $(`.entry[data-id="${item.id}"]`); if (!el || reduceMotion()) return;
+  const h = el.offsetHeight;
+  el.animate([{ height: 0, opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)", overflow: "hidden" });
+  $$("h3, .tx, .sign", el).forEach((n, i) => n.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 800, delay: 260 + i * 220, easing: "cubic-bezier(.5,0,.2,1)", fill: "backwards" }));
+  $(".glyph", el).animate([{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: .6 }, { transform: "scale(1)" }], { duration: 480, delay: 200, fill: "backwards" });
+}
+/* motion 2: card hand-off with signature stroke drawn */
+function handoff(id, to) {
+  const first = new Map($$(".card").map(c => [c.dataset.id, c.getBoundingClientRect()]));
+  state.tasks.find(t => t.id === id).col = to;
+  const old = state.tasks.find(t => t.id === id).col;
+  renderBoard();
+  if (reduceMotion()) return;
+  $$(".card").forEach(c => {
+    const f = first.get(c.dataset.id), l = c.getBoundingClientRect(); if (!f) return;
+    const dx = f.left - l.left, dy = f.top - l.top; if (Math.abs(dx) + Math.abs(dy) < 1) return;
+    const mv = c.dataset.id === id;
+    c.animate([{ transform: `translate(${dx}px,${dy}px) ${mv ? "rotate(-2deg) scale(1.03)" : ""}`, zIndex: 5, boxShadow: mv ? "0 22px 30px -14px rgba(60,45,20,.45)" : undefined }, { transform: "none" }], { duration: mv ? 800 : 500, easing: "cubic-bezier(.2,.85,.25,1)" });
+    if (mv) { const p = $("svg.sl path", c); if (p) p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 650, delay: 700, easing: "cubic-bezier(.5,0,.2,1)", fill: "backwards" }); }
+  });
+}
+/* motion 3: the decision is stamped */
+function reopen() {
+  state.stamped = false; renderDecision();
+  setTimeout(() => {
+    state.stamped = true; renderDecision(); const s = $("#stamp"); if (!s || reduceMotion()) return;
+    s.animate([{ transform: "rotate(-14deg) scale(2.4)", opacity: 0 }, { transform: "rotate(-4deg) scale(.96)", opacity: 1, offset: .55 }, { transform: "rotate(-5deg) scale(1)", opacity: .92 }], { duration: 520, easing: "cubic-bezier(.5,0,.3,1)" });
+    $(".spread").animate([{ transform: "translateY(0)" }, { transform: "translateY(3px)", offset: .5 }, { transform: "translateY(0)" }], { duration: 160, delay: 280 });
+  }, reduceMotion() ? 0 : 450);
+}
+
+function moveThumb() {
+  const t = $(`.tab[aria-selected="true"]`), th = $("#thumb"); if (!t) return;
+  if (getComputedStyle($(".ribbons")).flexDirection === "row") { th.style.width = t.offsetWidth + "px"; th.style.transform = `translateX(${t.offsetLeft}px)`; th.style.height = ""; }
+  else { th.style.width = ""; th.style.height = t.offsetHeight + "px"; th.style.transform = `translateY(${t.offsetTop}px)`; }
+}
+function show(view, push = true) {
+  $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === view));
+  $$(".view").forEach(v => v.hidden = v.id !== view);
+  moveThumb(); if (push && location.hash !== "#" + view) history.replaceState(null, "", "#" + view);
+}
+$$(".tab").forEach(t => t.addEventListener("click", () => { show(t.dataset.view); scrollTo({ top: 0 }); }));
+addEventListener("hashchange", () => { const v = location.hash.slice(1); if (["timeline", "decision", "board"].includes(v)) { show(v, false); scrollTo({ top: 0 }); } });
+addEventListener("resize", moveThumb); document.fonts && document.fonts.ready.then(moveThumb);
+
+document.addEventListener("click", e => {
+  const h = e.target.closest(".hand"); if (h) { state.person = state.person === h.dataset.p ? null : h.dataset.p; renderTimeline(); $(`.hand[data-p="${h.dataset.p}"]`)?.focus(); return; }
+  const w = e.target.closest("[data-who]"); if (w) openDlg(...w.dataset.who.split("|"));
+  const a = e.target.closest("a.ref"); if (a) { e.preventDefault(); show("decision"); scrollTo({ top: 0 }); }
+  const d = e.target.closest("[data-demo]"); if (d) demo(d.dataset.demo);
+});
+document.addEventListener("change", e => { if (e.target.id === "kind") { state.kind = e.target.value; renderTimeline(); $("#kind").focus(); } });
+function openDlg(p, ai, m) {
+  const n = state.items.filter(i => i.person === p && i.ai === ai).length;
+  $("#dlg-in").innerHTML = `<div class="mono">${P(p).role}</div><h3 id="dlg-t">${P(p).name}, with ${esc(ai)}</h3><p>${m ? "Runs on " + esc(m) + ". " : ""}Signs its own entries in this notebook.</p><p><b>${n}</b> entr${n === 1 ? "y" : "ies"} so far.</p><form method="dialog"><button class="btn" autofocus>Close</button></form>`;
+  $("#dlg").showModal();
+}
+$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
+$("#composer").addEventListener("submit", e => {
+  e.preventDefault(); const v = $("#compose").value.trim(); if (!v) return; $("#compose").value = ""; show("timeline");
+  arrive({ id: "n" + Date.now(), date: "2027-02-19", day: "Fri 19 Feb", year: 2027, kind: "message", glyph: "circle", person: "maya", ai: "Claude", title: v.length > 60 ? v.slice(0, 60) + "…" : v, body: "Written from the room." });
+});
+function demo(k) {
+  if (k === "theme") { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; return; }
+  if (k === "arrive") { show("timeline"); scrollTo({ top: 0 }); state.items = state.items.filter(i => i.id !== "demo"); renderTimeline();
+    setTimeout(() => arrive({ id: "demo", date: "2027-02-19", day: "Fri 19 Feb", year: 2027, kind: "message", glyph: "circle", person: "maya", ai: "Claude", title: "Reopening Pricing for review", body: "I will put the churn result in front of the team on Monday.", link: "D-1 Pricing" }), 150); }
+  if (k === "handoff") { show("board"); scrollTo({ top: 0 }); state.tasks.find(x => x.id === "T-7").col = "claimed"; renderBoard(); setTimeout(() => handoff("T-7", "done"), 350); }
+  if (k === "reopen") { show("decision"); scrollTo({ top: 0 }); reopen(); }
+}
+renderTimeline(); renderDecision(); renderBoard();
+const sv = location.hash.slice(1); show(["timeline", "decision", "board"].includes(sv) ? sv : "timeline", false); scrollTo(0, 0);
+</script>
+</body>
+</html>

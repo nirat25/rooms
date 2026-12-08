@@ -28,3 +28,6 @@ Thumbs.db
 .DS_Store
 
 .vercel
+
+# design screenshots (regenerated from the prototypes; kept out of history)
+design/**/shots/
