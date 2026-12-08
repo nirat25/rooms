@@ -9,7 +9,6 @@
  *    without a separate parse step.
  *  - `attrs` is always an object (even if empty) for consistency.
  *  - `marks` carries inline styling (bold, italic, link, code).
- *  - The spike's flat `Block[]` model is superseded by this tree.
  */
 
 // ── Marks (inline) ──────────────────────────────────────────────────────────

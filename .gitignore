@@ -5,23 +5,26 @@ node_modules/
 AGENTS.md
 CLAUDE.md
 
-# generated spike output
-spike/out/
-spike/results/
-
-# local fallback database; seed fixtures under web/data/seeds stay tracked
-web/data/db.json
-
 # secrets
 .env
+.env*
+!.env.example
+.env.agents
 *.local
+
+# local databases
+*.sqlite
+*.sqlite-journal
+*.db
+
+# test and build output
+test-results/
+playwright-report/
+.next/
+dist/
 
 # OS
 Thumbs.db
 .DS_Store
 
-# build output
-app/dist/
 .vercel
-.env*
-!.env.example

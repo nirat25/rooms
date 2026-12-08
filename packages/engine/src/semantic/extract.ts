@@ -1,5 +1,5 @@
 /**
- * Semantic extraction (SEM-006) — Strategy Doc IR → SemanticArtifact via LLM.
+ * Semantic extraction (SEM-006) — Source document IR → SemanticArtifact via LLM.
  *
  * Contract:
  *  - The model returns ONLY the raw-extraction JSON shape below — never HTML,

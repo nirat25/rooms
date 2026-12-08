@@ -18,7 +18,7 @@ export interface ElementTarget {
 }
 
 /** Semantic anchor — primary anchor for comments made on the page.
- *  Keyed on the STABLE SemanticNodeId (app/src/semantic/types.ts). */
+ *  Keyed on the STABLE SemanticNodeId (semantic/types.ts). */
 export interface SemanticCommentTarget {
   type: 'semantic';
   artifactId: string;            // === SemanticArtifact.id (identity guard; re-import = new doc)

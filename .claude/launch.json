@@ -2,24 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "collab-spike",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8123", "--directory", "spike-collab"],
-      "port": 8123
-    },
-    {
       "name": "web-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "web"],
-      "port": 3000
-    },
-    {
-      "name": "web-demo",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "COLLAB_JSON_DB_PATH=\"$HOME/viscollab-data/state.json\" npm run dev --prefix web"
-      ],
       "port": 3000
     }
   ]

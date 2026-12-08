@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "artifact_founder-strategy-memo",
-  "sourceFile": "founder-strategy-memo.md",
+  "id": "artifact_sample_a",
+  "sourceFile": "sample-a.md",
   "title": "Should We Sunset Anchor Classic?",
   "bluf": "Sunset Anchor Classic with a 12-month customer migration runway ending March 2028.",
   "thesis": "Anchor Classic's revenue is shrinking while it consumes an outsized share of engineering time; sunsetting it with a funded migration runway lets the company focus on Anchor Cloud without abandoning existing customers.",

@@ -4,11 +4,9 @@
 **/.env.*.local
 **/.vercel
 
-# Local-only tooling and throwaway spikes are not build inputs for web/.
+# Local-only tooling is not a build input for web/.
 .claude
 .Codex
-spike
-spike-collab
 
 # Generated test and build output.
 **/test-results
