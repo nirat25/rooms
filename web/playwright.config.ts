@@ -62,8 +62,9 @@ export default defineConfig({
         NEXTAUTH_URL: BASE_URL,
         ROOMS_ALLOWED_EMAILS: "",
         MOCK_AI: "1",
-        // Never a real database: DATABASE_URL is blanked, SQLite is a temp file.
-        DATABASE_URL: "",
+        // Never a real database: DATABASE_URL is blanked, SQLite is a temp file. To run the suite on
+        // a throwaway Postgres, set ROOMS_E2E_DATABASE_URL (never DATABASE_URL).
+        DATABASE_URL: process.env.ROOMS_E2E_DATABASE_URL ?? "",
         ROOMS_SQLITE_PATH: join(E2E_DIR, "main.db"),
       },
     },
