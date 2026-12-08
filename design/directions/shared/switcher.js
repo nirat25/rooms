@@ -5,9 +5,10 @@
 (function () {
   if (new URLSearchParams(location.search).has("clean")) return;
   const options = [
-    { slug: "skyspace", name: "Skyspace" },
-    { slug: "proun", name: "Proun Room" },
-    { slug: "carlton", name: "Carlton" },
+    { slug: "mill", name: "Mill" },
+    { slug: "gallery", name: "Gallery" },
+    { slug: "atelier", name: "Atelier" },
+    { slug: "proun", name: "Proun Room (round 3)" },
   ];
   const here = location.pathname.split("/").slice(-2, -1)[0];
   const css = `

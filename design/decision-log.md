@@ -49,6 +49,7 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 6. Dark mode is designed, not inverted.
 
 ## Budgets
+- Round 4: each plate up to about 520 KB (JPEG), first picture under 1 MB per direction.
 - Round-1 drafts: self-contained HTML, no images over 300 KB each, total under 2 MB per direction. Generated stills only in round 2, for the chosen direction.
 - Round time: about one working session per round.
 
