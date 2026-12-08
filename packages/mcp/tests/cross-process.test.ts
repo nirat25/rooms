@@ -26,7 +26,7 @@ class Proc {
   private lines: string[] = [];
 
   constructor(script: string, args: string[]) {
-    this.child = spawn(process.execPath, [script, ...args], { stdio: ["pipe", "pipe", "pipe"] });
+    this.child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", script, ...args], { stdio: ["pipe", "pipe", "pipe"] });
     children.add(this.child);
     this.child.stderr.on("data", (d) => (this.stderr += String(d)));
     this.child.on("exit", () => {
