@@ -44,10 +44,19 @@ jobs:
           ROOMS_TEST_DATABASE_URL: postgres://rooms:rooms@localhost:5432/rooms_test
         run: |
           set -e
+          # Install every package first: they depend on each other through file: links
+          # (mcp -> store -> core). core sorts first in the glob.
           for dir in packages/*/; do
             if [ -f "${dir}package.json" ]; then
-              echo "::group::${dir}"
-              (cd "$dir" && npm ci && npm test)
+              echo "::group::npm ci ${dir}"
+              (cd "$dir" && npm ci)
+              echo "::endgroup::"
+            fi
+          done
+          for dir in packages/*/; do
+            if [ -f "${dir}package.json" ]; then
+              echo "::group::test ${dir}"
+              (cd "$dir" && npm test)
               echo "::endgroup::"
             fi
           done
