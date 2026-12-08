@@ -1,0 +1,26 @@
+{
+  "name": "@rooms/store",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SQLite (node:sqlite) and Postgres (pg) adapters for the Rooms Store interface. Separate entry points; no root barrel.",
+  "exports": {
+    "./sqlite": "./src/sqlite.ts",
+    "./postgres": "./src/postgres.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rooms/core": "file:../core",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.11.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
