@@ -7,7 +7,7 @@ import { VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
 import { Messages } from "./ActionForm";
 import { Field, buttonClass, inputClass, quietButtonClass } from "./ui";
 
-function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button

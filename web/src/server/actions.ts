@@ -7,10 +7,12 @@ import {
   canManageTeam,
   canMintAgentToken,
   createAgent,
+  createReadLink,
   errorText,
   isStoreError,
   newId,
   revokeAgent,
+  revokeReadLink,
   validatePerson,
   validateRoom,
   validateTeam,
@@ -26,6 +28,8 @@ export interface FormState {
   ok?: string;
   /** Shown once, only in the response to the create call. */
   token?: { value: string; vendor: string; machine: string; url: string };
+  /** The full read-link address. Shown once, only in the response to the create call. */
+  readLinkUrl?: string;
 }
 
 const isUnique = (e: unknown): boolean => isStoreError(e, "unique");
@@ -172,4 +176,30 @@ export async function revokeTokenAction(fd: FormData): Promise<void> {
   if (!canMintAgentToken({ personId: t.person.id, membership: t.membership }, agent.personId, t.team.id)) notFound();
   await t.store.putAgent(revokeAgent(agent, new Date().toISOString()));
   revalidatePath(`/t/${t.team.slug}/tokens`);
+}
+
+// ---------- read links ----------
+
+export async function createReadLinkAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  // Room members only (core room access, write level: a read link shares the room's content).
+  const r = await loadRoomAccess(text(fd, "team"), text(fd, "room"), "write");
+  if (!r) notFound();
+  const { readLink, token } = await createReadLink({
+    roomId: r.room.id,
+    createdByPersonId: r.person.id,
+    createdAt: new Date().toISOString(),
+  });
+  await r.store.putReadLink(readLink);
+  revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
+  const base = (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
+  return { ok: "Read link created.", readLinkUrl: `${base}/r/${token}` };
+}
+
+export async function revokeReadLinkAction(fd: FormData): Promise<void> {
+  const r = await loadRoomAccess(text(fd, "team"), text(fd, "room"), "write");
+  if (!r) notFound();
+  const link = (await r.store.listReadLinks(r.room.id)).find((l) => l.id === text(fd, "linkId"));
+  if (!link) notFound();
+  await r.store.putReadLink(revokeReadLink(link, new Date().toISOString()));
+  revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
 }
