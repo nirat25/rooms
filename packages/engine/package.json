@@ -1,0 +1,37 @@
+{
+  "name": "@rooms/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rooms decision engine: decision model, grounded extraction, cited Ask, visual planner, comment anchoring and the LLM client. TypeScript source, compiled by consumers.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./semantic": "./src/semantic/index.ts",
+    "./agent": "./src/agent/index.ts",
+    "./agent/client": "./src/agent/client.ts",
+    "./visual": "./src/visual/index.ts",
+    "./collab": "./src/collab/index.ts",
+    "./persistence": "./src/persistence/index.ts",
+    "./llm": "./src/llm/client.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.102.0",
+    "diff-match-patch": "^1.0.5",
+    "node-html-parser": "^6.1.13",
+    "openai": "^6.42.0"
+  },
+  "devDependencies": {
+    "@types/diff-match-patch": "^1.0.36",
+    "@types/node": "^22.0.0",
+    "happy-dom": "^20.14.6",
+    "typescript": "^5.6.0",
+    "vitest": "^2.0.0"
+  }
+}
