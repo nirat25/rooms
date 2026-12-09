@@ -196,5 +196,7 @@ Rules:
 6. Few words: status lines are short plain phrases ("Check failed: churn 4.6%, limit 4%"). No codes in primary text. One short caption at most per panel.
 7. Panels end on whole rows; no fade-cropped reading text.
 
+Round 7 critic: 6.5. Real gaps it found: photo edges show through reading text (needs a solid reading sheet); the "Needs you" card half-overlaps the panel; the panel has the same size and place in every view; an empty decision list column when there are few decisions; the phone loses the room; status words in the Leads log look alike ("Holding" unexplained); identical sample times; open decisions should read as questions; "Claim" should be a text button. Kept against the critic: two initials from first and last name (owner decision), short panel captions.
+
 ## Open
 - Round 6: one draft: glass panels in front of the birch room.
