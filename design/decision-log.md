@@ -235,5 +235,15 @@ Decided (orchestrator, within the owner's answers):
 - "For / against" counts evidence, not votes. Each person sets where they stand on an open decision themselves (Agree, Have a concern, Not yet) with one click. Their AI may record a stance for them, signed. Evidence stays separate.
 - Ring cards become taller.
 
+### Owner answers to the round-8c critique (9 Dec 2026)
+Owner: "For and Against labels in evidence should be green and red respectively, not same color. 1. Definitely needs a fix 2. Needs to be fixed 3. Agree, fix it 4. Some red can go away for sure 5. Yeah once is enough 6. Yeah but not much, still make it better 7. Yeah but what are alternatives? 8. Room ring looks flat because of images, maybe we use a different approach like patterns? or different door designs. Let's build a library of icons so we can choose one automatically and people can change what was chosen. Btw Leads room photo is looking awesome. Maybe we can generate more unique photos. I feel like if we are going to have a limit of 12 on one floor, we can always reuse, or we can generate 12 photos, and then on a different floor, we can always reuse. But photos are looking great, and a dark background photo, like brown, dark brown, or walnut background, would look amazing. Even a black room would look amazing. I think it does look flat. I agree. Also, "enter room" was getting chopped off on some of the cards. 9. Yeah why they fell back?"
+
+Decided (orchestrator, within the owner's answers):
+- Evidence: "For" is green, "Against" is red, in words and colour. Red elsewhere is cut to the "Waiting on you" marker only.
+- Room photos: a set of 12 distinct plates per floor (light, walnut, dark brown, black and others), no repeats on a floor, reused on other floors. Seven new plates generated with the Codex CLI.
+- Room icons: a built-in line-icon library. The room gets one automatically from its name; people can change it. The photo can be changed the same way.
+- Tasks: the next pass shows two calmer layouts to choose from (A: one list in status sections; B: grouped by who holds the task). The owner picks.
+- Why the glass controls fell back: the round-8c brief asked for filter tokens inside the search field and a filter popover, which the kit's search and tabs do not do, and it described Claim and Post as plain buttons. The builder followed the brief. Next pass: extend the island instead of replacing it.
+
 ## Open
 - Round 8 follow-up: address the 9 Dec post-Pass-3 owner feedback above (see `design/round-8-status.md` §7).
