@@ -131,5 +131,35 @@ export function migrations(dialect: Dialect): Migration[] {
          )`,
       ],
     },
+    {
+      version: 2,
+      name: "oauth",
+      statements: [
+        `CREATE TABLE IF NOT EXISTS {oauth_clients} (
+           id ${T} PRIMARY KEY,
+           data ${T} NOT NULL
+         )`,
+        `CREATE TABLE IF NOT EXISTS {oauth_grants} (
+           id ${T} PRIMARY KEY,
+           person_id ${T} NOT NULL,
+           team_id ${T} NOT NULL,
+           data ${T} NOT NULL
+         )`,
+        `CREATE INDEX IF NOT EXISTS idx_oauth_grants_person ON {oauth_grants} (person_id, team_id)`,
+        // Codes and tokens: only the SHA-256 hash is stored. used_at is the atomic "spent" flag.
+        `CREATE TABLE IF NOT EXISTS {oauth_codes} (
+           hash ${T} PRIMARY KEY,
+           expires_at ${T} NOT NULL,
+           used_at ${T},
+           data ${T} NOT NULL
+         )`,
+        `CREATE TABLE IF NOT EXISTS {oauth_tokens} (
+           hash ${T} PRIMARY KEY,
+           expires_at ${T} NOT NULL,
+           used_at ${T},
+           data ${T} NOT NULL
+         )`,
+      ],
+    },
   ];
 }

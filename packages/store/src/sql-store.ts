@@ -22,6 +22,7 @@ import {
 } from "@rooms/core";
 import type {
   Agent,
+  AuthCode,
   Commit,
   CommitResult,
   Event,
@@ -32,6 +33,9 @@ import type {
   Membership,
   MessageItem,
   NumberKind,
+  OAuthClient,
+  OAuthGrant,
+  OAuthToken,
   Person,
   ReadLink,
   Room,
@@ -307,6 +311,85 @@ export class SqlStore implements Store {
       await this.all(`SELECT data FROM {agents} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY id`, params),
     );
   }
+  async touchAgent(id: string, at: string) {
+    // Compare-and-set on the stored JSON, so a racing revoke or edit is never overwritten.
+    for (let i = 0; i < 3; i++) {
+      const row = await this.one("SELECT data FROM {agents} WHERE id = ?", [id]);
+      if (!row) return;
+      const agent = JSON.parse(row.data as string) as Agent;
+      if (agent.revokedAt) return;
+      const n = await this.run("UPDATE {agents} SET data = ? WHERE id = ? AND data = ?", [json({ ...agent, lastUsedAt: at }), id, row.data]);
+      if (n > 0) return;
+    }
+  }
+
+  // ----- OAuth -----
+
+  async putOAuthClient(c: OAuthClient) {
+    await this.run(
+      `INSERT INTO {oauth_clients} (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data`,
+      [c.id, json(c)],
+    );
+  }
+  async getOAuthClient(id: string) {
+    return parse<OAuthClient>(await this.one("SELECT data FROM {oauth_clients} WHERE id = ?", [id]));
+  }
+  async putOAuthGrant(g: OAuthGrant) {
+    await this.run(
+      `INSERT INTO {oauth_grants} (id, person_id, team_id, data) VALUES (?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET person_id = excluded.person_id, team_id = excluded.team_id, data = excluded.data`,
+      [g.id, g.personId, g.teamId, json(g)],
+    );
+  }
+  async getOAuthGrant(id: string) {
+    return parse<OAuthGrant>(await this.one("SELECT data FROM {oauth_grants} WHERE id = ?", [id]));
+  }
+  async listOAuthGrants(q: { personId: string; teamId?: string }) {
+    return parseAll<OAuthGrant>(
+      await this.all(
+        `SELECT data FROM {oauth_grants} WHERE person_id = ?${q.teamId ? " AND team_id = ?" : ""} ORDER BY id`,
+        q.teamId ? [q.personId, q.teamId] : [q.personId],
+      ),
+    );
+  }
+  async putAuthCode(c: AuthCode) {
+    const { usedAt, ...data } = c;
+    await this.run(
+      `INSERT INTO {oauth_codes} (hash, expires_at, used_at, data) VALUES (?, ?, ?, ?)
+       ON CONFLICT (hash) DO UPDATE SET expires_at = excluded.expires_at, data = excluded.data`,
+      [c.hash, c.expiresAt, usedAt ?? null, json(data)],
+    );
+    // Drop codes that expired over a day before this one (clock-free housekeeping).
+    await this.run("DELETE FROM {oauth_codes} WHERE expires_at < ?", [new Date(Date.parse(c.expiresAt) - 86_400_000).toISOString()]);
+  }
+  async getAuthCode(hash: string) {
+    const row = await this.one("SELECT data, used_at FROM {oauth_codes} WHERE hash = ?", [hash]);
+    if (!row) return null;
+    const c = JSON.parse(row.data as string) as AuthCode;
+    return row.used_at ? { ...c, usedAt: row.used_at as string } : c;
+  }
+  async markAuthCodeUsed(hash: string, at: string) {
+    return (await this.run("UPDATE {oauth_codes} SET used_at = ? WHERE hash = ? AND used_at IS NULL", [at, hash])) > 0;
+  }
+  async putOAuthToken(t: OAuthToken) {
+    const { usedAt, ...data } = t;
+    await this.run(
+      `INSERT INTO {oauth_tokens} (hash, expires_at, used_at, data) VALUES (?, ?, ?, ?)
+       ON CONFLICT (hash) DO UPDATE SET expires_at = excluded.expires_at, data = excluded.data`,
+      [t.hash, t.expiresAt, usedAt ?? null, json(data)],
+    );
+    await this.run("DELETE FROM {oauth_tokens} WHERE expires_at < ?", [new Date(Date.parse(t.expiresAt) - 31 * 86_400_000).toISOString()]);
+  }
+  async getOAuthToken(hash: string) {
+    const row = await this.one("SELECT data, used_at FROM {oauth_tokens} WHERE hash = ?", [hash]);
+    if (!row) return null;
+    const t = JSON.parse(row.data as string) as OAuthToken;
+    return row.used_at ? { ...t, usedAt: row.used_at as string } : t;
+  }
+  async markOAuthTokenUsed(hash: string, at: string) {
+    return (await this.run("UPDATE {oauth_tokens} SET used_at = ? WHERE hash = ? AND used_at IS NULL", [at, hash])) > 0;
+  }
+
   async putReadLink(link: ReadLink) {
     await this.putUnique(
       `INSERT INTO {read_links} (id, room_id, token_hash, data) VALUES (?, ?, ?, ?)

@@ -87,7 +87,7 @@ for (const backend of backends) {
       await a.migrate();
       await a.migrate();
       await Promise.all([a.migrate(), b.migrate()]);
-      expect(await appliedMigrations()).toEqual([1]);
+      expect(await appliedMigrations()).toEqual([1, 2]);
     });
 
     it("concurrent first use from two stores migrates safely", async () => {
