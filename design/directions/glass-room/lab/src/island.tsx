@@ -24,10 +24,12 @@ type ButtonMountOpts = {
   label: string
   variant: 'primary' | 'secondary' | 'quiet'
   size?: 'md' | 'sm'
-  icon?: 'back' | 'forward' | 'rooms'
+  icon?: 'back' | 'forward' | 'rooms' | 'filter'
   onClick: () => void
   className?: string
   ariaLabel?: string
+  disabled?: boolean
+  extra?: Record<string, string | boolean | undefined>
 }
 
 const roots = new WeakMap<HTMLElement, Root>()
@@ -48,7 +50,6 @@ function SwitcherView({ items, value, onChange }: SwitcherMountOpts) {
     label: (
       <span className="lg-tab-label">
         <span>{it.label}</span>
-        {it.needsDot ? <i className="lg-tab-dot" role="img" aria-label="Waiting on you" /> : null}
         <span className="lg-tab-count">{it.count}</span>
       </span>
     ),
@@ -92,7 +93,7 @@ function Glyph({ name }: { name: 'back' | 'forward' | 'rooms' }) {
   )
 }
 
-function ActionButtonView({ label, variant, size = 'md', icon, onClick, className = '', ariaLabel }: ButtonMountOpts) {
+function ActionButtonView({ label, variant, size = 'md', icon, onClick, className = '', ariaLabel, disabled = false, extra }: ButtonMountOpts) {
   const isPrimary = variant === 'primary'
   const isQuiet = variant === 'quiet'
   const tone = isPrimary ? 'lg-btn-ink' : isQuiet ? 'lg-btn-quiet' : 'lg-btn-clear'
@@ -101,9 +102,13 @@ function ActionButtonView({ label, variant, size = 'md', icon, onClick, classNam
       data-glass-host=""
       data-glass-tempo="quick"
       type="button"
-      onClick={onClick}
+      onClick={disabled ? undefined : onClick}
       aria-label={ariaLabel}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#1b1915] focus-visible:ring-offset-2 ${
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : undefined}
+      style={disabled ? { opacity: 0.4, cursor: 'default' } : undefined}
+      {...(extra as Record<string, string>)}
+      className={`inline-flex shrink-0 ${disabled ? 'cursor-default' : 'cursor-pointer'} items-center justify-center rounded-full font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#1b1915] focus-visible:ring-offset-2 ${
         tone
       } ${size === 'sm' ? 'lg-btn-sm' : ''} ${className}`}
     >
@@ -119,6 +124,7 @@ function ActionButtonView({ label, variant, size = 'md', icon, onClick, classNam
         }
       />
       {icon === 'back' || icon === 'rooms' ? <Glyph name={icon} /> : null}
+      {icon === 'filter' ? <FilterGlyph /> : null}
       <GlassSwap>{label}</GlassSwap>
       {icon === 'forward' ? <Glyph name="forward" /> : null}
     </Button>
@@ -162,15 +168,28 @@ function FilterView({ items, value, onChange }: FilterMountOpts) {
   )
 }
 
+type SearchToken = { id: string; label: string }
 type SearchMountOpts = {
   placeholder?: string
+  ariaLabel?: string
   value?: string
+  tokens?: SearchToken[]
+  count?: string
   onInput?: (value: string) => void
   onClear?: () => void
   onSubmit?: (value: string) => void
+  onRemoveToken?: (id: string) => void
+  /** A trailing glass Filter button. The page owns the popover it opens (see renderPopover). */
+  filter?: { label: string; expanded: boolean; onToggle: () => void }
 }
 
-function SearchView({ placeholder = 'Search', value = '', onInput, onClear, onSubmit }: SearchMountOpts) {
+const FilterGlyph = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+    <path d="M2.5 4h11M4.5 8h7M6.5 12h3" />
+  </svg>
+)
+
+function SearchView({ placeholder = 'Search', ariaLabel, value = '', tokens = [], count = '', onInput, onClear, onSubmit, onRemoveToken, filter }: SearchMountOpts) {
   const [text, setText] = React.useState(value)
   const composing = React.useRef(false)
   const input = React.useRef<HTMLInputElement>(null)
@@ -191,12 +210,27 @@ function SearchView({ placeholder = 'Search', value = '', onInput, onClear, onSu
         <circle cx="7" cy="7" r="4.5" />
         <path d="m10.5 10.5 3 3" />
       </svg>
+      {tokens.length ? (
+        <span className="lg-tokens">
+          {tokens.map((t) => (
+            <span className="lg-tok" key={t.id}>
+              <span>{t.label}</span>
+              <button type="button" aria-label={`Remove filter: ${t.label}`} onClick={() => onRemoveToken?.(t.id)}>
+                <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                  <path d="m1.5 1.5 7 7M8.5 1.5l-7 7" />
+                </svg>
+              </button>
+            </span>
+          ))}
+        </span>
+      ) : null}
       <input
         ref={input}
+        id="msearch"
         type="search"
         className="lg-search-input"
         placeholder={placeholder}
-        aria-label={placeholder}
+        aria-label={ariaLabel ?? placeholder}
         value={text}
         autoComplete="off"
         onChange={(e) => {
@@ -213,11 +247,13 @@ function SearchView({ placeholder = 'Search', value = '', onInput, onClear, onSu
         onKeyDown={(e) => {
           if (e.key === 'Escape' && text) {
             e.preventDefault()
+            e.stopPropagation()
             setText('')
             onClear?.()
           }
         }}
       />
+      {count ? <span className="lg-search-count" aria-live="polite">{count}</span> : null}
       {text ? (
         <button
           type="button"
@@ -234,7 +270,53 @@ function SearchView({ placeholder = 'Search', value = '', onInput, onClear, onSu
           </svg>
         </button>
       ) : null}
+      {filter ? (
+        <ActionButtonView
+          label={filter.label}
+          variant="quiet"
+          size="sm"
+          onClick={filter.onToggle}
+          className="lg-filter-btn"
+          extra={{ 'data-fbtn': '', 'aria-haspopup': 'dialog', 'aria-expanded': String(filter.expanded), 'aria-controls': 'fpop' }}
+          icon="filter"
+        />
+      ) : null}
     </form>
+  )
+}
+
+type PopItem = { value: string; label: string; count?: number; checked?: boolean; svg?: string; img?: string }
+type PopSection = { id: string; heading?: string; layout?: 'list' | 'grid2' | 'icons' | 'photos'; role?: 'radiogroup' | 'group'; items: PopItem[] }
+type PopoverMountOpts = { label?: string; sections: PopSection[]; onPick: (sectionId: string, value: string) => void }
+
+// A glass popover: the kit's card with sections of choices. The page places it; the island draws it.
+function PopoverView({ label, sections, onPick }: PopoverMountOpts) {
+  return (
+    <GlassCard material="clear" tint={0.93} blur={12} className="lg-pop rounded-[20px]" role="dialog" aria-label={label}>
+      <div className="lg-pop-in">
+        {sections.map((sec) => (
+          <div className="lg-pop-sec" key={sec.id}>
+            {sec.heading ? <h5>{sec.heading}</h5> : null}
+            <div className={`lg-pop-${sec.layout ?? 'list'}`} role={sec.role ?? 'group'} aria-label={sec.heading}>
+              {sec.items.map((it) =>
+                sec.layout === 'icons' ? (
+                  <button key={it.value} type="button" role="radio" aria-checked={!!it.checked} aria-label={it.label} title={it.label} className="lg-pop-ic" onClick={() => onPick(sec.id, it.value)}>
+                    <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden dangerouslySetInnerHTML={{ __html: it.svg ?? '' }} />
+                  </button>
+                ) : sec.layout === 'photos' ? (
+                  <button key={it.value} type="button" role="radio" aria-checked={!!it.checked} aria-label={it.label} title={it.label} className="lg-pop-ph" style={{ backgroundImage: `url(${it.img})` }} onClick={() => onPick(sec.id, it.value)} />
+                ) : (
+                  <button key={it.value} type="button" role={sec.role === 'radiogroup' ? 'radio' : undefined} aria-checked={sec.role === 'radiogroup' ? !!it.checked : undefined} className="lg-pop-opt" onClick={() => onPick(sec.id, it.value)}>
+                    <span>{it.label}</span>
+                    {it.count ? <span className="lg-pop-n">{it.count}</span> : null}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </GlassCard>
   )
 }
 
@@ -409,6 +491,7 @@ declare global {
       renderRingRim: (el: HTMLElement, active: boolean) => void
       renderFilter: (el: HTMLElement, opts: FilterMountOpts) => void
       renderSearch: (el: HTMLElement, opts: SearchMountOpts) => void
+      renderPopover: (el: HTMLElement, opts: PopoverMountOpts) => void
       springy: (el: HTMLElement, opts?: SpringyOpts) => () => void
       unmount: (el: HTMLElement) => void
     }
@@ -432,6 +515,9 @@ window.__glassIsland = {
   },
   renderSearch(el, opts) {
     getRoot(el).render(<SearchView {...opts} />)
+  },
+  renderPopover(el, opts) {
+    getRoot(el).render(<PopoverView {...opts} />)
   },
   springy,
   unmount(el) {

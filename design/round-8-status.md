@@ -94,6 +94,12 @@ Checked with real clicks in headless Chrome at 1440, 1024, 800 and 390: panel mo
 Not verified: critic pass on 8c, touch, Safari/Firefox, screen readers, reduced-motion capture, island buttons in the band at 390 under real touch, phone photo crop for every room (tuned for Pro launch; other rooms use the same crop).
 Review shots: `design/review/round-8/` (9 JPEG, 1.7 MB); copies in `directions/glass-room/shots/`.
 
+## Round 8d (9 Dec 2026, glass room fix pass)
+Changed: all 9 items of the 8d brief in `directions/glass-room/index.html` (see its README "Round 8d"). Initials fixed (discs no longer overlap), people popover narrower and centred over a scrim where it would cover the panel, stance as words with nothing preselected, evidence For green and Against red with red otherwise only the "Waiting on you" marker, "Humans only" once, one-row Messages header and the composer with Post inside the field, Tasks A and B (switch "Tasks: A list / B by person" in the option switcher, `?tasks=b`), a deeper ring with 12 distinct photos, a 24-icon library with Change icon and Change photo (kept in localStorage), full "Enter room" on every card, and glass search with filter tokens, Filter popover, Claim and Post restored by extending the island (`renderSearch`, `renderButton` disabled, new `renderPopover`).
+Checked with real clicks in Chrome at 1440, 1024, 800 and 390: ring cards (every card's "Enter room" inside its card at every width), Change icon and Change photo (including the photo swap), panel morph, people popover (open at 1440 and 1024), setting and changing a stance, evidence colours, search with a filter token, Filter popover, Claim, Post, Tasks A and B, Leads. A scripted pass (headless Chrome) ran the same flows with the island bundle blocked and with it on: no console errors, no horizontal overflow at 390 and 1024.
+Not verified: critic pass on 8d, touch, Safari/Firefox, screen readers, reduced-motion capture, drag to turn the ring with the Change popover open, the glass popover over a busy backdrop on a real GPU (headless uses SwiftShader), a thirteenth room (second floor is a rule in the README, not built), phone ring depth (the phone shows one card, so it stays flat by design). The Messages header wraps to two rows below 900 px by design (title row, then the search row).
+Review shots: `design/review/round-8/` (10 JPEG, 1.9 MB); PNG originals in `directions/glass-room/shots/` (gitignored).
+
 ## 8. How to run
 - Rebuild the liquid-glass React island (when editing `design/directions/glass-room/lab/src/`):
   ```bash

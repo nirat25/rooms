@@ -62,21 +62,6 @@
   font-weight: 500;
 }
 
-.lg-switcher-host .lg-tab-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #c2371f;
-  display: inline-block;
-  flex: none;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(194, 55, 31, 0.4);
-  margin: 0 2px;
-}
-
-.lg-switcher-host [role="radio"][aria-checked="true"] .lg-tab-dot {
-  box-shadow: 0 0 0 2px #1b1915;
-}
-
 .lg-btn-ink {
   background: #1b1915 !important;
   color: #fbf7ee !important;
@@ -203,8 +188,9 @@
   align-items: center;
   width: 100%;
   height: 42px;
-  padding-inline: 14px 8px;
+  padding-inline: 14px 4px;
   gap: 8px;
+  min-width: 0;
   border-radius: 9999px;
   color: #58513f;
   background: rgba(252, 249, 242, 0.86);
@@ -217,8 +203,201 @@
 }
 
 .lg-search:focus-within {
-  transform: scale(1.025, 1.04);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 2px #1b1915, 0 14px 28px -16px rgba(45, 32, 16, 0.5);
+  transform: scale(1.012, 1.02);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px #1b1915, 0 12px 24px -16px rgba(45, 32, 16, 0.45);
+}
+
+.lg-tokens {
+  display: flex;
+  gap: 5px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.lg-tok {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 3px 0 11px;
+  border-radius: 14px;
+  background: rgba(27, 25, 21, 0.09);
+  color: #1b1915;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-width: 0;
+  max-width: 150px;
+}
+
+.lg-tok > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-tok button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #58513f;
+  cursor: pointer;
+}
+
+.lg-tok button:hover {
+  background: rgba(27, 25, 21, 0.12);
+  color: #1b1915;
+}
+
+.lg-tok button:focus-visible {
+  outline: 2px solid #1b1915;
+  outline-offset: 1px;
+}
+
+.lg-search-count {
+  flex: none;
+  font-size: 13px;
+  color: #58513f;
+  white-space: nowrap;
+}
+
+.lg-search .lg-filter-btn {
+  flex: none;
+  margin-left: 2px;
+}
+
+/* Glass popover: sections of choices on the kit's card. Solid enough that text never sits on a busy backdrop. */
+.lg-pop {
+  position: relative;
+  width: 100%;
+  color: #1b1915;
+  font-family: "Figtree", ui-sans-serif, sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 22px 44px -16px rgba(45, 32, 16, 0.5), 0 0 0 1px rgba(40, 32, 20, 0.08);
+  background: rgba(252, 249, 242, 0.94);
+}
+
+.lg-pop-in {
+  position: relative;
+  z-index: 1;
+  padding: 10px 10px 8px;
+}
+
+.lg-pop-sec + .lg-pop-sec {
+  margin-top: 10px;
+}
+
+.lg-pop h5 {
+  margin: 2px 6px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #58513f;
+}
+
+.lg-pop-list,
+.lg-pop-grid2 {
+  display: grid;
+  gap: 0 6px;
+}
+
+.lg-pop-grid2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.lg-pop-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lg-pop-opt:hover,
+.lg-pop-opt:focus-visible {
+  background: rgba(40, 32, 20, 0.07);
+  outline: none;
+}
+
+.lg-pop-opt[aria-checked="true"] {
+  background: rgba(40, 32, 20, 0.08);
+  font-weight: 700;
+}
+
+.lg-pop-grid2 .lg-pop-opt {
+  font-size: 14.5px;
+}
+
+.lg-pop-n {
+  font-size: 13px;
+  color: #58513f;
+  font-weight: 500;
+}
+
+.lg-pop-icons {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.lg-pop-ic {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #1b1915;
+  cursor: pointer;
+}
+
+.lg-pop-ic:hover {
+  background: rgba(40, 32, 20, 0.08);
+}
+
+.lg-pop-ic[aria-checked="true"] {
+  background: #1b1915;
+  color: #fbf7ee;
+}
+
+.lg-pop-photos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.lg-pop-ph {
+  height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(40, 32, 20, 0.16);
+  cursor: pointer;
+}
+
+.lg-pop-ph[aria-checked="true"] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1b1915;
+}
+
+.lg-pop-ic:focus-visible,
+.lg-pop-ph:focus-visible {
+  outline: 2px solid #1b1915;
+  outline-offset: 2px;
 }
 
 .lg-search-icon {
@@ -237,6 +416,11 @@
   font-size: 15px;
   appearance: none;
   -webkit-appearance: none;
+}
+
+.lg-search-input:focus,
+.lg-search-input:focus-visible {
+  outline: 0 !important;
 }
 
 .lg-search-input::placeholder {
