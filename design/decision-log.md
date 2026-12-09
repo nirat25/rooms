@@ -105,5 +105,21 @@ Directions (seeded, then shaped by the owner's sources: architecture and interio
 - Shared across all three: make the attention item a physical object in the room (a sealed slip, a lit card); let laid-on text take the scene's light and shadow; no web widgets floating on the photo; compose the phone crop on purpose; hold sharp plates at push depth.
 - All three critics again asked to drop the colours from the people discs. Not applied: owner decision.
 
+## Round 5: the room as an office (9 Dec 2026)
+Owner: "Leaning towards Mill, but Atelier is also good. Maybe we introduce some variations room to room, like planters or photo frames or something, and then for every room, there is a fixed space highlighted in a very different way for each item, like board and messages, etc. Right now, this doesn't feel very intuitive. Things are hanging and all that. Maybe it should feel more like an office room. There is a whiteboard which contains things which will go to the mockup you created. You can replicate it there. Then, on another wall, there could be this: To Do, Open, Done, or whatever language we have come up with for the boards. "Needs your look" could show up in a very different way elsewhere. The name bar could be shown somewhere else. It should feel like we have used the room because the room makes the most sense, not just to make it fancy."
+
+Rules:
+1. The room is a working office in a converted brick mill (Mill materials), with Atelier's calm: soft daylight, restraint, a few plants.
+2. Every room has the same fixed layout. Each kind of item has its own place, and each place looks different:
+   - Whiteboard (back wall): the decision, written up like the Decision page (statement, options with the cut one struck through, evidence for and against, checks).
+   - Task board (side wall): three columns, Open, Claimed and Done, with cards.
+   - Wall screen beside the whiteboard: messages and the timeline, newest first.
+   - In/out board by the door: the people, each with their disc, name and AIs, and who is in.
+   - Your desk (foreground): "Needs your look" is a note left on your desk. It is the only red in the room.
+3. Rooms differ only in decoration: plants, framed photos, a rug, the view. The layout never changes.
+4. Nothing hangs or floats for effect. If an object would not be in a real office for that job, it goes.
+5. The hallway walk between rooms is part of this round: an office corridor with doors; each door has a name plate, and a small red light over the door of a room that needs a look.
+6. The top navigation keeps only the room name and the views; the people strip leaves it (it lives on the in/out board).
+
 ## Open
-- Round 4: owner picks one of Mill, Gallery, Atelier by feel; then a bolder second pass with the shared fixes.
+- Round 5: office plates, then a draft with the fixed layout, two rooms and the corridor walk.
