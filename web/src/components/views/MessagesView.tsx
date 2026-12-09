@@ -23,6 +23,14 @@ const FILTERS: Array<{ value: MessageFilter; label: string }> = [
   { value: "items", label: "Decisions & tasks" },
   { value: "mentions", label: "Mentions of you" },
 ];
+/**
+ * What a reader had on screen, kept for the life of the tab so the view comes back as they left it after a
+ * switch to Decisions or Tasks (the view unmounts on a switch). Not persisted across a reload.
+ */
+type Slot = { q: string; filter: MessageFilter; jump: string | null; anchor: { id: string; offset: number } | null };
+const slots = new Map<string, Slot>();
+const recall = (roomKey: string): Slot => slots.get(roomKey) ?? { q: "", filter: "all", jump: null, anchor: null };
+const remember = (roomKey: string, patch: Partial<Slot>) => void slots.set(roomKey, { ...recall(roomKey), ...patch });
 const sortKey = (e: MessageEntry) => `${e.at}|${e.id}`;
 const NEAR = 140;
 
@@ -43,9 +51,15 @@ function Feed({ data }: { data: MessagesData }) {
   const notes = data.room.peopleOnly;
   const noun = notes ? "notes" : "messages";
 
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<MessageFilter>("all");
-  const [jump, setJump] = useState<string | null>(null);
+  const roomKey = `${data.team.slug}/${data.room.slug}`;
+  const [slot] = useState(() => recall(roomKey)); // what the reader left, read once on open
+  const [q, setQ] = useState(slot.q);
+  const [filter, setFilter] = useState<MessageFilter>(slot.filter);
+  const [jump, setJump] = useState<string | null>(slot.jump);
+  // The reader's place, applied once when the list they left comes back.
+  const pending = useRef<{ key: string; anchor: Slot["anchor"] } | null>(
+    slot.anchor ? { key: keyOf({ q: slot.q, filter: slot.filter, jump: slot.jump }), anchor: slot.anchor } : null,
+  );
   const [page, setPage] = useState<Page>(data);
   const [loaded, setLoaded] = useState<Loaded>(LIVE);
   const [seenData, setSeenData] = useState(data);
@@ -81,6 +95,8 @@ function Feed({ data }: { data: MessagesData }) {
   }
 
   const scroller = useCallback(() => root.current?.closest<HTMLElement>(".rm-scroll") ?? null, []);
+
+  useEffect(() => remember(roomKey, { q, filter, jump }), [roomKey, q, filter, jump]);
 
   // New search, filter or jump: fetch the first page for it.
   useEffect(() => {
@@ -143,8 +159,18 @@ function Feed({ data }: { data: MessagesData }) {
   useLayoutEffect(() => {
     const sc = scroller();
     if (!sc || !mounted) return;
-    const how = intent.current;
+    let how = intent.current;
     intent.current = "none";
+    const back = pending.current;
+    if (back && (how === "bottom" || how === "top") && back.key === keyOf(loaded)) {
+      pending.current = null;
+      const row = [...sc.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => n.dataset.entry === back.anchor!.id);
+      if (row) {
+        sc.scrollTop += row.getBoundingClientRect().top - sc.getBoundingClientRect().top - back.anchor!.offset;
+        how = "none";
+        nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
+      }
+    }
     const lastId = page.entries[page.entries.length - 1]?.id ?? "";
     const grew = lastId !== lastSeen.current;
     lastSeen.current = lastId;
@@ -165,12 +191,18 @@ function Feed({ data }: { data: MessagesData }) {
     if (!sc) return;
     const on = () => {
       nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
+      if (nearBottom.current) remember(roomKey, { anchor: null });
+      else {
+        const top = sc.getBoundingClientRect().top;
+        const row = [...sc.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => n.getBoundingClientRect().bottom > top + 1);
+        if (row?.dataset.entry) remember(roomKey, { anchor: { id: row.dataset.entry, offset: row.getBoundingClientRect().top - top } });
+      }
       if (sc.scrollTop < NEAR && auto.current) older.current();
       if (nearBottom.current) newer.current();
     };
     sc.addEventListener("scroll", on, { passive: true });
     return () => sc.removeEventListener("scroll", on);
-  }, [scroller]);
+  }, [scroller, roomKey]);
 
   const reset = () => {
     setQ("");
@@ -236,7 +268,7 @@ function Feed({ data }: { data: MessagesData }) {
         </GlassPopover>
       </div>
 
-      <div className="mv-feed" role="feed" aria-label={notes ? "Notes" : "Messages"} aria-busy={key !== keyOf(loaded)}>
+      <div className="mv-feed" role="log" aria-live="off" aria-label={notes ? "Notes" : "Messages"} aria-busy={key !== keyOf(loaded)}>
         {!mounted ? null : (
           <>
             {page.nextBefore ? (
@@ -378,7 +410,7 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
               {e.parent ? (
                 <p className="mv-rp">
                   {e.parent.kind === "decision" || e.parent.kind === "task" ? (
-                    <Link href={`?view=${viewOf(e.parent.kind)}`} scroll={false} aria-label={`Open ${e.parent.kind}: ${e.parent.excerpt}`}>
+                    <Link href={`?view=${viewOf(e.parent.kind)}`} scroll={false} aria-label={`Open ${e.parent.kind} ${e.parent.ref}: ${e.parent.excerpt}`}>
                       {e.parent.ref}: <Hl text={e.parent.excerpt} terms={terms} />
                     </Link>
                   ) : (

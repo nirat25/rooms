@@ -78,8 +78,7 @@
 .dv-chip:focus-visible,
 .dv-step:focus-visible,
 .dv-link:focus-visible,
-.dv-ev summary:focus-visible,
-.dv-title:focus-visible {
+.dv-ev summary:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
   border-radius: 6px;
@@ -105,19 +104,6 @@
   flex: none;
   margin-top: 3px;
 }
-.dv-loghead {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 6px 22px 10px;
-  font-size: var(--t-panel);
-  font-weight: 700;
-}
-.dv-loghead span {
-  font-size: var(--t-meta);
-  font-weight: 500;
-  color: var(--muted);
-}
 .dv-tag {
   display: inline-flex;
   align-items: center;
@@ -127,9 +113,11 @@
   font-size: var(--t-meta);
   font-weight: 600;
 }
+/* A repeated room name steps back by losing its chip, not by fading: faded text fails contrast. */
 .dv-tag[data-dim] {
   color: var(--muted);
-  opacity: 0.6;
+  background: transparent;
+  font-weight: 500;
 }
 
 /* ---------- Detail ---------- */
@@ -200,6 +188,11 @@
 }
 .dv-body {
   padding: 18px 22px 0;
+}
+/* Focus moves here on open for screen readers. The title is not a control, so it shows no ring. */
+.dv-title:focus,
+.dv-title:focus-visible {
+  outline: none;
 }
 .dv-title {
   display: flex;
@@ -400,8 +393,7 @@
     padding: 12px 16px;
     flex-wrap: wrap;
   }
-  .dv-grouphead,
-  .dv-loghead {
+  .dv-grouphead {
     padding-left: 16px;
     padding-right: 16px;
   }

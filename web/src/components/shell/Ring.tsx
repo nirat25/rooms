@@ -68,6 +68,7 @@ export function Ring({
   const x = useRef(0); // the drawn position, in cards (a float while turning)
   const v = useRef(0);
   const raf = useRef(0);
+  const shown = useRef(0); // the card last drawn, so a reduced-motion fade runs only on a change
   const drag = useRef<{ id: number; startX: number; from: number; moved: boolean } | null>(null);
   const wheel = useRef({ acc: 0, locked: false });
   const [target, setTarget] = useState(0); // the card the ring is turning to (unbounded integer)
@@ -114,11 +115,16 @@ export function Ring({
     cancelAnimationFrame(raf.current);
     if (N === 0) return;
     if (reduced) {
+      // No turn: the ring is redrawn in place and the stage fades up, so the change reads as a fade.
+      const changed = shown.current !== target;
+      shown.current = target;
       x.current = target;
       v.current = 0;
       draw();
+      if (changed) stage.current?.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
       return;
     }
+    shown.current = target;
     let last = performance.now();
     const step = (now: number) => {
       const dt = Math.min(0.032, (now - last) / 1000);

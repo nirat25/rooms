@@ -325,6 +325,8 @@ export async function buildDecisions(store: Store, teamSlug: string, roomSlug: s
           ...(e.decidedBy ? { decidedBy: await nameOf(e.decidedBy.personId) } : {}),
           ...(e.decidedAt ? { decidedAt: e.decidedAt } : {}),
           changedAt: e.changedAt,
+          waitingOnYou: e.waitingOnYou,
+          ...(e.raisedBy ? { raisedBy: await nameOf(e.raisedBy.personId) } : {}),
           ...(e.nextRevisit ? { revisit: `Revisit ${shortDate(e.nextRevisit.dueOn, e.nextRevisit.dueOn.slice(0, 4))} if ${e.nextRevisit.condition}` } : {}),
         });
       }

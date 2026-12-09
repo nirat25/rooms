@@ -264,7 +264,7 @@ export function ConnectFlow({
   }, [connected, team, openedAt, checkAction]);
 
   return (
-    <div className="cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
+    <main className="cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
       <div className="cn-scroll">
         <article className="cn-sheet" aria-labelledby="cn-title">
           <p className="cn-back">
@@ -356,6 +356,6 @@ export function ConnectFlow({
           </details>
         </article>
       </div>
-    </div>
+    </main>
   );
 }

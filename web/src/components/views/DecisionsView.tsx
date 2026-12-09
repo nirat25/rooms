@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Toast } from "@/ui";
 import type { DecisionCard, DecisionsData } from "@/server/view-types";
-import { DecisionDetail } from "./decisions/DecisionDetail";
+import { DecisionDetail, type Answered } from "./decisions/DecisionDetail";
 import { DecisionList, orderDecisions } from "./decisions/DecisionList";
 import { DecisionLog } from "./decisions/DecisionLog";
 
@@ -17,10 +17,9 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; undo?: () => Promise<void> } | null>(null);
   const groups = useMemo(() => orderDecisions(data ?? { open: [], reopen: [], decided: [] }), [data]);
-  const waitingRefs = useMemo(() => new Set(groups.waiting.map((d) => d.ref)), [groups]);
-  const onAnswered = useCallback((m: string) => setToast(m), []);
+  const onAnswered = useCallback<Answered>((message, undo) => setToast({ message, undo }), []);
 
   if (!data) return <p className="dv-empty">No decisions yet.</p>;
 
@@ -29,7 +28,7 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
   };
 
   const body = (() => {
-    if (data.log) return <DecisionLog rows={data.log} waitingRefs={waitingRefs} currentRoom={data.room.slug} />;
+    if (data.log) return <DecisionLog rows={data.log} />;
     if (groups.all.length === 0) return <p className="dv-empty">No decisions yet.</p>;
     const ref = params.get("d");
     const index = ref ? groups.all.findIndex((d) => d.ref === ref) : -1;
@@ -54,7 +53,12 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
   return (
     <div className="dv">
       {body}
-      <Toast open={toast !== null} message={toast ?? ""} onDismiss={() => setToast(null)} />
+      <Toast
+        open={toast !== null}
+        message={toast?.message ?? ""}
+        {...(toast?.undo ? { actionLabel: "Undo", onAction: () => void toast.undo!() } : {})}
+        onDismiss={() => setToast(null)}
+      />
     </div>
   );
 }

@@ -104,6 +104,10 @@ export interface DecisionLogRow {
   decidedBy?: string;
   decidedAt?: string;
   changedAt: string;
+  /** The viewer owes an answer here (a stance, or an answer to a reopen request). Works across rooms. */
+  waitingOnYou: boolean;
+  /** For a rethink proposed: who raised the challenge, by name. */
+  raisedBy?: string;
   /** The next revisit promise, in words. */
   revisit?: string;
 }

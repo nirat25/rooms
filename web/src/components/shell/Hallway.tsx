@@ -93,7 +93,7 @@ export function Hallway({
   );
 
   return (
-    <div className="hw-root" data-ready={ready || undefined} style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
+    <main className="hw-root" data-ready={ready || undefined} style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
       <header className="hw-top">
         <h1 className="hw-title">
           Hallway <span>Pick a room</span>
@@ -188,9 +188,9 @@ export function Hallway({
       <GlassPopover open={teamOpen} onClose={() => setTeamOpen(false)} anchorRef={teamAnchor} placement="bottom" label="Team" width={380}>
         <FocusTrap>
           <div className="rs-sheet">
-            <h5>
+            <h2>
               {hall.team.name} <span className="rs-n">{members.length}</span>
-            </h5>
+            </h2>
             <ul className="rs-members">
               {members.map((m) => (
                 <li key={m.id}>
@@ -230,7 +230,7 @@ export function Hallway({
           </FocusTrap>
         </GlassPopover>
       ) : null}
-    </div>
+    </main>
   );
 }
 
@@ -295,7 +295,7 @@ function ChangeLook({ team, room, action }: { team: string; room: HallwayRoom; a
   const icon = (k: string) => ({ value: k, label: ROOM_ICON_LABELS[k as keyof typeof ROOM_ICON_LABELS], checked: k === room.icon, icon: <RoomIcon name={k} size={22} /> });
   return (
     <div className="rs-sheet hw-change-sheet" aria-busy={pending}>
-      <h5>Photo</h5>
+      <h2>Photo</h2>
       <div className="hw-photos" role="radiogroup" aria-label="Photo">
         {ROOM_PLATES.map((p) => (
           <button

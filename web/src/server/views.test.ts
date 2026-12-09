@@ -115,6 +115,12 @@ describe("buildDecisions", () => {
     expect(sam.reopen[0]!.reopen).toMatchObject({ youKept: true, waitingOnYou: false });
     expect(sam.waitingOnYou).toBe(0);
     expect((await view.respondToReopen(await writer(store, s, "sam"), id, "keep")).error).toBeTruthy(); // already answered
+    // Undo takes back only Sam's keep: Sam owes an answer again. A second undo has nothing to take back.
+    expect(await view.respondToReopen(await writer(store, s, "sam"), id, "undo-keep")).toEqual({ ok: "You took back your keep." });
+    sam = (await buildDecisions(store, "acme", "launch", s.sam))!;
+    expect(sam.reopen[0]!.reopen).toMatchObject({ youKept: false, waitingOnYou: true });
+    expect((await view.respondToReopen(await writer(store, s, "sam"), id, "undo-keep")).error).toBeTruthy();
+    expect(await view.respondToReopen(await writer(store, s, "sam"), id, "keep")).toEqual({ ok: "You kept the decision." });
     // Once everyone has answered, the decision stands and the request is gone.
     expect(await view.respondToReopen(await writer(store, s, "ana"), id, "keep")).toEqual({ ok: "You kept the decision." });
     sam = (await buildDecisions(store, "acme", "launch", s.sam))!;
@@ -153,7 +159,9 @@ describe("buildDecisions", () => {
     expect(d.room.peopleOnly).toBe(true);
     expect(d.log!.map((r) => `${r.room.name}:${r.title}`).sort()).toEqual(["Launch:Here", "Site:On the site"]);
     const row = d.log!.find((r) => r.title === "Here")!;
-    expect(row).toMatchObject({ statusLabel: "Settled", chosen: "Monthly", decidedBy: "Sam", href: "/t/acme/r/launch" });
+    expect(row).toMatchObject({ statusLabel: "Settled", chosen: "Monthly", decidedBy: "Sam", href: "/t/acme/r/launch", waitingOnYou: false });
+    // The open decision in another room waits on Sam, so the log can show the marker for rooms other than this one.
+    expect(d.log!.find((r) => r.title === "On the site")).toMatchObject({ waitingOnYou: true, room: { name: "Site" } });
     // Dev is in Launch only: the log has no Site rows.
     expect((await buildDecisions(store, "acme", "launch", s.dev))!.log!.map((r) => r.room.name)).toEqual(["Launch"]);
     expect(await buildDecisions(store, "acme", "launch", s.ana)).toBeNull();

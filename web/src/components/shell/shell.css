@@ -293,8 +293,11 @@
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
-  color: #fff;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  /* A solid tint under ink text: white text on the corridor photo measured 2:1 in places. */
+  color: var(--ink);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(var(--tint-rgb), 0.92);
   white-space: nowrap;
 }
 /* Reduced motion: no spin, fades only. */
@@ -446,7 +449,7 @@
   overscroll-behavior: contain;
   font-size: 15px;
 }
-.rs-sheet h5 {
+.rs-sheet h2 {
   margin: 2px 6px 0;
 }
 .rs-n {
@@ -647,6 +650,9 @@
 .rs-right {
   display: inline-flex;
   flex: none;
+}
+.rs-discs {
+  display: inline-flex;
 }
 .rs-people {
   all: unset;

@@ -10,7 +10,9 @@ import { useAct } from "./use-act";
 type Base = { team: string; room: string };
 
 /** Slim banner on top of a challenged decision. The viewer answers; the server then drops "Waiting on you". */
-function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: Base; canAct: boolean; onAnswered: (message: string) => void }) {
+export type Answered = (message: string, undo?: () => Promise<void>) => void;
+
+function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: Base; canAct: boolean; onAnswered: Answered }) {
   const { state, pending, run } = useAct(respondToReopenAction, base);
   const [answer, setAnswer] = useState<"reopen" | "keep" | null>(null);
   const [folded, setFolded] = useState(false);
@@ -19,9 +21,25 @@ function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: 
   useEffect(() => {
     if (!state.ok || reported.current === state) return;
     reported.current = state;
-    onAnswered(answer === "reopen" ? "You agreed to reopen. Everyone can rethink it now." : "You kept the decision.");
     setFolded(true);
-  }, [state, answer, onAnswered]);
+    if (answer === "reopen") {
+      // No Undo here on purpose. Reopening shows at once to everyone and clears every keep. Deciding again would
+      // not restore it: it would record you as the decider and drop the challenge, a different state, not the old one.
+      onAnswered("You agreed to reopen. Everyone can rethink it now.");
+      return;
+    }
+    // Keep has a clean inverse: take back only your own answer, so you owe an answer again.
+    onAnswered("You kept the decision.", async () => {
+      const fd = new FormData();
+      fd.set("team", base.team);
+      fd.set("room", base.room);
+      fd.set("item", d.id);
+      fd.set("answer", "undo-keep");
+      const r = await respondToReopenAction({}, fd);
+      if (r.ok) setFolded(false);
+      onAnswered(r.ok ? "You took back your keep." : (r.error ?? "Could not take that back."));
+    });
+  }, [state, answer, onAnswered, base.team, base.room, d.id]);
   if (!reopen) return null;
   const challenge = reopen.evidence[0];
   if (!reopen.waitingOnYou || folded || !canAct) return null;
@@ -36,7 +54,7 @@ function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: 
         <span>Waiting on you</span>
       </span>
       <p className="dv-bannertext">
-        <strong>Reopen {d.title}?</strong> {challenge ? challenge.quote ?? challenge.body : "Someone asked to rethink this."}
+        <strong>Reopen this decision?</strong> {challenge ? challenge.quote ?? challenge.body : "Someone asked to rethink this."}
       </p>
       <span className="dv-bannerbtns">
         <GlassButton variant="primary" size="sm" disabled={pending} onClick={() => send("reopen")}>
@@ -199,7 +217,7 @@ export function DecisionDetail({
   canAct: boolean;
   onBack: () => void;
   onGo: (d: DecisionCard) => void;
-  onAnswered: (message: string) => void;
+  onAnswered: Answered;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

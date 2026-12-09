@@ -77,11 +77,17 @@ export async function setStance(w: RoomWrite, itemId: string, choice: string, no
 }
 
 export async function respondToReopen(w: RoomWrite, itemId: string, answer: string, now?: () => string): Promise<Outcome> {
-  if (answer !== "reopen" && answer !== "keep") return { error: "Choose Reopen or Keep the decision." };
+  if (answer !== "reopen" && answer !== "keep" && answer !== "undo-keep") return { error: "Choose Reopen or Keep the decision." };
   const d = await decisionIn(w, itemId);
   if (typeof d === "string") return { error: d };
   const members = (await w.store.listRoomMembers(w.room.id)).map((m) => m.personId);
   const req = decisionRules.reopenRequest(d, await w.store.listLinks(w.room.id), members);
+  if (answer === "undo-keep") {
+    // Only your own keep, and only while the request stands (a reopen clears every keep).
+    if (!req) return { error: "That request is closed, so there is nothing to take back." };
+    const r = await commands.unkeepDecision(ctxOf(w, now), d.id, w.author);
+    return r.ok ? { ok: "You took back your keep." } : fail(r);
+  }
   if (!req || !req.open) return { error: "Nobody is asking to reopen this decision." };
   if (answer === "keep") {
     const r = await commands.keepDecision(ctxOf(w, now), d.id, w.author);

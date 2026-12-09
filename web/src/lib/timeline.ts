@@ -16,6 +16,7 @@ const VERBS: Record<EventType, string> = {
   "decision.agreement_set": "set a stance on a decision",
   "decision.agreement_cleared": "cleared a stance on a decision",
   "decision.reopen_kept": "kept a decision",
+  "decision.reopen_keep_undone": "took back a keep on a decision",
   "check.resulted": "posted a check result",
   "link.created": "linked items",
 };

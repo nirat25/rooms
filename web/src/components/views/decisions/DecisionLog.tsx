@@ -6,17 +6,14 @@ import type { DecisionLogRow } from "@/server/view-types";
 import { shortDate } from "./format";
 
 /** People-only room: decisions across the viewer's rooms, newest change first. */
-export function DecisionLog({ rows, waitingRefs, currentRoom }: { rows: DecisionLogRow[]; waitingRefs: Set<string>; currentRoom: string }) {
+export function DecisionLog({ rows }: { rows: DecisionLogRow[] }) {
   return (
     <div className="dv-list">
-      <h3 className="dv-loghead">
-        Decision log <span>All rooms, newest first</span>
-      </h3>
       {rows.length === 0 ? <p className="dv-empty">No decisions yet.</p> : null}
       <ul>
         {rows.map((r, i) => {
           const repeat = i > 0 && rows[i - 1].room.id === r.room.id;
-          const waiting = r.room.slug === currentRoom && waitingRefs.has(r.ref);
+          const waiting = r.waitingOnYou;
           const exception = r.status === "decided" ? "Settled" : r.status === "rethink proposed" || r.status === "reopened" ? r.statusLabel : null;
           const when = r.decidedAt ? `Decided${r.decidedBy ? ` by ${r.decidedBy}` : ""} · ${shortDate(r.decidedAt)}` : `Changed ${shortDate(r.changedAt)}`;
           return (

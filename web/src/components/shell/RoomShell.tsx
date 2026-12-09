@@ -71,11 +71,14 @@ export function RoomShell({
 
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
   const items = VIEWS.map((v) => ({ value: v.key, label: v.label, count: shell.counts[v.key], waitingOnYou: shell.waiting[v.key] > 0 }));
-  const capFor = (k: ViewKey) => (k === "messages" ? `${shell.counts.messages} in all` : `${shell.counts[k]} open`);
+  const capFor = (k: ViewKey) =>
+    room.peopleOnly && k === "decisions" ? "All rooms, newest first" : k === "messages" ? `${shell.counts.messages} in all` : `${shell.counts[k]} open`;
+  // A people-only room names its panels for what they hold: the log across rooms, and notes.
+  const titleFor = (k: ViewKey, label: string) => (room.peopleOnly ? (k === "decisions" ? "Decision log" : k === "messages" ? "Notes" : label) : label);
   const peopleLabel = `${room.people.length} ${room.people.length === 1 ? "person" : "people"}`;
 
   return (
-    <div className="rs-root" data-ready={ready || undefined} data-people-only={room.peopleOnly || undefined}>
+    <main className="rs-root" data-ready={ready || undefined} data-people-only={room.peopleOnly || undefined}>
       <div className="rs-backdrop" style={{ backgroundImage: plate ? `url(${plate.src})` : undefined }} aria-hidden="true" />
 
       <header className="rs-top">
@@ -103,17 +106,19 @@ export function RoomShell({
             className="rs-people"
             aria-haspopup="dialog"
             aria-expanded={peopleOpen}
-            aria-label={`${peopleLabel}. Show who is in this room`}
             onClick={() => setPeopleOpen((o) => !o)}
           >
-            <DiscStack people={room.people.map(toDisc)} size="md" ring="var(--sheet)" />
+            <span aria-hidden="true" className="rs-discs">
+              <DiscStack people={room.people.map(toDisc)} size="md" ring="var(--sheet)" />
+            </span>
             <span className="rs-pc">{peopleLabel}</span>
+            <span className="sr-only">. Show who is in this room</span>
           </button>
         </span>
       </header>
 
       <div className="rs-stage">
-        <Panel viewKey={view} width={active.width} minHeight="62%" title={active.label} caption={capFor(active.key)}>
+        <Panel viewKey={view} width={active.width} minHeight="62%" title={titleFor(active.key, active.label)} caption={capFor(active.key)}>
           <div className="rs-view" data-view-body={view}>
             {views[view]}
           </div>
@@ -134,7 +139,7 @@ export function RoomShell({
             />
           </FocusTrap>
       </GlassPopover>
-    </div>
+    </main>
   );
 }
 
@@ -155,9 +160,9 @@ function PeopleSheet({
   const [readOpen, setReadOpen] = useState(false);
   return (
     <div className="rs-sheet">
-      <h5>
+      <h2>
         In this room <span className="rs-n">{room.people.length}</span>
-      </h5>
+      </h2>
       <ul className="rs-members">
         {room.people.map((p) => (
           <li key={p.id}>

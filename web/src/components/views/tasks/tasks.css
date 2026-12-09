@@ -39,6 +39,11 @@
 .tk-fold[aria-expanded="true"] .tk-chev {
   transform: rotate(180deg);
 }
+@media (prefers-reduced-motion: reduce) {
+  .tk-chev {
+    transition: none;
+  }
+}
 .tk-list {
   list-style: none;
   margin: 0;
