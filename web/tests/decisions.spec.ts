@@ -117,7 +117,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await expect(dev.getByText("You have a concern")).toBeVisible();
   const change = dev.getByRole("button", { name: "Change" });
   await expect(change).toBeFocused();
-  await expect(dev.getByText("Dev Member").first()).toBeVisible();
+  await expect(dev.locator(".dv-stand").getByText("Dev Member").first()).toBeVisible();
   await expect(dev.locator(".dv-stand")).toContainText("Dev Member has a concern");
   await shot(dev, "detail-after-1440");
   // Change to Agree, then clear with Not yet.
@@ -136,6 +136,8 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await dev.getByRole("button", { name: /^Previous decision/ }).click();
   await expect(dev).toHaveURL(/d=D-1/);
   await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeFocused();
+  // Focus moved to the title for screen readers, but no ring is drawn around a heading.
+  expect(await dev.getByRole("heading", { name: "How should Pro be priced?" }).evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
   const banner = dev.getByRole("group", { name: "Reopen request" });
   await expect(banner).toContainText("Waiting on you");
   await expect(banner).toContainText("Churn reached 4.6% in the Q4 export.");
@@ -155,6 +157,13 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   expect(await colour("h4.dv-against")).toBe("rgb(194, 55, 31)");
   await expect(ev.locator("li.dv-quote[data-kind=against]")).toContainText("Churn reached 4.6%");
   await shot(dev, "detail-reopen-1440");
+  await banner.getByRole("button", { name: "Keep the decision" }).click();
+  await expect(dev.getByText("You kept the decision.")).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  // Undo takes back only your own keep: the banner and "Waiting on you" return. Then keep again.
+  await dev.getByRole("button", { name: "Undo" }).click();
+  await expect(dev.getByText("You took back your keep.")).toBeVisible();
+  await expect(banner).toContainText("Waiting on you", { timeout: 15_000 });
   await banner.getByRole("button", { name: "Keep the decision" }).click();
   await expect(dev.getByText("You kept the decision.")).toBeVisible();
   await expect(banner).toHaveCount(0);
@@ -180,12 +189,16 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await createRoom(sam, `Leads ${id}`, { peopleOnly: true });
   await expect(sam.getByText("Humans only")).toHaveCount(1);
   const log = sam.locator(".dv-list");
-  await expect(log.getByRole("heading", { name: /Decision log/ })).toBeVisible();
-  await expect(log.getByRole("heading", { name: /Decision log/ })).toContainText("All rooms, newest first");
+  // The panel itself is titled "Decision log"; the view does not repeat the heading.
+  await expect(sam.getByRole("heading", { name: "Decision log", level: 2 })).toBeVisible();
+  await expect(sam.getByText("All rooms, newest first")).toHaveCount(1);
+  await expect(log.getByRole("heading", { name: /Decision log/ })).toHaveCount(0);
   const rows = log.locator("li.dv-logrow");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(`Pricing ${id}`);
-  await expect(rows.filter({ hasText: "How should Pro be priced?" })).toContainText("Rethink proposed");
+  // Sam raised the challenge and Dev kept the decision, so everyone has answered: it stands, no "Rethink proposed".
+  await expect(rows.filter({ hasText: "How should Pro be priced?" })).toContainText("Settled");
+  await expect(rows.filter({ hasText: "How should Pro be priced?" })).not.toContainText("Rethink proposed");
   await expect(rows.filter({ hasText: "Offer an annual plan?" })).not.toContainText("Rethink proposed");
   // The second row from the same room dims its tag.
   await expect(rows.nth(1).locator(".dv-tag")).toHaveAttribute("data-dim", "true");

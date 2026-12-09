@@ -17,7 +17,7 @@ async function shot(page: Page, name: string) {
 }
 
 const DAY = 864e5;
-const feed = (page: Page) => page.getByRole("feed", { name: /Messages|Notes/ });
+const feed = (page: Page) => page.getByRole("log", { name: /Messages|Notes/ });
 const rows = (page: Page) => page.locator(".mv-row");
 const scroller = (page: Page) => page.locator(".rm-scroll").filter({ has: page.locator(".mv") });
 
@@ -187,8 +187,39 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   await page.goBack();
   await expect(page).toHaveURL(/view=messages/);
   await expect(feed(page)).toBeVisible();
-  // Coming back opens the view fresh, at the newest message.
+  // Coming back keeps the filter you left on.
+  await expect(page.getByRole("button", { name: "Remove filter: Decisions & tasks" })).toBeVisible();
+  await expect(page.locator(".lg-search-count")).toHaveText("17 found");
+  await page.getByRole("button", { name: "Remove filter: Decisions & tasks" }).click();
   await expect(page.getByRole("button", { name: /Remove filter/ })).toHaveCount(0);
+  await expect(rows(page).last()).toContainText("Message 120");
+
+  // Switching views and back keeps the search text and the scroll place.
+  await search.fill("Message");
+  await expect(page.locator(".lg-search-count")).toHaveText(/\d+ found/);
+  await sc.evaluate((el) => (el.scrollTop = el.scrollHeight / 2));
+  await page.waitForTimeout(200);
+  const readerRow = await sc.evaluate((el) => {
+    const top = el.getBoundingClientRect().top;
+    const row = [...el.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => n.getBoundingClientRect().bottom > top + 1)!;
+    return { id: row.dataset.entry!, offset: row.getBoundingClientRect().top - top };
+  });
+  await page.getByRole("radio", { name: /^Tasks/ }).click();
+  await expect(page).toHaveURL(/view=tasks/);
+  await expect(feed(page)).toHaveCount(0);
+  await page.getByRole("radio", { name: /^Messages/ }).click();
+  await expect(search).toHaveValue("Message");
+  await expect(page.locator(".lg-search-count")).toHaveText(/\d+ found/);
+  await expect
+    .poll(async () => {
+      const o = await sc.evaluate((el, id) => {
+        const row = el.querySelector<HTMLElement>(`[data-entry="${id}"]`);
+        return row ? row.getBoundingClientRect().top - el.getBoundingClientRect().top : null;
+      }, readerRow.id);
+      return o === null ? 999 : Math.abs(o - readerRow.offset);
+    })
+    .toBeLessThan(3);
+  await search.press("Escape");
   await expect(rows(page).last()).toContainText("Message 120");
 
   // Mentions of you: ink text, no box.
@@ -270,7 +301,7 @@ test("messages: a people-only room says notes are for people only", async ({ pag
   await createTeam(page, `Team ${id}`);
   await createRoom(page, `Leads ${id}`, { peopleOnly: true });
   await page.goto(`${new URL(page.url()).pathname}?view=messages`);
-  await expect(page.getByRole("feed", { name: "Notes" })).toBeVisible();
+  await expect(page.getByRole("log", { name: "Notes" })).toBeVisible();
   await expect(page.getByText("No notes yet.")).toBeVisible();
   const box = page.getByRole("textbox", { name: "Write a note" });
   await expect(box).toHaveAttribute("placeholder", /people only/i);

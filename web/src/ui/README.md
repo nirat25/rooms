@@ -10,6 +10,7 @@ The parts of the approved glass room (design round 8f), as React 19 client compo
 4. **Motion stays small and interruptible.** Squash and stretch is at most about 6 percent. A new press or hover while a spring runs keeps its position and speed. Numbers live in `motion.ts` and mirror the CSS variables in `src/app/globals.css`.
 5. **No glows, gradients or new accent colours.** Red is the "Waiting on you" marker and "Against"; green is "For". Nothing else is red or green.
 6. **No presence.** A disc shows who a person is. It never shows online state, read receipts or activity.
+7. **Light only.** This pass covers light mode. Dark mode is out of scope; the tokens, glass tints and photos are tuned for light, and nothing here reads `prefers-color-scheme`.
 
 ## Tokens
 
@@ -41,6 +42,10 @@ The glass kit reads a CSS variable named `--glass-tint` on a glass element as a 
 - `liquid-glass/` is the kit, copied verbatim from the project's design lab with its `LICENSE` (MIT). Do not edit it; ESLint skips it. Pin: `@ui-sdk/core` and `@ui-sdk/react` at exactly `0.1.0-beta.13`.
 - `glass.css` holds the glass controls' look and the popover shell. `parts.css` holds the reading parts and the toast.
 - Photos are in `public/rooms/plates/` (12 room photos and `corridor.jpg`, each under 350 KB).
+
+## Audit (R4-T9)
+
+`tests/audit.spec.ts` runs the audit on one seeded team (`tests/seed-team.ts`): axe (WCAG 2.2 AA plus best practice, no serious or critical findings) on the hallway ring and list, the Change popover, each room view, a decision detail, Leads, Connect, Connected apps, sign-in, sign-up and the consent page; a keyboard walk of every flow; phone (390 x 844) and tablet (768 x 1024, 1024 x 1366) layouts for sideways scroll, clipped and covered controls and a panel under the switcher; reduced motion (the ring, the panel, popovers, folds and tasks fade instead of moving); text contrast of glass over all 12 photos and the corridor (4.5:1, measured on pixels with the text hidden); and the main flows with WebGL2 turned off. Findings that are not serious are written to `test-results/audit/`. `REVIEW_SHOTS=1 npx playwright test tests/review.spec.ts` writes the review shots to `test-results/review/`.
 
 ## Checks
 

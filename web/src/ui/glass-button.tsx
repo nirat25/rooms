@@ -19,6 +19,11 @@ export type GlassButtonProps = {
   /** Disabled buttons stay in the tab order off and read as waiting, not broken. */
   disabled?: boolean;
   type?: "button" | "submit";
+  /** For a submit button inside a form: which answer this button sends. */
+  name?: string;
+  value?: string;
+  /** A submit button that skips the form's field checks (for example Cancel). */
+  formNoValidate?: boolean;
   className?: string;
   "aria-label"?: string;
   "aria-haspopup"?: "dialog" | "menu" | "listbox";
@@ -55,6 +60,9 @@ export function GlassButton({
   onClick,
   disabled = false,
   type = "button",
+  name,
+  value,
+  formNoValidate,
   className = "",
   ...aria
 }: GlassButtonProps) {
@@ -64,6 +72,9 @@ export function GlassButton({
       data-glass-host=""
       data-glass-tempo="quick"
       type={type}
+      name={name}
+      value={value}
+      formNoValidate={formNoValidate}
       onClick={disabled ? undefined : onClick}
       aria-label={aria["aria-label"]}
       aria-haspopup={aria["aria-haspopup"]}

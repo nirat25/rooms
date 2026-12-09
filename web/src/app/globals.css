@@ -110,3 +110,9 @@ body {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+/* The app header (Rooms, name, Sign out) belongs to plain pages. The hallway, room and connect screens are full
+   screen and carry their own controls, so the header under them is removed (it was covered but still took focus). */
+body:has(main.hw-root, main.rs-root, main.cn-root) > header {
+  display: none;
+}

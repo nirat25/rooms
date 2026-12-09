@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { currentPerson } from "@/server/access";
 import { checkAuthorizeRequest, consentToken, redirectBack } from "@/server/oauth";
 import { getStore } from "@/server/store";
+import { GlassButton } from "@/ui";
 import { OAuthSignIn } from "./OAuthSignIn";
 import "../consent.css";
 
@@ -25,15 +26,40 @@ async function origin(): Promise<string> {
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost"}`;
 }
 
+const isLocal = (u: URL) => u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]";
+
 /** Where the app will send the person back to, in plain words. */
 function returnsTo(uri: string): string {
   try {
     const u = new URL(uri);
-    if (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]") return "an app on this computer";
+    if (isLocal(u)) return "an app on this computer";
     return u.protocol === "https:" || u.protocol === "http:" ? u.host : `${u.protocol}//${u.host}`;
   } catch {
     return "the app";
   }
+}
+
+/**
+ * The site an app belongs to, shown beside its name so a fake "Claude" from another site is easy to spot.
+ * An app with a metadata document is known by that document's host; a self-registered app by the host it
+ * returns to. Null when it runs on this computer (nothing to compare).
+ */
+function homeHost(client: { id: string; method: "dcr" | "cimd"; redirectUris: string[] }): string | null {
+  try {
+    const u = new URL(client.method === "cimd" ? client.id : (client.redirectUris[0] ?? ""));
+    return isLocal(u) ? null : u.host;
+  } catch {
+    return null;
+  }
+}
+
+/** The app's name with where it comes from. */
+function Who({ name, host }: { name: string; host: string | null }) {
+  return (
+    <p className="oc-who">
+      <b>{name}</b> <span>{host ? `from ${host}` : "runs on this computer"}</span>
+    </p>
+  );
 }
 
 function Sheet({ children }: { children: ReactNode }) {
@@ -64,20 +90,23 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
 
   const { client, params } = check;
   const person = await currentPerson();
+  const host = homeHost(client);
+  // The request itself, so sign-up can bring the person back to it.
+  const query = new URLSearchParams(Object.entries(raw).flatMap(([k, v]) => (typeof v === "string" ? [[k, v] as [string, string]] : []))).toString();
 
   if (!person) {
     return (
       <Sheet>
-        <p className="oc-app">{client.name}</p>
         <h1 className="oc-title">Sign in to Rooms to continue</h1>
+        <Who name={client.name} host={host} />
         <p className="oc-meta">{client.name} asks to use your rooms. Sign in first; you choose what to allow on the next step.</p>
         <OAuthSignIn />
-        <p className="oc-meta" style={{ marginTop: 16 }}>
+        <p className="oc-meta oc-after">
           No account yet?{" "}
-          <Link href="/signup" className="oc-link">
+          <Link href={`/signup?next=${encodeURIComponent(`/oauth/authorize?${query}`)}`} className="oc-link">
             Create one
           </Link>
-          , then connect again from your AI app.
+          . You come back to this page afterwards.
         </p>
       </Sheet>
     );
@@ -101,20 +130,26 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   }
 
   const csrf = consentToken(person.id, params);
-  const where = teams.length === 1 ? teams[0]!.name : "the team you pick";
+  const single = teams.length === 1 ? teams[0]! : null;
   return (
     <Sheet>
-      <p className="oc-app">{client.name}</p>
-      <h1 className="oc-title">
-        {client.name} wants to read and post in your rooms at {where}, signed as you · {client.name}.
-      </h1>
+      <h1 className="oc-title">{single ? `Let ${client.name} use your rooms at ${single.name}?` : `Let ${client.name} use your rooms?`}</h1>
+      <Who name={client.name} host={host} />
       <ul className="oc-list">
         <li>It can read the rooms you are in, and post messages, tasks, evidence and decisions there.</li>
         <li>Everything it posts shows your name and {client.name}.</li>
         <li>It cannot see people-only rooms.</li>
       </ul>
       <p className="oc-meta">
-        After you choose, you return to {returnsTo(params.redirectUri)}. You can stop it any time from the Agent tokens page of the team.
+        Then you go back to {returnsTo(params.redirectUri)}. You can disconnect it any time under{" "}
+        {single ? (
+          <Link href={`/t/${single.slug}/tokens`} className="oc-link">
+            Connected apps
+          </Link>
+        ) : (
+          "Connected apps"
+        )}
+        {single ? "" : " in each team"}.
       </p>
       <form method="post" action="/oauth/consent">
         <input type="hidden" name="response_type" value="code" />
@@ -139,17 +174,15 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           <input type="hidden" name="team" value={teams[0]!.id} />
         )}
         <div className="oc-actions">
-          <button type="submit" name="decision" value="allow" className="oc-btn oc-btn-primary">
+          <GlassButton type="submit" name="decision" value="allow" variant="primary">
             Allow
-          </button>
-          <button type="submit" name="decision" value="deny" className="oc-btn" formNoValidate>
+          </GlassButton>
+          <GlassButton type="submit" name="decision" value="deny" variant="secondary" formNoValidate>
             Cancel
-          </button>
+          </GlassButton>
         </div>
       </form>
-      <p className="oc-meta" style={{ marginTop: 16 }}>
-        Signed in as {person.name}.
-      </p>
+      <p className="oc-meta oc-after">Signed in as {person.name}.</p>
     </Sheet>
   );
 }

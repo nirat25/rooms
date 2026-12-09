@@ -104,7 +104,9 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
   expect(consentPage?.headers()["x-frame-options"]).toBe("DENY");
   expect(consentPage?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   await signedOutPageSignIn(gp, email);
-  await expect(gp.getByRole("heading", { name: /Claude wants to read and post in your rooms at Team .*, signed as you · Claude/ })).toBeVisible();
+  await expect(gp.getByRole("heading", { name: /^Let Claude use your rooms at Team .*\?$/ })).toBeVisible();
+  await expect(gp.getByText("runs on this computer")).toBeVisible(); // a local app has no home site to compare
+  await expect(gp.getByRole("link", { name: "Connected apps" })).toHaveAttribute("href", /\/t\/.+\/tokens$/);
   await expect(gp.getByText("an app on this computer")).toBeVisible();
   await expect(gp.getByText("It cannot see people-only rooms.")).toBeVisible();
   await gp.getByRole("button", { name: "Allow" }).click();

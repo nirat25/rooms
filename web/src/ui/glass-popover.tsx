@@ -238,7 +238,7 @@ export function PopoverSections({ sections, onPick }: { sections: readonly PopSe
     <>
       {sections.map((sec, i) => (
         <div className="lg-pop-sec" key={`${sec.id}-${i}`}>
-          {sec.heading ? <h5>{sec.heading}</h5> : null}
+          {sec.heading ? <h2>{sec.heading}</h2> : null}
           {sec.fold ? (
             <button type="button" className="lg-pop-fold" aria-expanded={!!open[sec.id]} onClick={() => setOpen((o) => ({ ...o, [sec.id]: !o[sec.id] }))}>
               <span>{sec.fold}</span>

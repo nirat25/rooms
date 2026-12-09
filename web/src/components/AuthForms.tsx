@@ -44,7 +44,7 @@ export function SignInForm() {
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ next = "/" }: { next?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   return (
@@ -73,7 +73,7 @@ export function SignUpForm() {
           setError("Your account was created, but sign-in failed. Try signing in.");
           setPending(false);
         } else {
-          window.location.assign("/");
+          window.location.assign(next);
         }
       }}
     >

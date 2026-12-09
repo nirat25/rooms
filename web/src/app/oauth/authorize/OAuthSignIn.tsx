@@ -2,6 +2,7 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { GlassButton } from "@/ui";
 
 /** Sign in inside the OAuth flow, then reload the same authorization request (the URL carries it). */
 export function OAuthSignIn() {
@@ -37,9 +38,9 @@ export function OAuthSignIn() {
         </p>
       ) : null}
       <div className="oc-actions">
-        <button type="submit" className="oc-btn oc-btn-primary" disabled={pending}>
+        <GlassButton type="submit" variant="primary" disabled={pending}>
           {pending ? "Signing in…" : "Sign in"}
-        </button>
+        </GlassButton>
       </div>
     </form>
   );
