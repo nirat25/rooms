@@ -8,9 +8,8 @@ import { buildRoomView } from "@/lib/room-view";
 import { loadRoomShell, setPeopleOnlyAction } from "@/lib/shell-api";
 import { loadRoomAccess } from "@/server/access";
 import { addRoomMemberAction, revokeReadLinkAction } from "@/server/actions";
-import { loadDecisions } from "@/server/views";
 import { loadRoomSnapshot } from "@/server/room-data";
-import { loadTasks } from "@/server/views";
+import { loadDecisions, loadTasks } from "@/server/views";
 
 export const dynamic = "force-dynamic";
 
