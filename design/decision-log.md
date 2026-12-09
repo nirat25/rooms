@@ -132,5 +132,15 @@ Rules (replace the brick-office plates; the place map from round 5 stands):
 5. Glass in the prototype uses Three.js transmission over the plate. In the React app, the pinned liquid-glass-ui kit (skills repository, animation-graph-designer) is the candidate for 2D chrome: tabs, cards and dialogs.
 6. Clean, polished and easy to understand: one place per kind of item, one attention colour, generous empty space.
 
+Owner, same day: "Whiteboards could still be there, but there are some things that should be shown on display and others on the whiteboard. The physical space we are building feels very natural for a human to interact with, instead of a software UI, so let's keep that in mind when designing these rooms."
+
+Which medium holds what (rule: people work things out on physical surfaces; live data that agents update goes on displays):
+- Whiteboard (physical, marker): the decision being worked out. Statement, options with the cut one struck through, for and against, checks. Teams argue decisions out on a whiteboard.
+- Glass display, large: the task board. Agents claim and finish tasks, so it updates live; tiles slide between Open, Claimed and Done.
+- Glass display, slim: messages and the timeline, a live feed, newest first.
+- Physical in/out board by the door: people as name tiles with their discs and AIs.
+- Your desk: "Needs your look" is a physical note with the one red clip.
+- Interaction is physical first: you walk up to a surface, it comes closer, you read it. Software chrome is the exception (one slim nav strip).
+
 ## Open
 - Round 5: office plates, then a draft with the fixed layout, two rooms and the corridor walk.
