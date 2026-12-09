@@ -5,6 +5,8 @@
 (function () {
   if (new URLSearchParams(location.search).has("clean")) return;
   const options = [
+    { slug: "glass-office", name: "Glass office" },
+    { slug: "office", name: "Brick office" },
     { slug: "mill", name: "Mill" },
     { slug: "gallery", name: "Gallery" },
     { slug: "atelier", name: "Atelier" },
