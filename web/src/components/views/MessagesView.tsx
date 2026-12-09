@@ -1,25 +1,477 @@
-import { byText, type RoomView } from "@/lib/room-view";
+"use client";
 
-// Wave 2: a simple, correct list, newest last. Wave 3 replaces this file with the full messages view.
+import "./messages/messages.css";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { fetchMessagesAction } from "./messages/fetch";
+import { dayLabel, groupByDay, jumpChoices, searchTerms, splitHits, timeLabel } from "./messages/format";
+import { postMessageAction } from "@/server/actions";
+import type { ItemRef, MessageEntry, MessageFilter, MessagesData } from "@/server/view-types";
+import { DecisionGlyph, Disc, GlassButton, GlassPopover, GlassSearch, PopoverSections, type PopSection } from "@/ui";
 
-export function MessagesView({ view }: { view: RoomView }) {
-  // `view.other` is newest first; show newest last.
-  const messages = view.other.filter((v) => v.kind === "message").slice().reverse();
-  if (messages.length === 0) return <p className="rv-empty">No messages yet. Connect an AI and post the first one.</p>;
+type Page = Pick<MessagesData, "entries" | "nextBefore" | "nextAfter" | "total" | "counts">;
+type Loaded = { q: string; filter: MessageFilter; jump: string | null };
+type Intent = "none" | "bottom" | "top" | "keep";
+
+const noopSub = () => () => {};
+const LIVE: Loaded = { q: "", filter: "all", jump: null };
+const keyOf = (l: Loaded) => `${l.q.trim()}|${l.filter}|${l.jump ?? ""}`;
+const FILTERS: Array<{ value: MessageFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "people", label: "People" },
+  { value: "items", label: "Decisions & tasks" },
+  { value: "mentions", label: "Mentions of you" },
+];
+const sortKey = (e: MessageEntry) => `${e.at}|${e.id}`;
+const NEAR = 140;
+
+function merge(older: readonly MessageEntry[], newer: readonly MessageEntry[]): MessageEntry[] {
+  const byId = new Map<string, MessageEntry>();
+  for (const e of [...older, ...newer]) byId.set(e.id, e);
+  return [...byId.values()].sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1));
+}
+
+export function MessagesView({ data }: { data: MessagesData | null }) {
+  if (!data) return <p className="rv-empty">This room is not available.</p>;
+  return <Feed data={data} />;
+}
+
+function Feed({ data }: { data: MessagesData }) {
+  const router = useRouter();
+  const mounted = useSyncExternalStore(noopSub, () => true, () => false);
+  const notes = data.room.peopleOnly;
+  const noun = notes ? "notes" : "messages";
+
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<MessageFilter>("all");
+  const [jump, setJump] = useState<string | null>(null);
+  const [page, setPage] = useState<Page>(data);
+  const [loaded, setLoaded] = useState<Loaded>(LIVE);
+  const [seenData, setSeenData] = useState(data);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  const root = useRef<HTMLDivElement>(null);
+  const filterAnchor = useRef<HTMLSpanElement>(null);
+  const intent = useRef<Intent>("bottom");
+  const nearBottom = useRef(true);
+  const lastSeen = useRef("");
+  const before = useRef({ h: 0, top: 0 });
+  const busy = useRef(false);
+  const older = useRef<() => void>(() => {});
+  const newer = useRef<() => void>(() => {});
+  const popId = useId();
+
+  const key = keyOf({ q, filter, jump });
+  const isLive = keyOf(loaded) === keyOf(LIVE);
+  const active = loaded.q.trim() !== "" || loaded.filter !== "all";
+
+  // Newer entries from the page refresh (the room re-reads every few seconds) join the live list.
+  if (data !== seenData) {
+    setSeenData(data);
+    if (isLive) {
+      setPage((p) => {
+        const entries = merge(p.entries, data.entries);
+        const keepsOlder = p.entries.length > 0 && data.entries.length > 0 && sortKey(p.entries[0]) < sortKey(data.entries[0]);
+        return { entries, nextBefore: keepsOlder ? p.nextBefore : data.nextBefore, nextAfter: null, total: data.total, counts: data.counts };
+      });
+    }
+  }
+
+  const scroller = useCallback(() => root.current?.closest<HTMLElement>(".rm-scroll") ?? null, []);
+
+  // New search, filter or jump: fetch the first page for it.
+  useEffect(() => {
+    if (key === keyOf(loaded)) return;
+    let dead = false;
+    const t = setTimeout(
+      async () => {
+        const r = await fetchMessagesAction(data.team.slug, data.room.slug, { q, filter, ...(jump ? { jump } : {}) });
+        if (dead || !r) return;
+        intent.current = jump ? "top" : "bottom";
+        setPage(r);
+        setLoaded({ q, filter, jump });
+      },
+      q.trim() && q.trim() !== loaded.q.trim() ? 180 : 0,
+    );
+    return () => {
+      dead = true;
+      clearTimeout(t);
+    };
+  }, [key, loaded, q, filter, jump, data.team.slug, data.room.slug]);
+
+  const load = useCallback(
+    async (dir: "before" | "after", cursor: string) => {
+      if (busy.current) return;
+      busy.current = true;
+      const sc = scroller();
+      before.current = { h: sc?.scrollHeight ?? 0, top: sc?.scrollTop ?? 0 };
+      try {
+        const r = await fetchMessagesAction(data.team.slug, data.room.slug, {
+          q: loaded.q,
+          filter: loaded.filter,
+          [dir]: cursor,
+        });
+        if (!r) return;
+        intent.current = dir === "before" ? "keep" : "none";
+        setPage((p) =>
+          dir === "before"
+            ? { ...p, entries: merge(r.entries, p.entries), nextBefore: r.nextBefore, total: r.total, counts: r.counts }
+            : { ...p, entries: merge(p.entries, r.entries), nextAfter: r.nextAfter, total: r.total, counts: r.counts },
+        );
+      } finally {
+        busy.current = false;
+      }
+    },
+    [data.team.slug, data.room.slug, loaded.q, loaded.filter, scroller],
+  );
+  useEffect(() => {
+    older.current = () => page.nextBefore && void load("before", page.nextBefore);
+    newer.current = () => page.nextAfter && void load("after", page.nextAfter);
+  }, [load, page.nextBefore, page.nextAfter]);
+
+  // Place the scroll after the list changes: bottom on open, keep position when older entries arrive.
+  useLayoutEffect(() => {
+    const sc = scroller();
+    if (!sc || !mounted) return;
+    const how = intent.current;
+    intent.current = "none";
+    const lastId = page.entries[page.entries.length - 1]?.id ?? "";
+    const grew = lastId !== lastSeen.current;
+    lastSeen.current = lastId;
+    // A newer entry (the room re-reads every few seconds) keeps a reader at the bottom where they were.
+    if (how === "bottom" || (how === "none" && grew && nearBottom.current)) sc.scrollTop = sc.scrollHeight;
+    else if (how === "top") sc.scrollTop = 0;
+    else if (how === "keep") sc.scrollTop = before.current.top + (sc.scrollHeight - before.current.h);
+    // A tall screen with few lines cannot scroll: fetch the older page so the user can reach it.
+    if (sc.scrollHeight <= sc.clientHeight + 4 && page.nextBefore && !busy.current) older.current();
+  }, [page, mounted, scroller]);
+
+  useEffect(() => {
+    const sc = scroller();
+    if (!sc) return;
+    const on = () => {
+      nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
+      if (sc.scrollTop < NEAR) older.current();
+      if (nearBottom.current) newer.current();
+    };
+    sc.addEventListener("scroll", on, { passive: true });
+    return () => sc.removeEventListener("scroll", on);
+  }, [scroller]);
+
+  const reset = () => {
+    setQ("");
+    setFilter("all");
+    setJump(null);
+  };
+
+  const terms = searchTerms(loaded.q);
+  const days = groupByDay(page.entries);
+  const choices = jumpChoices();
+  const popover: PopSection[] = [
+    {
+      id: "show",
+      heading: "Show",
+      role: "radiogroup",
+      items: FILTERS.map((f) => ({ value: f.value, label: f.label, count: page.counts[f.value], checked: f.value === filter })),
+    },
+    { id: "jump", heading: "Jump to", layout: "grid2", items: choices },
+  ];
+  const tokens = [
+    ...(filter !== "all" ? [{ id: "filter", label: FILTERS.find((f) => f.value === filter)?.label ?? filter }] : []),
+    ...(jump ? [{ id: "jump", label: `From ${dayLabel(jump)}` }] : []),
+  ];
+
   return (
-    <div className="rv">
-      <ul>
-        {messages.map((m) => (
-          <li key={m.id} className="rv-item" data-item-ref={m.ref}>
-            <p className="rv-meta">
-              <strong>{byText(m.by)}</strong>
-              {m.addressedTo ? <span> to {m.addressedTo}</span> : null} <span aria-hidden="true">·</span>{" "}
-              <time dateTime={m.at}>{new Date(m.at).toUTCString().slice(5, 22)}</time>
-            </p>
-            <p className="rv-body">{m.body}</p>
-          </li>
-        ))}
-      </ul>
+    <div className="mv" ref={root} data-people-only={notes || undefined}>
+      <div className="mv-head">
+        <GlassSearch
+          value={q}
+          onChange={setQ}
+          placeholder={`Search ${noun}`}
+          aria-label={`Search ${noun}`}
+          tokens={tokens}
+          onRemoveToken={(id) => (id === "filter" ? setFilter("all") : setJump(null))}
+          count={active ? `${page.total} found` : undefined}
+          filter={{ expanded: filterOpen, onToggle: () => setFilterOpen((o) => !o), controls: popId }}
+          filterAnchorRef={filterAnchor}
+          className="mv-search"
+        />
+        <GlassPopover open={filterOpen} onClose={() => setFilterOpen(false)} anchorRef={filterAnchor} label="Filter and jump" width={320} id={popId}>
+          <PopoverSections
+            sections={popover}
+            onPick={(sec, value) => {
+              if (sec === "show") setFilter(value as MessageFilter);
+              else setJump(value);
+              setFilterOpen(false);
+            }}
+          />
+          <div className="lg-pop-sec mv-date">
+            <label>
+              <span>Pick a date</span>
+              <input
+                type="date"
+                aria-label="Jump to a date"
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  setJump(e.target.value);
+                  setFilterOpen(false);
+                }}
+              />
+            </label>
+          </div>
+        </GlassPopover>
+      </div>
+
+      <div className="mv-feed" role="feed" aria-label={notes ? "Notes" : "Messages"} aria-busy={key !== keyOf(loaded)}>
+        {!mounted ? null : (
+          <>
+            {page.nextBefore ? (
+              <button type="button" className="mv-more" onClick={() => older.current()}>
+                Show earlier {noun}
+              </button>
+            ) : null}
+            {days.length === 0 ? (
+              <p className="mv-none">
+                {active ? `No ${noun} match “${loaded.q.trim() || FILTERS.find((f) => f.value === loaded.filter)?.label}”.` : `No ${noun} yet. ${notes ? "Write the first one." : "Connect an AI and post the first one."}`}{" "}
+                {active || loaded.jump ? (
+                  <button type="button" className="mv-link" onClick={reset}>
+                    Show everything
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
+            {days.map((d) => (
+              <section key={d.key} className="mv-day" aria-label={dayLabel(d.key)}>
+                <h3 className="mv-dayh">{dayLabel(d.key)}</h3>
+                <Rows entries={d.entries} terms={terms} />
+              </section>
+            ))}
+            {page.nextAfter || loaded.jump ? (
+              <button type="button" className="mv-more" onClick={reset}>
+                Back to the latest
+              </button>
+            ) : null}
+          </>
+        )}
+      </div>
+
+      <Composer
+        data={data}
+        notes={notes}
+        onPosted={async () => {
+          reset();
+          const fresh = await fetchMessagesAction(data.team.slug, data.room.slug, {});
+          if (fresh) {
+            intent.current = "bottom";
+            setPage(fresh);
+            setLoaded(LIVE);
+          }
+          router.refresh();
+        }}
+      />
+    </div>
+  );
+}
+
+function Hl({ text, terms }: { text: string; terms: readonly string[] }) {
+  const parts = splitHits(text, terms);
+  if (parts.length === 1) return <>{text}</>;
+  return (
+    <>
+      {parts.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p ? <span key={i}>{p}</span> : null))}
+    </>
+  );
+}
+
+const viewOf = (k: ItemRef["kind"]) => (k === "task" ? "tasks" : "decisions");
+
+function TaskGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="11" height="11" rx="3" />
+      <path d="m5.5 8.2 1.8 1.8 3.2-3.6" />
+    </svg>
+  );
+}
+
+function ItemChip({ item }: { item: ItemRef }) {
+  const label = item.kind === "task" ? "task" : "decision";
+  return (
+    <Link href={`?view=${viewOf(item.kind)}`} scroll={false} className="mv-chip" aria-label={`Open ${label}: ${item.title}`}>
+      {item.kind === "task" ? <TaskGlyph /> : <DecisionGlyph />}
+      <span>
+        <Hl text={item.title} terms={[]} />
+      </span>
+    </Link>
+  );
+}
+
+const linkable = (items: readonly ItemRef[]) => items.filter((i) => i.kind === "decision" || i.kind === "task");
+
+function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: readonly string[] }) {
+  // A link shows once per run of related lines.
+  const ids = entries.map((e) => linkable(e.items).map((i) => i.id).join(","));
+  return (
+    <>
+      {entries.map((e, n) => {
+        const items = linkable(e.items);
+        const showItems = e.type === "system" ? items : ids[n] && ids[n] !== ids[n - 1] ? items : [];
+        const text = e.body.map((p) => p.text).join("");
+        if (e.type === "system") {
+          return (
+            <div key={e.id} className="mv-row mv-sys" data-entry={e.id}>
+              <span className="mv-sg" aria-hidden="true" />
+              <div className="mv-rb">
+                <div className="mv-top">
+                  <span className="mv-sx">
+                    <Hl text={text} terms={terms} />
+                    {showItems.map((i) => (
+                      <ItemChip key={i.id} item={i} />
+                    ))}
+                  </span>
+                  <time dateTime={e.at}>{timeLabel(e.at)}</time>
+                </div>
+              </div>
+            </div>
+          );
+        }
+        const a = e.author!;
+        return (
+          <article key={e.id} className="mv-row" data-entry={e.id} data-ai={a.ai ? "" : undefined}>
+            <span className="mv-av">
+              <Disc id={a.personId} name={a.name} initials={a.initials} tone={a.colorIndex} size="sm" />
+            </span>
+            <div className="mv-rb">
+              <div className="mv-top">
+                <span className="mv-name">
+                  <b>
+                    <Hl text={a.name} terms={terms} />
+                  </b>
+                  {a.ai ? (
+                    <span className="mv-ag" title={a.ai.machine ? `${a.ai.vendor} on ${a.ai.machine}` : a.ai.vendor}>
+                      · <Hl text={a.ai.vendor} terms={terms} />
+                    </span>
+                  ) : null}
+                  {e.to ? (
+                    <span className="mv-to">
+                      to <Hl text={e.to} terms={terms} />
+                    </span>
+                  ) : null}
+                </span>
+                <time dateTime={e.at}>{timeLabel(e.at)}</time>
+              </div>
+              {e.parent ? (
+                <p className="mv-rp">
+                  {e.parent.kind === "decision" || e.parent.kind === "task" ? (
+                    <Link href={`?view=${viewOf(e.parent.kind)}`} scroll={false} aria-label={`Open ${e.parent.kind}: ${e.parent.excerpt}`}>
+                      {e.parent.ref}: <Hl text={e.parent.excerpt} terms={terms} />
+                    </Link>
+                  ) : (
+                    <>
+                      <span>{e.parent.author ?? e.parent.ref}: </span>
+                      <Hl text={e.parent.excerpt} terms={terms} />
+                    </>
+                  )}
+                </p>
+              ) : null}
+              <p className="mv-body">
+                {e.body.map((p, i) =>
+                  p.t === "mention" ? (
+                    <span key={i} className="mv-at">
+                      <Hl text={p.text} terms={terms} />
+                    </span>
+                  ) : (
+                    <Hl key={i} text={p.text} terms={terms} />
+                  ),
+                )}
+              </p>
+              {showItems.length ? (
+                <div className="mv-chips">
+                  {showItems.map((i) => (
+                    <ItemChip key={i.id} item={i} />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </article>
+        );
+      })}
+    </>
+  );
+}
+
+function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolean; onPosted: () => Promise<void> }) {
+  const [body, setBody] = useState("");
+  const [posting, setPosting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const label = notes ? "Write a note" : "Write to the room";
+  const placeholder = notes ? "Write a note. This room is for people only." : "Write to the room";
+
+  if (!data.canPost) return <p className="mv-ro">This room is archived. You can read it but not post.</p>;
+
+  const grow = () => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  };
+  const post = async () => {
+    const text = body.trim();
+    if (!text || posting) return;
+    setPosting(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.set("team", data.team.slug);
+      fd.set("room", data.room.slug);
+      fd.set("body", text);
+      const r = await postMessageAction({}, fd);
+      if (r.error) {
+        setError(r.error);
+        return;
+      }
+      setBody("");
+      if (field.current) field.current.style.height = "";
+      await onPosted();
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  return (
+    <div className="mv-composer">
+      <div className="mv-as">
+        <span>As you</span>
+      </div>
+      <div className="mv-cbox">
+        <textarea
+          ref={field}
+          rows={1}
+          value={body}
+          placeholder={placeholder}
+          aria-label={label}
+          onChange={(e) => {
+            setBody(e.target.value);
+            grow();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void post();
+            }
+          }}
+        />
+        <GlassButton variant="primary" size="sm" disabled={!body.trim() || posting} onClick={() => void post()}>
+          Post
+        </GlassButton>
+      </div>
+      {error ? (
+        <p role="alert" className="mv-err">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

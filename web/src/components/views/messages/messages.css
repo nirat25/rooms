@@ -1,0 +1,304 @@
+/* Messages view. Solid sheet for reading; glass only on the search field, its popover and the Post button. */
+.mv {
+  --mv-head: 68px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--sheet);
+}
+.mv-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex: none;
+  height: var(--mv-head);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
+.mv-search {
+  flex: 1 1 auto;
+  max-width: none;
+}
+.mv-feed {
+  flex: 1 1 auto;
+  padding: 0 0 8px;
+  background: var(--sheet);
+}
+.mv-day {
+  display: block;
+}
+.mv-dayh {
+  position: sticky;
+  top: var(--mv-head);
+  z-index: 3;
+  margin: 0;
+  padding: 9px 22px 8px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  color: var(--muted);
+}
+.mv-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 0 11px;
+  padding: 8px 22px;
+}
+.mv-av {
+  display: flex;
+  justify-content: center;
+  padding-top: 1px;
+}
+.mv-rb {
+  min-width: 0;
+}
+.mv-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.mv-top time {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mv-name {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mv-name b {
+  flex: none;
+  font-weight: 700;
+}
+.mv-ag,
+.mv-to {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  color: var(--muted);
+}
+.mv-body {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mv-at {
+  font-weight: 600;
+  color: var(--ink);
+}
+.mv-rp {
+  margin: 5px 0 0;
+  padding: 1px 0 1px 12px;
+  border-left: 2px solid var(--line);
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.mv-rp a {
+  color: inherit;
+  text-decoration: none;
+}
+.mv-rp a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.mv-rp a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.mv-sys {
+  align-items: center;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.mv-sg {
+  justify-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(40, 32, 20, 0.26);
+}
+.mv-sx {
+  min-width: 0;
+  font-size: 14.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.mv-chips {
+  margin-top: 5px;
+}
+.mv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-left: 6px;
+  padding: 3px 11px 3px 8px;
+  border-radius: 999px;
+  background: rgba(40, 32, 20, 0.06);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  vertical-align: middle;
+}
+.mv-chips .mv-chip {
+  margin-left: 0;
+}
+.mv-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mv-chip:hover {
+  background: rgba(40, 32, 20, 0.13);
+}
+.mv-chip:focus-visible,
+.mv-more:focus-visible,
+.mv-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.mv mark {
+  background: rgba(255, 189, 58, 0.42);
+  color: inherit;
+  font-weight: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.mv-more {
+  display: block;
+  margin: 10px auto;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(40, 32, 20, 0.06);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mv-more:hover {
+  background: rgba(40, 32, 20, 0.12);
+}
+.mv-none {
+  margin: 0;
+  padding: 34px 22px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+.mv-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Composer: sticks to the bottom of the sheet. Solid, so nothing reads through it. */
+.mv-composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  flex: none;
+  padding: 10px 14px 12px;
+  background: var(--sheet);
+  border-top: 1px solid var(--line);
+}
+.mv-as {
+  margin: 0 0 7px;
+  padding-left: 4px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.mv-cbox {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 6px 4px 18px;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid rgba(40, 32, 20, 0.2);
+  transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+.mv-cbox:focus-within {
+  border-color: rgba(40, 32, 20, 0.1);
+  box-shadow: 0 0 0 4px rgba(27, 25, 21, 0.07);
+}
+.mv-cbox textarea {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  resize: none;
+  height: 38px;
+  max-height: 128px;
+  padding: 9px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.mv-cbox textarea::placeholder {
+  color: #6a634d;
+}
+.mv-cbox .lg-btn-sm {
+  margin-bottom: 2px;
+}
+.mv-err {
+  margin: 6px 4px 0;
+  font-size: 13.5px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.mv-ro {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 14px 22px;
+  background: var(--sheet);
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.mv-date label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 6px;
+  font-size: 14.5px;
+}
+.mv-date input {
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 6px;
+  border: 1px solid rgba(40, 32, 20, 0.2);
+  border-radius: 8px;
+  background: #fff;
+}
