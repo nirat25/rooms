@@ -56,6 +56,8 @@ function Feed({ data }: { data: MessagesData }) {
   const intent = useRef<Intent>("bottom");
   const nearBottom = useRef(true);
   const lastSeen = useRef("");
+  const auto = useRef(true);
+  const gen = useRef(0);
   const before = useRef({ h: 0, top: 0 });
   const busy = useRef(false);
   const older = useRef<() => void>(() => {});
@@ -83,6 +85,7 @@ function Feed({ data }: { data: MessagesData }) {
   // New search, filter or jump: fetch the first page for it.
   useEffect(() => {
     if (key === keyOf(loaded)) return;
+    gen.current++; // a page request for the old list that is still in flight must not land
     let dead = false;
     const t = setTimeout(
       async () => {
@@ -104,6 +107,7 @@ function Feed({ data }: { data: MessagesData }) {
     async (dir: "before" | "after", cursor: string) => {
       if (busy.current) return;
       busy.current = true;
+      const g = gen.current;
       const sc = scroller();
       before.current = { h: sc?.scrollHeight ?? 0, top: sc?.scrollTop ?? 0 };
       try {
@@ -112,7 +116,7 @@ function Feed({ data }: { data: MessagesData }) {
           filter: loaded.filter,
           [dir]: cursor,
         });
-        if (!r) return;
+        if (!r || g !== gen.current) return;
         intent.current = dir === "before" ? "keep" : "none";
         setPage((p) =>
           dir === "before"
@@ -126,9 +130,11 @@ function Feed({ data }: { data: MessagesData }) {
     [data.team.slug, data.room.slug, loaded.q, loaded.filter, scroller],
   );
   useEffect(() => {
+    // After a date jump, older pages load only on request, so the reader stays where they jumped to.
+    auto.current = !loaded.jump;
     older.current = () => page.nextBefore && void load("before", page.nextBefore);
     newer.current = () => page.nextAfter && void load("after", page.nextAfter);
-  }, [load, page.nextBefore, page.nextAfter]);
+  }, [load, page.nextBefore, page.nextAfter, loaded.jump]);
 
   // Place the scroll after the list changes: bottom on open, keep position when older entries arrive.
   useLayoutEffect(() => {
@@ -144,7 +150,7 @@ function Feed({ data }: { data: MessagesData }) {
     else if (how === "top") sc.scrollTop = 0;
     else if (how === "keep") sc.scrollTop = before.current.top + (sc.scrollHeight - before.current.h);
     // A tall screen with few lines cannot scroll: fetch the older page so the user can reach it.
-    if (sc.scrollHeight <= sc.clientHeight + 4 && page.nextBefore && !busy.current) older.current();
+    if (sc.scrollHeight <= sc.clientHeight + 4 && page.nextBefore && !busy.current && auto.current) older.current();
   }, [page, mounted, scroller]);
 
   useEffect(() => {
@@ -152,7 +158,7 @@ function Feed({ data }: { data: MessagesData }) {
     if (!sc) return;
     const on = () => {
       nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
-      if (sc.scrollTop < NEAR) older.current();
+      if (sc.scrollTop < NEAR && auto.current) older.current();
       if (nearBottom.current) newer.current();
     };
     sc.addEventListener("scroll", on, { passive: true });
@@ -265,6 +271,7 @@ function Feed({ data }: { data: MessagesData }) {
           if (fresh) {
             intent.current = "bottom";
             setPage(fresh);
+            gen.current++;
             setLoaded(LIVE);
           }
           router.refresh();

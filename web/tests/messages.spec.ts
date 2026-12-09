@@ -209,11 +209,13 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   await pop.getByLabel("Jump to a date").fill(date);
   await expect(page.getByRole("button", { name: /Remove filter: From/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Back to the latest" })).toBeVisible();
+  // The token shows at once; the page arrives a moment later.
+  await expect
+    .poll(async () => Number(/Message (\d+)/.exec((await rows(page).first().locator(".mv-body").textContent()) ?? "")?.[1]))
+    .toBeGreaterThanOrEqual(84);
   const firstText = (await rows(page).first().locator(".mv-body").textContent()) ?? "";
-  const firstNo = Number(/Message (\d+)/.exec(firstText)?.[1]);
-  expect(firstNo).toBeGreaterThanOrEqual(84);
-  expect(firstNo).toBeLessThanOrEqual(100);
-  expect(await sc.evaluate((el) => el.scrollTop)).toBe(0);
+  expect(Number(/Message (\d+)/.exec(firstText)?.[1])).toBeLessThanOrEqual(100);
+  await expect.poll(() => sc.evaluate((el) => el.scrollTop)).toBe(0);
   await page.getByRole("button", { name: "Back to the latest" }).click();
   await expect(rows(page).last()).toContainText("Message 120");
   await expect(page.getByRole("button", { name: "Back to the latest" })).toHaveCount(0);
