@@ -37,6 +37,7 @@ Method: the flagship-site-director direction process (seeded directions, moving 
 - The Decisions page: large claim headline, needs-a-look line with two plain actions, pulled dissent quote, ruled Options/Evidence column with the struck-through rejected option.
 
 ## Rejected (do not offer again)
+- 9 Dec 2026: the brick office and the physical-objects room (content on whiteboards, desk notes and in/out boards inside a photograph, read from a distance), and the content-in-the-photo approach of round 4 (Mill, Gallery, Atelier). Owner: "This is feeling like shit."
 - 8 Dec 2026: Skyspace (single column around a coloured disc) and Carlton (Memphis furniture cabinets), not chosen.
 - 8 Dec 2026: Line (transit signage), Ledger (lab notebook), Dispatch (newspaper front page). Owner: "All 3 options are shit. We need a completely fresh perspective and a new direction." Do not offer print or signage metaphors again (posters, newspapers, notebooks, departure boards, ledgers).
 
@@ -153,5 +154,15 @@ Must survive: distance means priority.
 
 Owner, same day: "All three images generated initially were all good candidates. They seemed like part of the same building, so we could use all three." All three are used as one building: in each draft, the first room plate is Pro launch, the second room plate (different camera and decoration) is Hiring Q1, and the corridor joins them.
 
+## Round 6: the work in front, the room behind (9 Dec 2026)
+Owner: "Oh no, I asked you to use the new images, and I think that is the problem with you. You get too dogmatic about what I said. The new images are the ones where things are calm, in very birch wood and beige colour. Want that, not this old design, and forget about having a closed note or anything. When I said natural, you're making it too natural. This is not natural. This is feeling like shit. I said modern office, futuristic office with liquid glass displays and whatever else that needs to be made to make it feel like we have made something spatial that is also useful and intuitive. Right now, all the things that I want to read are so far away and so tiny. I'm just not able to understand what I have to do here. A user should be able to come in and understand what is required. Don't focus too much on the imagery. If you look at the current image, the room, almost 70% of the space or more is covered by objects instead of the actual thing that I have to work with. People design such interfaces where we have separate software interfaces for a reason, so we can't break that rule outright."
+
+Rules (they override the round-5 place map and the physical-object ideas):
+1. Room imagery: only the calm birch-and-beige glass-office plates. The brick office and the desk note are dropped.
+2. The work is the interface. Liquid-glass panels carry the real UI, take most of the screen (about 75 to 80 percent), and are close and readable. The room is the calm setting behind them, not the content.
+3. On entry, a person understands what is required within seconds: the main panel leads with what needs them and the action to take.
+4. Spatial, but a proper software interface. Panels sit at slight depth and angle in the room; focusing one brings it to the centre. Standard UI conventions stay: readable type, clear buttons, lists, a composer.
+5. Interpret the owner's intent, not his literal words. Do not turn an example into a rule.
+
 ## Open
-- Round 5: office plates, then a draft with the fixed layout, two rooms and the corridor walk.
+- Round 6: one draft: glass panels in front of the birch room.
