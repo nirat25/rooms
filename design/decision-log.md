@@ -176,5 +176,9 @@ Rules:
 - No presence states for people (plan rule 3). The people strip shows each person with their AIs, and what they hold from claimed tasks.
 - Leads room: a people-only room (no AI can list, read or write it; no read link; no server-side AI features in it). It holds the decision log across the rooms its members belong to, leads' notes, and private decisions.
 
+Round 6 critic scores (Glass room): first pass 6, fix pass 6, polish pass 6.5. The owner likes the direction overall.
+Open items the critic raised that fit the owner's rules (fix when building, not in more drafts): checks written as plain sentences instead of codes ("Check failed 18 Feb: churn 4.6%, limit 4%"); a Claim action in the task detail; two-line rows in the Leads log; one shared bottom line for the three columns; no "holds T-n" in the dock if the task rows already show the holder; one red-dot style.
+Kept against the critic: the one-line description under each panel title (owner asked "What are messages?").
+
 ## Open
 - Round 6: one draft: glass panels in front of the birch room.
