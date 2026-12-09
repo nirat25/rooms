@@ -28,14 +28,14 @@ export function makeConnect(vendor) {
       const say = narrator(s);
       const radio = page.getByRole("radio", { name: new RegExp(`^${re(steps.name)}\\s*${re(steps.sub)}`) });
 
-      await say(`Connect ${steps.name} to Rooms`, 2000);
+      await say(vendor === "other" ? "Connect any other AI app to Rooms" : `Connect ${steps.name} to Rooms`, 2000);
       await say("1. Copy the address", 600);
       await clickOn(s, page.getByRole("button", { name: "Copy address" }));
       await s.wait(1500);
       await say(`2. Pick ${steps.name}`, 600);
       await clickOn(s, radio);
       await s.wait(1300);
-      await say(`3. Add it to ${steps.name}: three steps`, 600);
+      await say(vendor === "other" ? "3. Add it to your app: three steps" : `3. Add it to ${steps.name}: three steps`, 600);
       const list = page.getByRole("list").filter({ hasText: "Sign in to Rooms" }).first();
       await scrollBy(s, 260);
       await pointAt(s, list, { at: [0.3, 0.2] });
@@ -71,7 +71,7 @@ export function makeConnect(vendor) {
       await s.click();
       while (!back) await s.wait(100);
       await s.wait(700);
-      await say(`Done. Go back to ${steps.name}.`, 2000);
+      await say(vendor === "other" ? "Done. Go back to your app." : `Done. Go back to ${steps.name}.`, 2000);
 
       // Back on the Connect page, which watches for a new app. The app now finishes its sign-in.
       await page.goto(`${VIDEO_BASE}/t/${TEAM}/connect`, { waitUntil: "networkidle" });
@@ -80,7 +80,7 @@ export function makeConnect(vendor) {
       await exchange({ clientId, code: back.searchParams.get("code"), redirect: app.redirect, verifier });
       await page.getByTestId("connected").waitFor({ timeout: 15000 });
       await pointAt(s, page.getByTestId("connected"), { at: [0.2, 0.3] });
-      await say(`Connected. ${steps.name} can now read and post in your rooms.`, 3000);
+      await say(vendor === "other" ? "Connected. Your app can now read and post in your rooms." : `Connected. ${steps.name} can now read and post in your rooms.`, 3000);
 
       if (vendor === "other") {
         await say("No connector at all? Use a room link or a brief", 2000);
