@@ -164,5 +164,8 @@ Rules (they override the round-5 place map and the physical-object ideas):
 4. Spatial, but a proper software interface. Panels sit at slight depth and angle in the room; focusing one brings it to the centre. Standard UI conventions stay: readable type, clear buttons, lists, a composer.
 5. Interpret the owner's intent, not his literal words. Do not turn an example into a rule.
 
+Owner on the first Glass room draft: "This is good, and I like it overall, but why have we not used the previously generated images? This doesn't feel like a room now anymore, which is okay if that's the best we can do." (He meant the calm birch-and-beige plates; they were used, but blur and a veil hid them.)
+Rule: the room plate shows sharp (no blur, no general veil). The room's geometry frames the panels: centre panel in front of the back wall, side panels along the side walls at gentle angles, contact shadows on the floor. Coverage about 62 to 70 percent; text stays large and flat.
+
 ## Open
 - Round 6: one draft: glass panels in front of the birch room.
