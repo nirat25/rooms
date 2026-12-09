@@ -1,63 +1,79 @@
 # Round 8 status — Glass room
 
-Updated 9 Dec 2026 on branch `design/round-8`.
+Updated 9 Dec 2026 on branch `design/round-8` (checkpoint requested by owner after post-Pass-3 live review).
 
 ## 1. Where it stands
-Round 8 of the Glass room draft (`design/directions/glass-room/index.html`) is complete, verified with real clicks in headless Google Chrome at `1440`, `1024`, `800`, and `390`, and evaluated across three independent `design-critic` screenshot passes (`6/10`, `6/10`, `6/10`). All owner points and round-7 critic gaps in `design/handoff-round-8.md` §3 and §7 are implemented, and the real `liquid-glass-ui` React 19 / Tailwind 4 / WebGL2 kit from `~/projects/skills-repository` is compiled and mounted via `design/directions/glass-room/lab/`.
+The initial Round 8 revision (`1833781`) is committed and verified on `design/round-8` (4 widths tested in headless Chrome, 3 `design-critic` passes at `6/10`). On live inspection, the owner raised concrete usability and UX defects (detailed in §4 below): Tasks cards/columns chopping off horizontally, `See the evidence` not working, Decisions needing a clearer all-decisions overview with explicit `Decision` labeling/grouping and navigation back from detail, Messages needing 30-day search/filtering/date-jump for humans, the top-left room control looking like a dropdown rather than a carousel trigger, small carousel room cards, and expanding liquid-glass micro-interactions across more controls. Per the owner's instruction, this checkpoint preserves the clean working state on `design/round-8` so the next builder can pick up cold from §7.
 
 ## 2. Checklist
 
 | Item | Status | Evidence |
 |---|---|---|
-| Plain words, few words (no "check") | Done | Regex check in Chrome across Pro launch and Leads returned 0 hits for `check`/`checks`; promises read as `"Rethink if churn passes 4% · now 4.6%"` and `"Revisit 5 Mar if EU buyers reject euro pricing"`; Leads uses `Settled`, `Open question`, `Rethink proposed`. |
-| "Needs you" not a layer on top of Decisions | Done | Rendered as the first full-width band inside the solid Decisions sheet (`#fffdf9` over `#f8f5ef`), compressing to a 1-line confirmation + Undo toast when acted on (tested in Chrome at all 4 widths). |
-| Label the Leads room clearly | Done | Top-left room button displays `Acme / Leads · 🔒 Humans only`, and headers show `"All rooms, newest first · Off-limits for AI"` / `"Off-limits for AI"`. |
-| Leads readability & solid reading sheets | Done | All reading content (Decisions, Stepped Arc cards, Tasks, Messages, Leads log, Notes) sits on solid `#f8f5ef` sheets so background slats/edges never cross text (`r8-1440-leads.jpg`). |
-| Intuitive room navigation (3D room ring in hallway) | Done | Clicking the top-left room button or pressing `G` opens the 8-room 3D ring over `corridor.jpg`, with spring drag/wheel/arrow navigation, front-card `Enter →` pill, search filter, and accessible `List view` toggle (`r8-1440-picker.jpg`, `r8-390-picker.jpg`). |
-| Stepped decision arc (4+) & slim name row (<=3) | Done | `Pro launch` (2 decisions) renders the slim underlined decision tab bar; `EU billing` (5 decisions) renders the Stepped 3D Decision Arc with compact title-only side previews and one pagination strip (`r8-1440-pro-dec.jpg`, `r8-1440-eu-arc.jpg`). |
-| Liquid-glass kit + squishy springs | Done | Real `liquid-glass-ui` island (`lab/bundle/glass-island.{js,css}`) mounts `GlassTabs` (bottom switcher) and `GlassLayer` (decision buttons); `Spring` class drives ring, arc, toast, and popover physics; CSS FLIP drives task claim. |
-| Panel sizing & architecture alignment | Done | Panels sit centered below the ceiling light strip on desktop (`--stage-top: 108px`, per-view widths 680–940 px); phone (`390`) runs the photo full-bleed behind solid cards with merged top bar (`r8-390-pro-dec.jpg`). |
-| Critic gap 6 & 7 fixes (tally caret, status dots, times, Claim, composer, AI marks) | Done | Evidence caret sits inline beside `"3 for · 2 against"`; Leads statuses use red/open/muted dots + weight; message times vary realistically; `"Claim"` replaces hollow circles; composer reads `"Posting as You (Maya) · with Claude"`; top-right discs reveal AI pips on hover and full details in the popover. |
+| Plain words, few words (no "check") | Done | Regex check in Chrome across Pro launch and Leads returned 0 hits for `check`/`checks`; promises read as `"Rethink if churn passes 4% · now 4.6%"` and `"Revisit 5 Mar if EU buyers reject euro pricing"`. |
+| "Needs you" not a layer on top of Decisions | Done | First full-width band inside the solid Decisions sheet (`#fffdf9` over `#f8f5ef`), compressing to 1-line confirmation + Undo toast when acted on. **Open bug from owner:** `See the evidence` link failed to open/scroll cleanly when clicked. |
+| Label the Leads room clearly | Done | Top-left room button displays `Acme / Leads · Humans only`, and headers show `"Off-limits for AI"`. |
+| Leads readability & solid reading sheets | Done | All reading content sits on solid `#f8f5ef` sheets (`r8-1440-leads.jpg`). |
+| Intuitive room navigation (3D room ring in hallway) | Partly | 8-room 3D ring over `corridor.jpg` works with drag/wheel/arrows/filter/list fallback, **but** owner noted top-left control still looks like a dropdown (`▾`) rather than a carousel trigger and room cards (`300px`) feel too small. |
+| Decisions overview, grouping, labeling, & detail navigation | Partly | Slim tabs (`<=3`) and stepped 3D arc (`4+`) exist, **but** owner flagged: need a main Decisions overview where all decisions are clearly grouped/separated, explicitly labeled as decisions (e.g. `Decision` badge), and easy to navigate between overview and detail. |
+| Tasks layout (no horizontal chopping) | Partly | Centered 3 lanes, **but** owner's screenshot showed `fitLanes()` / grid columns clipping card titles and `Claim` buttons horizontally (e.g. `"Label sample items clearly in th"`). |
+| Messages 30-day human findability | Not started | Current Messages view is a chronological feed + composer only; owner asked how a human finds the right message over 30 days (needs search, filters, date/decision jumps, and expandable threads). |
+| Liquid-glass kit + broader micro-interactions | Partly | Real `liquid-glass-ui` island (`lab/bundle/glass-island.{js,css}`) mounts `GlassTabs` and `GlassLayer` buttons; owner asked to bring liquid-glass micro-interactions to more elements across the UI. |
+| Panel sizing & architecture alignment | Done | Panels sit below ceiling light strip on desktop (`--stage-top: 108px`), full-bleed plate behind solid cards on `390px`. |
 
 ## 3. Decisions made
-- **Room picker setting:** Used `corridor.jpg` as the calm hallway backdrop for the 3D room ring, with an opaque `#f8f5ef` reading strip on each card and distinct architectural plate crops per room (`PL` map) instead of generating new plates.
-- **"Needs you" placement:** Chose option **(a)** — first full-width band inside the Decisions sheet, matching the owner's preference against overlapping floating layers.
-- **Liquid-glass kit path:** Built the **real `liquid-glass-ui` kit** in `design/directions/glass-room/lab/` (Vite + React 19 + Tailwind 4 + `@ui-sdk/core@0.1.0-beta.13` + `@ui-sdk/react@0.1.0-beta.13`, keeping verbatim files + `LICENSE` under `lab/src/liquid-glass/`). Used `GlassTabs` for the bottom view switcher and `GlassLayer` (`material="tinted"`, low-halo matte optics) in `island.tsx` for the primary/secondary decision buttons, paired with lightweight JS `Spring` physics for 3D ring inertia, stepped arc, toast, popover, and composer swell.
+- **Room picker setting:** Used `corridor.jpg` as the calm hallway backdrop for the 3D room ring, with an opaque `#f8f5ef` reading strip on each card and distinct architectural plate crops per room (`PL` map).
+- **"Needs you" placement:** Chose option **(a)** — first full-width band inside the Decisions sheet.
+- **Liquid-glass kit path:** Built the **real `liquid-glass-ui` kit** in `design/directions/glass-room/lab/` (Vite + React 19 + Tailwind 4 + `@ui-sdk/core@0.1.0-beta.13` + `@ui-sdk/react@0.1.0-beta.13`, keeping verbatim files + `LICENSE` under `lab/src/liquid-glass/`). Used `GlassTabs` for the bottom view switcher and `GlassLayer` (`material="tinted"`, low-halo matte optics) in `island.tsx` for the primary/secondary decision buttons, paired with JS `Spring` physics for ring, arc, toast, popover, and composer swell.
 - **Revisit promise wording:** Replaced `"Check failed ..."` / `"Next check ..."` with `"Rethink if <condition> · now <value>"` and `"Revisit <date> if <condition>"`. Replaced `"Holding"` in Leads with `"Settled"`.
-- **EU billing expansion:** Expanded `EU billing` from 3 to 5 decisions (matching `sketch-r8.html`) so both the slim name row (`Pro launch`, 2 decisions) and the Stepped 3D Decision Arc (`EU billing`, 5 decisions) are directly demonstrable in the live prototype.
+- **EU billing expansion:** Expanded `EU billing` from 3 to 5 decisions (matching `sketch-r8.html`) so both `<=3` and `4+` decision rooms exist in the sample.
 
 ## 4. Owner feedback received
-- 9 Dec 2026 (from `design/handoff-round-8.md`):
+- **9 Dec 2026 (initial Round 8 brief, `design/handoff-round-8.md`):**
   - *"I agree with all the real gaps that the critic found. We have to fix those."*
-  - *"It has to be in very simple language, which people can understand. At the same time, not like a bomb, cluttering the screen with words."* -> Removed `"check"` everywhere, rewrote promises to ~8 words, trimmed captions.
-  - *"Needs you is opening as a layer on top of decisions. Maybe that could be fixed."* -> Moved inside the Decisions panel as the first band.
-  - *"If you look at the leads-only room, maybe we label it more clearly as 'humans only' or something, or 'off-limits for AI.' In that room, because of the ceiling texture, that whole transparency or translucency was not very effective, as I could not read through properly."* -> Inline `Humans only` lock in the top bar + `"Off-limits for AI"` in panel headers, with solid `#f8f5ef` reading sheets.
-  - *"we land in an elevator and we can just press the button for a particular room. The elevator panel could show all the rooms"* + `carousel-3d` & liquid-glass interactions -> Built the 3D Room Ring in the hallway, the Stepped 3D Decision Arc for 4+ decisions, and the `liquid-glass-ui` island.
-  - Logged in `design/decision-log.md`.
+  - *"It has to be in very simple language, which people can understand. At the same time, not like a bomb, cluttering the screen with words."*
+  - *"Needs you is opening as a layer on top of decisions. Maybe that could be fixed."*
+  - *"If you look at the leads-only room, maybe we label it more clearly as 'humans only' or something, or 'off-limits for AI.' In that room, because of the ceiling texture, that whole transparency or translucency was not very effective, as I could not read through properly."*
+  - *"we land in an elevator and we can just press the button for a particular room. The elevator panel could show all the rooms"* + `carousel-3d` & liquid-glass interactions.
+- **9 Dec 2026, 14:54 (post-Pass-3 live inspection — TO DO NEXT):**
+  - *"Tasks are getting chopped off. See the evidence link is not working. Way to navigate to the main decisions panel where all the decisions are laid out"*
+  - *"Also need a better interface and a UI/UX for seeing all the decisions. They should be cleanly grouped or separated. I'm not able to understand which is a decision. It has to be either labelled as DE or something but this doesn't work."*
+  - *"Messages is not very intuitive. What happens if the messages grow over a period of 30 days? How do I find the right message? Is it just for writing? How do we manage the growing list of messages and then identify or get to the right message? Because otherwise we are just optimised for the agents and not humans."*
+  - *"The top-left navigation just says, again, like a dropdown. Why don't you make it more intuitive that it's a carousel? The carousel rooms: the cards, are they right-sized and do they contain all the information? Feel like they are a little too small. We could easily make them bigger."*
+  - *"Decisions, obviously, we need to rethink. Also everything that is part of the liquid glass effect: I see some buttons have liquid glass. See what else could benefit from those micro-interactions and micro-animations, which would make this truly a delightful experience and also very easy to follow and intuitive."*
 
 ## 5. Critic scores
-- **9 Dec 2026 — Pass 1:** `6/10` (caught `[hidden]` bug on Leads banner, stepped-arc card bleed-through, glossy button bevels, double panel bezel, avatar disc clipping, stranded `Revisit promise` label, orphaned `G` badge, and red `✕` in Messages).
-- **9 Dec 2026 — Pass 2:** `6/10` (caught lingering toast inline opacity across room switches, bottom `Revisit promise` slice, `Agree to reopen` WebGL shadow halo, nested `Humans only` pill in Leads, and rear/side card collisions in the hallway picker).
-- **9 Dec 2026 — Pass 3:** `6/10` (score held steady; applied final micro-fixes for Messages left-rail system-dot alignment, `390px` picker side-card hiding + distinct search input, `Tasks` open label, and bottom scroll trim).
+- **9 Dec 2026 — Pass 1:** `6/10`
+- **9 Dec 2026 — Pass 2:** `6/10`
+- **9 Dec 2026 — Pass 3:** `6/10`
 - **Top three open gaps from Pass 3:**
-  1. Decisions uses two navigation modes (`Pro launch` slim tabs vs. `EU billing` stepped 3D arc) — intentional per the round-8 owner brief (`<=3` vs `4+` decisions).
-  2. Hallway room thumbnails share architectural conference-room plates (`pro-launch`, `onboarding`, `eu-billing`, `hiring-2`) even with distinct crops; generating bespoke plates per additional room would differentiate them further.
-  3. On `390px`, the top of the Decisions card still sits close to the horizontal ceiling light strip in `pro-launch.jpg`.
+  1. Decisions uses two navigation modes (`Pro launch` slim tabs vs `EU billing` stepped 3D arc) — and the owner independently asked to rethink Decisions so all decisions are cleanly laid out, grouped, labeled, and easy to navigate between overview and detail.
+  2. Hallway room thumbnails share conference-room plates (`pro-launch`, `onboarding`, `eu-billing`, `hiring-2`); owner also wants bigger room cards with fuller info and a carousel trigger instead of a dropdown look.
+  3. On `390px`, the top of the Decisions card sits close to the horizontal ceiling light strip in `pro-launch.jpg`.
 
 ## 6. Not verified
-- Real mobile Safari / Firefox / physical touch devices (tested in headless Google Chrome desktop + 390×844 viewport emulation only).
+- Real mobile Safari / Firefox / physical touch devices (tested in headless Google Chrome only).
 - Screen-reader walkthrough (VoiceOver / NVDA) and keyboard-only full tab traversal in `List view`.
-- `prefers-reduced-motion: reduce` visual capture in Chrome.
-- `12+` room overflow auto-switching into `List view` (verified code path only; current sample set has 8 rooms).
+- `prefers-reduced-motion: reduce` visual capture.
+- `12+` room overflow auto-switching into `List view` (sample set has 8 rooms).
 
 ## 7. Next steps
-1. Review `design/review/round-8/*.jpg` and live preview (`http://127.0.0.1:4797/directions/glass-room/index.html?clean=1`) with the owner.
-2. Decide whether to keep the 2-mode Decisions rule (`<=3` slim tabs vs `4+` stepped arc) or unify after seeing it live.
-3. Optionally generate 2–3 distinct architectural plates for `Support`, `Brand refresh`, and `Data platform` using Codex CLI if keeping 8 rooms in the ring.
-4. Port the proven `liquid-glass-ui` integration (`GlassTabs`, `GlassLayer`) and solid reading sheet pattern into `web/` (plan task `R4-T2`).
+1. **Fix `Tasks` horizontal clipping (`fitLanes` + `.tk-t`):** Make `.lanes` wrap task titles cleanly (`white-space: normal`, 2 lines max) and reserve right padding/flex layout for `.claim` buttons instead of `position: absolute` overlapping text inside narrow columns (`minmax(0, 1fr)`).
+2. **Fix `See the evidence` click path:** Debug why clicking `[data-act="link"]` in `Pro launch` failed to expand/scroll `#evidence` (check `seeEvidence()` when `state.evOpen` toggles inside `#decScroll` and ensure `details.ev` opens, fits, and scrolls into view — or highlights the evidence block cleanly).
+3. **Rethink `Decisions` UI/UX (Overview + Detail navigation + clear `Decision` badges/grouping):**
+   - Provide a clear **All decisions** overview panel (grouped cleanly into **Needs your look**, **Open questions**, and **Agreed / Settled**) where every item is explicitly badged (e.g. `Decision` / `D-1` or `Question` pill, plain status dot, promise line, options summary) so a reader immediately knows what is a decision.
+   - Clicking a decision opens its full detail view with an unmistakable **`← All decisions`** back pill/bar (and allow switching directly between decisions).
+4. **Make `Messages` built for humans over 30 days:**
+   - Add realistic 30-day multi-week sample data (`Today`, `Yesterday`, `This week`, `Earlier in Feb`, `January`).
+   - Add a compact **search bar** (`Find a message, person, or decision…`), **filter pills** using liquid-glass `GlassTabs` (`All`, `People`, `Decisions`, `Unread / Alerts` or `Alerts`), and a **date/milestone jump** strip so humans can jump to any day or isolate human messages from agent chatter without scrolling 30 days of logs.
+5. **Improve the Room Carousel trigger & enlarge Carousel cards:**
+   - Remove the dropdown caret (`▾`) from `#roomBtn`; replace it with an explicit **carousel / rooms trigger** (e.g. mini stacked-card / carousel icon + `"All rooms"` pill or `"Switch room"` cue) so it clearly reads as opening the room carousel rather than a dropdown.
+   - Enlarge `.rc` cards in the 3D ring (`~380–420 px` wide on desktop, taller photo + clear stats: room name, attention dot, `Humans only` mark, open decisions count, open tasks count, latest update/people discs, and crisp `Enter room →` CTA).
+6. **Expand `liquid-glass-ui` micro-interactions:**
+   - Extend `lab/src/island.tsx` to provide compact `GlassTabs` (for Messages filter pills / Decisions group filter), `GlassLayer` on `Claim`, `Post`, `All decisions` back pill, Task detail action button, and springy hover/press/open micro-animations on decision cards and evidence accordions. Rebuild with `cd design/directions/glass-room/lab && npm run build`.
+7. **Re-test at `1440`, `1024`, `800`, `390` in Chrome, run a fresh `design-critic` pass, update `design/review/round-8/` and this file, and push `design/round-8`.**
 
 ## 8. How to run
-- Rebuild the liquid-glass React island (only needed if editing `design/directions/glass-room/lab/src/`):
+- Rebuild the liquid-glass React island (when editing `design/directions/glass-room/lab/src/`):
   ```bash
   cd design/directions/glass-room/lab && npm install && npm run build
   ```
@@ -74,3 +90,4 @@ Round 8 of the Glass room draft (`design/directions/glass-room/index.html`) is c
 - `e92b72a` design: widen the decision arc in the round-8 sketch
 - `a80f4ac` design: handoff checkpoints: status file, branch pushes, review shots
 - `1833781` design: Glass room round 8
+- `040c515` design: add round-8 checkpoint status
