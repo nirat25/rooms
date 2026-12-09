@@ -180,5 +180,21 @@ Round 6 critic scores (Glass room): first pass 6, fix pass 6, polish pass 6.5. T
 Open items the critic raised that fit the owner's rules (fix when building, not in more drafts): checks written as plain sentences instead of codes ("Check failed 18 Feb: churn 4.6%, limit 4%"); a Claim action in the task detail; two-line rows in the Leads log; one shared bottom line for the three columns; no "holds T-n" in the dock if the task rows already show the holder; one red-dot style.
 Kept against the critic: the one-line description under each panel title (owner asked "What are messages?").
 
+## Round 7: one panel at a time (9 Dec 2026)
+Owner: "Some feedback: this is already shaping up really well. I think the navigation decisions we have (this horizontal navigation, D1, D2) and how we are showing things in general (like tasks, how they are grouped, and how cleanly we are showing that) require a rethink. See what can be done there, and try to use the skill finder now and use appropriate skills to then revamp the way data and information are presented within each panel. The other thing I like is when I squeeze the viewport horizontally, I see that decisions, messages, and tasks appear at the bottom in a bar, and I select. Maybe that is a better way to present things, and that way we keep things quite visible and easy to read, along with all the layout and navic structure changes we make. "Nothing needs you here" is also something. It's just lying there. Why would we show it if nothing needs me, right? It should be slightly different, and I agree with the critiques. We could add more depth if we show one panel at a time. "Plain sentences" is also good feedback, but I don't want too many words to be clouding the screen. The third feedback from the critique is also agreed."
+
+Skills used (via skill-finder): interface-concept-designer (thesis, navigation model, states), make-interfaces-feel-better (subtraction, one row pattern, edge states), animation-graph-designer (the panel-swap curve).
+
+Thesis: Rooms helps a teammate see what a room needs from them and act on it, by making each part of the room one clear surface you step up to.
+
+Rules:
+1. One panel at a time on every width. A bottom switcher (Decisions, Tasks, Messages) picks it. The panel stands on the room's centre axis with the room visible around it.
+2. Depth means priority: "Needs you" is the nearest object, in front of the panel. When nothing needs you, nothing is shown.
+3. Rooms are chosen from the room name (a sheet listing the rooms), not a row of tabs.
+4. Decisions: a list of decisions, then the chosen decision's detail. No D-1/D-2 tabs.
+5. Tasks: three lanes (Open, In progress, Done) on wide screens; a grouped list on phone. Open tasks offer "Claim". IDs only in the detail.
+6. Few words: status lines are short plain phrases ("Check failed: churn 4.6%, limit 4%"). No codes in primary text. One short caption at most per panel.
+7. Panels end on whole rows; no fade-cropped reading text.
+
 ## Open
 - Round 6: one draft: glass panels in front of the birch room.
