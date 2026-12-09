@@ -8,6 +8,7 @@ import { buildRoomView } from "@/lib/room-view";
 import { loadRoomShell, setPeopleOnlyAction } from "@/lib/shell-api";
 import { loadRoomAccess } from "@/server/access";
 import { addRoomMemberAction, revokeReadLinkAction } from "@/server/actions";
+import { loadDecisions } from "@/server/views";
 import { loadRoomSnapshot } from "@/server/room-data";
 import { loadTasks } from "@/server/views";
 
@@ -21,6 +22,7 @@ export default async function RoomPage({ params }: { params: Promise<{ team: str
   if (!shell) notFound();
   const tasks = await loadTasks(teamSlug, roomSlug);
   if (!tasks) notFound();
+  const decisions = await loadDecisions(teamSlug, roomSlug);
   const view = buildRoomView(await loadRoomSnapshot(r.store, r.room));
 
   return (
@@ -29,7 +31,7 @@ export default async function RoomPage({ params }: { params: Promise<{ team: str
       <RoomShell
         shell={shell}
         views={{
-          decisions: <DecisionsView view={view} />,
+          decisions: <DecisionsView data={decisions} />,
           tasks: <TasksView data={tasks} />,
           messages: <MessagesView view={view} />,
         }}

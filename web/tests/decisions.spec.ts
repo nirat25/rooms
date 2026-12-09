@@ -1,0 +1,201 @@
+import { mkdirSync } from "node:fs";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { createRoom, createTeam, openPeople, openTeamMenu, signUp, uid } from "./helpers";
+
+// The Decisions view: list, detail, stances, reopen request, evidence, and the decision log in a people-only room.
+// Set DECISIONS_SHOTS=1 to write screenshots to test-results/decisions/.
+
+const SHOTS = process.env.DECISIONS_SHOTS === "1";
+async function shot(page: Page, name: string) {
+  if (!SHOTS) return;
+  mkdirSync("test-results/decisions", { recursive: true });
+  await page.waitForTimeout(700); // let springs settle
+  await page.screenshot({ path: `test-results/decisions/${name}.png` });
+}
+
+let rpcId = 1;
+async function tool(request: APIRequestContext, token: string, name: string, args: Record<string, unknown>) {
+  const res = await request.post("/api/mcp", {
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${token}` },
+    data: { jsonrpc: "2.0", id: rpcId++, method: "tools/call", params: { name, arguments: args } },
+  });
+  const body = JSON.parse(await res.text());
+  expect(res.status(), JSON.stringify(body)).toBe(200);
+  expect(body.result.isError, JSON.stringify(body.result)).toBeFalsy();
+  return body.result;
+}
+
+async function createToken(page: Page, team: string, vendor: string, machine: string, label: string): Promise<string> {
+  await page.goto(`/t/${team}/tokens`);
+  await page.getByLabel("Vendor").selectOption(vendor);
+  await page.getByLabel("Machine").fill(machine);
+  await page.getByLabel("Label (optional)").fill(label);
+  await page.getByRole("button", { name: "Create token" }).click();
+  const el = page.getByTestId("token-value");
+  await expect(el).toBeVisible();
+  return ((await el.textContent()) ?? "").trim();
+}
+
+const switcherTab = (page: Page, name: string) => page.getByRole("radio", { name: new RegExp(name) });
+
+test("decisions: list, detail, stance, reopen request, evidence, decision log", async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const id = uid();
+  const samEmail = `sam-${id}@example.com`;
+  const devEmail = `dev-${id}@example.com`;
+  const roomSlug = `pricing-${id}`;
+  const errors: string[] = [];
+
+  // Sam owns the team and the room; Dev joins both.
+  const samCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const sam = await samCtx.newPage();
+  sam.on("pageerror", (e) => errors.push(e.message));
+  await signUp(sam, "Sam Owner", samEmail);
+  const team = await createTeam(sam, `Team ${id}`);
+  await createRoom(sam, `Pricing ${id}`);
+  const devCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const dev = await devCtx.newPage();
+  dev.on("pageerror", (e) => errors.push(e.message));
+  await signUp(dev, "Dev Member", devEmail);
+  await expect(dev.getByRole("heading", { name: "Create your team" })).toBeVisible();
+  await sam.goto(`/t/${team}`);
+  const menu = await openTeamMenu(sam);
+  await menu.getByLabel("Email of an existing account").fill(devEmail);
+  await menu.getByRole("button", { name: "Add to team" }).click();
+  await expect(sam.getByText("Dev Member is now in the team.")).toBeVisible();
+  await sam.goto(`/t/${team}/r/${roomSlug}`);
+  const people = await openPeople(sam);
+  await people.getByLabel("Add a team member to this room").selectOption({ label: "Dev Member" });
+  await people.getByRole("button", { name: "Add to room" }).click();
+  await expect(people.getByText("Everyone in the team is in this room.")).toBeVisible();
+
+  // Seed through MCP. D-1 is decided with a revisit promise, evidence for and against, and a challenge (reopen request).
+  const samToken = await createToken(sam, team, "claude-code", "sam-mbp", "Sam's Claude Code");
+  const post = (args: Record<string, unknown>) => tool(request, samToken, "room_post", { room: roomSlug, ...args });
+  await post({
+    kind: "decision",
+    title: "How should Pro be priced?",
+    options: [
+      { title: "Usage-based", summary: "$12 a month plus $0.40 per active seat.", id: "usage" },
+      { title: "Flat $29", summary: "Simple to explain.", id: "flat" },
+    ],
+  });
+  await post({ kind: "decision", title: "Offer an annual plan?", options: [{ title: "Yes", summary: "Two months free." }, { title: "No", summary: "Keep monthly only." }] });
+  await post({ kind: "evidence", subtype: "quote", body: "Teams want to pay for who uses it.", quote: "We only want to pay for active seats.", source: { label: "Customer call 3 Dec" }, links: [{ kind: "supports", to: "D-1" }] });
+  await post({ kind: "evidence", subtype: "claim", body: "Usage pricing is easy to compare.", links: [{ kind: "supports", to: "D-1" }] });
+  await tool(request, samToken, "room_decide", { room: roomSlug, decision: "D-1", action: "choose", option: "usage" });
+  await tool(request, samToken, "room_decide", { room: roomSlug, decision: "D-1", action: "cut", option: "flat", reason: "Hides the cost of heavy teams." });
+  await post({ kind: "check", decision: "D-1", condition: "churn passes 4%", owner: samEmail, dueOn: "2027-02-26" });
+  await tool(request, samToken, "room_challenge", { room: roomSlug, target: "D-1", body: "Churn reached 4.6% in the Q4 export.", subtype: "claim" });
+  await tool(request, samToken, "room_decide", { room: roomSlug, decision: "D-2", action: "agree" });
+
+  // ---------- Dev: list ----------
+  await dev.goto(`/t/${team}/r/${roomSlug}`);
+  await expect(dev.locator(".rs-root[data-ready]")).toBeVisible();
+  const list = dev.locator(".dv-list");
+  await expect(list.getByRole("heading", { name: "Waiting on you" })).toBeVisible();
+  await expect(list.getByRole("heading", { name: "Waiting on you" })).toHaveCount(1);
+  // Both decisions wait on Dev: the reopen request (D-1) and the open question with no stance from him (D-2).
+  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("How should Pro be priced?");
+  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Revisit 26 Feb 2027 if churn passes 4%");
+  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Raised by Sam Owner · Claude Code");
+  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Offer an annual plan?");
+  await expect(switcherTab(dev, "Decisions")).toHaveAttribute("aria-label", /waiting on you/);
+  await shot(dev, "list-1440");
+
+  // ---------- Dev: detail ----------
+  await dev.locator('[data-item-ref="D-2"] button').click();
+  await expect(dev).toHaveURL(/view=decisions&d=D-2/);
+  await expect(dev.getByRole("heading", { name: "Offer an annual plan?" })).toBeFocused();
+  await expect(dev.locator(".dv-frac")).toHaveText(/\d of 2/);
+  await expect(dev.locator(".dv-stand")).toContainText("Sam Owner agreed via Claude Code");
+  await expect(dev.getByRole("group", { name: "Where do you stand?" })).toBeVisible();
+  // Nothing is selected until Dev chooses.
+  await expect(dev.getByRole("button", { name: "Agree", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await shot(dev, "detail-before-1440");
+  await dev.getByRole("button", { name: "I have a concern" }).click();
+  await expect(dev.getByText("You have a concern")).toBeVisible();
+  const change = dev.getByRole("button", { name: "Change" });
+  await expect(change).toBeFocused();
+  await expect(dev.getByText("Dev Member").first()).toBeVisible();
+  await expect(dev.locator(".dv-stand")).toContainText("Dev Member has a concern");
+  await shot(dev, "detail-after-1440");
+  // Change to Agree, then clear with Not yet.
+  await change.click();
+  await dev.getByRole("button", { name: "Agree", exact: true }).click();
+  await expect(dev.getByText("You agreed")).toBeVisible();
+  await dev.getByRole("button", { name: "Change" }).click();
+  await dev.getByRole("button", { name: "Not yet" }).click();
+  await expect(dev.getByRole("group", { name: "Where do you stand?" })).toBeVisible();
+  await expect(dev.locator(".dv-stand")).not.toContainText("Dev Member");
+  // Agree for good: "Waiting on you" leaves the switcher once the reopen request is also answered (below).
+  await dev.getByRole("button", { name: "Agree", exact: true }).click();
+  await expect(dev.getByText("You agreed")).toBeVisible();
+
+  // ---------- Dev: reopen request on D-1 ----------
+  await dev.getByRole("button", { name: /^Previous decision/ }).click();
+  await expect(dev).toHaveURL(/d=D-1/);
+  await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeFocused();
+  const banner = dev.getByRole("group", { name: "Reopen request" });
+  await expect(banner).toContainText("Waiting on you");
+  await expect(banner).toContainText("Churn reached 4.6% in the Q4 export.");
+  // Options: chosen and cut with a reason.
+  const opts = dev.locator(".dv-opts");
+  await expect(opts.locator("li").nth(0)).toContainText("Chosen");
+  await expect(opts.locator("li").nth(1)).toContainText("Cut");
+  await expect(opts.locator("li").nth(1)).toContainText("Hides the cost of heavy teams.");
+  // Evidence: green For, red Against, words and colour.
+  const ev = dev.locator(".dv-ev");
+  await expect(ev.locator("summary")).toContainText("Evidence: 2 for, 1 against");
+  await ev.locator("summary").click();
+  await expect(ev.getByText("We only want to pay for active seats.")).toBeVisible();
+  await expect(ev.getByText("Customer call 3 Dec")).toBeVisible();
+  const colour = (sel: string) => ev.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
+  expect(await colour("h4.dv-for")).toBe("rgb(43, 106, 70)");
+  expect(await colour("h4.dv-against")).toBe("rgb(194, 55, 31)");
+  await expect(ev.locator("li.dv-quote[data-kind=against]")).toContainText("Churn reached 4.6%");
+  await shot(dev, "detail-reopen-1440");
+  await banner.getByRole("button", { name: "Keep the decision" }).click();
+  await expect(dev.getByText("You kept the decision.")).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeVisible();
+  // Waiting on you is gone here and in the switcher.
+  await expect(switcherTab(dev, "Decisions")).not.toHaveAttribute("aria-label", /waiting on you/, { timeout: 15_000 });
+  await dev.getByRole("button", { name: "All decisions" }).click();
+  await expect(dev.getByRole("heading", { name: "Waiting on you" })).toHaveCount(0);
+  await expect(dev.getByRole("heading", { name: "Decided" })).toBeVisible();
+  await expect(dev.locator('[data-item-ref="D-1"]')).not.toContainText("Waiting on you");
+  await expect(dev.getByRole("heading", { name: "Open questions" })).toBeVisible();
+
+  // ---------- Phone width ----------
+  await dev.setViewportSize({ width: 390, height: 844 });
+  await shot(dev, "list-390");
+  await dev.locator('[data-item-ref="D-1"] button').click();
+  await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeVisible();
+  await shot(dev, "detail-390");
+  await dev.setViewportSize({ width: 1440, height: 900 });
+
+  // ---------- Leads: the decision log in a people-only room ----------
+  await sam.goto(`/t/${team}`);
+  await createRoom(sam, `Leads ${id}`, { peopleOnly: true });
+  await expect(sam.getByText("Humans only")).toHaveCount(1);
+  const log = sam.locator(".dv-list");
+  await expect(log.getByRole("heading", { name: /Decision log/ })).toBeVisible();
+  await expect(log.getByRole("heading", { name: /Decision log/ })).toContainText("All rooms, newest first");
+  const rows = log.locator("li.dv-logrow");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(`Pricing ${id}`);
+  await expect(rows.filter({ hasText: "How should Pro be priced?" })).toContainText("Rethink proposed");
+  await expect(rows.filter({ hasText: "Offer an annual plan?" })).not.toContainText("Rethink proposed");
+  // The second row from the same room dims its tag.
+  await expect(rows.nth(1).locator(".dv-tag")).toHaveAttribute("data-dim", "true");
+  await shot(sam, "leads-1440");
+  await sam.setViewportSize({ width: 390, height: 844 });
+  await shot(sam, "leads-390");
+  await sam.setViewportSize({ width: 1440, height: 900 });
+  await rows.filter({ hasText: "Offer an annual plan?" }).getByRole("link").click();
+  await expect(sam).toHaveURL(new RegExp(`/r/${roomSlug}\\?view=decisions&d=D-2`));
+  await expect(sam.getByRole("heading", { name: "Offer an annual plan?" })).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
