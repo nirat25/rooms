@@ -202,5 +202,12 @@ Round 7 critic: 6.5. Real gaps it found: photo edges show through reading text (
 Owner: "First of all, I agree with all the real gaps that the critic found. We have to fix those. Also, some of the labels should be as simple as possible. When we say "checks" and then "check failed 18 Feb John, even I find it hard to understand what "check" means, right? It has to be in very simple language, which people can understand. At the same time, not like a bomb, cluttering the screen with words. "Needs you" is opening as a layer on top of decisions. Maybe that could be fixed. If you look at the leads-only room, maybe we label it more clearly as "humans only" or something, or "off-limits for AI." In that room, because of the ceiling texture, that whole transparency or translucency was not very effective, as I could not read through properly. Another peeve I have is this room navigation via dropdown. I know that's the scalable way, but can it be more intuitive as well? Maybe we are in a hall and we see all the rooms or something, or maybe we land in an elevator and we can just press the button for a particular room. The elevator panel could show all the rooms, something like that."
 Handoff brief: design/handoff-round-8.md.
 
+Owner, same day, sharing the shot-library entry `carousel-3d`: "How does this sound for each decision? It should just be a rotating carousel in 3D, right? Don't let me bias you. Just see where we could apply this. And the carousel surface can still be that liquid glass surface. And all the interactions: why are they not a liquid glass kind of effect? We already have that liquid glass thing in the skills. Just go and find it, and make the interactions also very animated, with things stretching and being squishy, etc."
+Decided (details in design/handoff-round-8.md):
+- The carousel fits the room picker best: a ring of liquid-glass room cards in an elevator lobby or hall.
+- Decisions get a stepped arc only with 4 or more; with 3 or fewer, a slim name row. A turning ring would be mostly empty and unreadable, and it would hide priority.
+- Interactions use the liquid-glass-ui kit with small, interruptible squash and stretch.
+- Reading surfaces stay solid.
+
 ## Open
 - Round 6: one draft: glass panels in front of the birch room.

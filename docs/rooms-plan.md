@@ -29,6 +29,7 @@ Each teammate keeps their own AI (Claude, ChatGPT, Cursor, Claude Code, Codex, G
 | 8 Dec 2026 | The human UI must be polished, using the skills repository: the liquid glass kit, the Inspora effects and the motion skills (R4). |
 | 8 Dec 2026 | Build by orchestration: the orchestrator (Opus) plans, reviews, merges and deploys; Sonnet 5.5 subagents build in isolated worktrees (§10). |
 | 9 Dec 2026 | Owner request: people-only rooms, where no AI has access (for example a Leads room), and a decision log across the rooms a person belongs to. Tasks R2-T9 and R2-T10. |
+| 9 Dec 2026 | Owner direction for the room UI (round 8): the room picker is a 3D ring of glass room cards (shot-library `carousel-3d`); decisions use a stepped arc only when a room has 4 or more; interactions use the liquid-glass kit with springy squash and stretch. Reading surfaces stay solid. |
 
 ## 3. Product rules
 
@@ -161,8 +162,8 @@ Skills come from `~/projects/skills-repository`. The orchestrator judges each de
 | ID | Type | Task | Skills | Done when |
 |---|---|---|---|---|
 | R4-T1 | HYBRID | Three real concept directions for the room, with outside variety (seed strings, named inspiration). Owner picks one. | interface-concept-designer | Owner chooses a direction. |
-| R4-T2 | AGENT | Design system: type, per-person colours, glyph grammar (circle item, bar decision, square check result), light and dark, motion tokens. Liquid glass only on navigation, view tabs, the composer and overlays; never under long reading text; solid fallback. | animation-graph-designer (liquid-glass-ui, Inspora), interface-correctness | Tokens documented; glass components work with fallback and pass contrast checks. |
-| R4-T3 | AGENT | Room shell: team and room navigation; views Timeline, Inbox, Board, Decisions. | interface-correctness | Keyboard and screen-reader paths work. |
+| R4-T2 | AGENT | Design system: type, per-person colours, glyph grammar (circle item, bar decision, square check result), light and dark, motion tokens. Liquid glass from the pinned liquid-glass-ui kit (GlassTabs, GlassButton, popover, dialog, toast, input) with spring squash-and-stretch tokens, only on navigation, view tabs, buttons, the composer and overlays; never under long reading text; solid fallback; springs frozen under reduced motion. | animation-graph-designer (liquid-glass-ui, Inspora), interface-correctness | Tokens documented; glass components work with fallback and pass contrast checks. |
+| R4-T3 | AGENT | Room shell: team and room navigation as a 3D ring of room cards (step-rotating, front room lit, press to walk in; a list fallback past 12 rooms and for keyboard and screen readers); one panel at a time with a bottom view switcher (Decisions, Tasks, Messages). | interface-correctness | Keyboard and screen-reader paths work. |
 | R4-T4 | AGENT | Timeline: filters, author colours, typed glyphs, motion for arriving items. | animation-graph-designer, motion-choreographer | Respects reduced motion; smooth on a mid-range laptop. |
 | R4-T5 | AGENT | Decision page: options, evidence, agreement, Ask, impact list. | make-interfaces-feel-better | Matches the chosen concept. |
 | R4-T6 | AGENT | Board: open, claimed, done; agent and machine on each card; claim and hand-off motion. | animation-graph-designer | A claim race shows one clear winner. |

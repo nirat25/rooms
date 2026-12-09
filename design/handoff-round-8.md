@@ -49,7 +49,7 @@ The owner said: "I agree with all the real gaps that the critic found. We have t
    - **A hall where you see all the rooms.**
    - **An elevator:** "we land in an elevator and we can just press the button for a particular room. The elevator panel could show all the rooms."
 
-   Design a room picker that feels like a place and still scales to many rooms, for example 12 or more. Each room button shows:
+   Design a room picker that feels like a place and still scales to many rooms, for example 12 or more. **Decided:** the picker is the 3D ring of room cards described below ("Owner addition"), shown in an elevator lobby or hall. Each room button shows:
    - the room's name;
    - a red dot if it needs you;
    - a "humans only" mark for Leads;
@@ -59,6 +59,67 @@ The owner said: "I agree with all the real gaps that the critic found. We have t
    - You may build the elevator panel or the hall as HTML or CSS glass over a plate.
    - New plates may be generated with the Codex CLI on the owner's ChatGPT subscription. The command is `codex exec --skip-git-repo-check -s workspace-write -C <dir> "<prompt>"`, and the prompt says: use your built-in image generation tool, save one image, no text in the image. The images must match the calm birch-and-beige style.
    - **No paid API generation without asking the owner.**
+
+### Owner addition: a 3D carousel and liquid-glass interactions
+
+The owner shared the shot-library entry `carousel-3d` from `~/projects/skills-repository/video-shotcraft/references/shot-library.json`. In that entry:
+- 8 cards sit on a ring that steps 45° at a time.
+- Each card faces outward (billboard), so no frame ever shows a mirrored or upside-down card.
+- The front card is lit, and a caption under the ring changes with it.
+- The camera sits at a slight high angle.
+- Its stated use is looping through a set of peers.
+
+The owner asked where it fits ("Don't let me bias you"). He also asked for liquid-glass interactions that stretch and squish. The orchestrator's decisions follow.
+
+**Where the carousel applies**
+1. **Room picker: yes. This is the best fit, and it answers owner point 5.**
+   - Rooms are peers with no start or end, so a ring suits them.
+   - Show the ring in the elevator lobby or hall (a calm plate in the same style), or over the current room with the room dimmed.
+   - **Each room card:**
+     - It is a liquid-glass card holding a small crop of that room's plate.
+     - It shows the room name, the red dot if it needs you, a "Humans only" mark for Leads, and one short status.
+   - **Moving the ring:**
+     - The ring turns one stop at a time: drag, arrow keys, the scroll wheel, or a click on a side card.
+     - Each stop has a soft spring settle.
+     - The front card lifts and sharpens, and its status is the caption under the ring.
+   - **Entering a room:** Enter or a click on the front card plays the walk into that room.
+   - **How you open it:** from any room, with a clear control at the top left (the room name with a ring or lift glyph) and the key `G`.
+   - **Scale:** it is built for 3–12 rooms.
+     - Above 12, use more than one ring (floors, as in the elevator idea) or a type-to-filter field above the ring.
+     - Always offer a plain list for keyboard and screen readers.
+   - Keep the rule from the reference: cards face the viewer and are never mirrored.
+2. **Decisions: a stepped arc, not a rotating ring, and only when a room has 4 or more decisions.** Reasons:
+   - Most rooms have 2–3 decisions, so a ring would be mostly empty.
+   - Text on a turning card cannot be read.
+   - Decisions have an order: the one that needs you comes first, while a ring makes everything equal.
+
+   Show the current decision flat and fully readable in front, with 1–2 neighbours angled back on each side. Step with arrows or swipe. The card settles flat before its text is read. With 3 or fewer decisions, use the slim name row from critic gap 4.
+3. **Tasks and the Leads log: no carousel.** Lanes and lists show state and allow comparison better.
+
+**Liquid-glass interactions (squishy, but legible)**
+- **Source:** the repository's kit, documented in `~/projects/skills-repository/animation-graph-designer/references/liquid-glass-ui.md`. Find components with `python3 ~/projects/skills-repository/animation-graph-designer/scripts/find_effects.py "liquid glass tabs" --json`.
+  - It provides 20 components, including GlassTabs, GlassButton, the action button, popover, dialog, toast, input, card and the sweep effect.
+  - Under the hood: WebGL2 refraction, spring-driven deformation and rim light, with a CSS fallback.
+  - It needs React 19, Tailwind 4 and `@ui-sdk/core@0.1.0-beta.13` and `@ui-sdk/react@0.1.0-beta.13`, exactly these versions. `web/` already has React 19 and Tailwind 4, so the real app (plan R4-T2) adopts the kit directly.
+- **In this draft:** first try to prove the real kit in a small React island, for example a Vite build inside `design/directions/glass-room/lab/`.
+  - Copy only the integration closure of the components you use, keeping the kit's LICENSE and notices.
+  - Mount the island for the switcher, the buttons and the room ring's card rims.
+  - If the kit will not build within reasonable effort, approximate it in CSS and SVG (backdrop blur, a rim highlight, an SVG displacement lens on hover) with a small spring helper. Say in the report which path you took.
+- **Where the squash and stretch goes:**
+  - **View switcher:** the selected pill moves like a liquid drop between segments. It stretches toward the target, then settles with one small overshoot.
+  - **Buttons:** pressing squashes them slightly wider and shorter, then a spring brings them back.
+  - **Claim:** the card stretches toward In progress, lands with a small squash, and the holder's disc pops in.
+  - **Popovers and sheets** (people, evidence, task detail): they open from their trigger with a stretch.
+  - **"Needs you":** acting on it compresses the row into a one-line confirmation, then it settles into the decision.
+  - **Room ring:** cards carry a little inertia wobble, and the front card's rim refracts.
+  - **Undo:** it appears as a glass toast.
+  - **Composer:** a glass input that swells slightly on focus.
+- **Limits:**
+  - Deformation stays small: about 6% or less, with one overshoot.
+  - Every spring can be interrupted mid-flight.
+  - Reduced motion freezes deformation and uses fades.
+  - Glass and refraction stay on controls, rims and overlays. Reading text always sits on a solid sheet (critic gap 1).
+- **Skills for the motion:** `animation-graph-designer` for the springs and curves, and `motion-choreographer` for the sequence from ring to walk to room.
 
 ### Critic gaps from round 7 (all agreed by the owner)
 
@@ -131,5 +192,7 @@ The owner said: "I agree with all the real gaps that the critic found. We have t
 - Every owner point and critic gap above is fixed, or reported with a reason.
 - A newcomer can tell in five seconds what needs them and what to press.
 - No reading text sits over a visible photo edge, in any room.
-- The room picker feels like a place, shows all rooms at once, and works with 12+ rooms.
+- The room picker is the 3D ring: it feels like a place, shows all rooms, steps with a spring, and has a list fallback for 12+ rooms, keyboard and screen readers.
+- Decisions use the slim name row (3 or fewer) or the stepped arc (4 or more).
+- Controls, the switcher and overlays feel like liquid glass, with small, interruptible squash and stretch. The report says whether the real kit or a CSS approximation was used.
 - The screenshots, the critic's score and a short list of what you did not verify are reported to the owner.
