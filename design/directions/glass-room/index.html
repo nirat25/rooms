@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass room · Rooms (sample)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1b1915; --muted:#59523f; --line:rgba(40,32,20,.16);
+  --attn:#c2371f;
+  --tint:252,248,240;
+  --cw:clamp(640px,47vw,760px); --sw:clamp(340px,24.5vw,420px);
+  --bar:52px; --top:14px; --stage-top:78px; --stage-bottom:78px;
+  --sans:"Figtree",ui-sans-serif,sans-serif; --mono:"Geist Mono",ui-monospace,monospace;
+  --d-maya:#e6cfae; --d-dev:#bcd5c6; --d-sam:#c0cde3; --d-lena:#d9c7de;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 15.5px/1.45 var(--sans);color:var(--ink);background:#d9cfbf;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- backdrop ---------- */
+.room-bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+.room-bg .par{position:absolute;inset:-4%;will-change:transform}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(4px);transform-origin:50% 50%;will-change:transform,opacity}
+#bgC,#bgB{opacity:0}
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(252,248,240,.14),rgba(252,248,240,.06) 50%,rgba(252,248,240,.16))}
+
+/* ---------- glass ---------- */
+.glass{position:relative;background:rgba(var(--tint),calc(.66*var(--f,1)));
+  -webkit-backdrop-filter:blur(calc(28px*var(--f,1))) saturate(1.25);backdrop-filter:blur(calc(28px*var(--f,1))) saturate(1.25);
+  border:1px solid rgba(255,255,255,.62);border-radius:26px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -1px 0 rgba(120,96,60,.10),
+    0 40px 70px -28px rgba(70,48,22,calc(.34*var(--f,1))),0 8px 20px -10px rgba(70,48,22,calc(.18*var(--f,1)))}
+.glass::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;background:linear-gradient(90deg,transparent,#fff 18%,#fff 82%,transparent);pointer-events:none;z-index:2}
+.rim{position:absolute;inset:0;border-radius:26px;pointer-events:none;z-index:3;opacity:var(--f,1);display:none;
+  padding:8px;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.refract .rim{display:block;-webkit-backdrop-filter:url(#rimfx);backdrop-filter:url(#rimfx)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(var(--tint),.95)}}
+
+/* ---------- top bar & ornament ---------- */
+.topbar{position:fixed;z-index:20;top:var(--top);left:16px;right:16px;height:var(--bar);display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 8px;border-radius:26px;--f:1}
+.roombtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:19px;font-size:16px}
+.roombtn:hover{background:rgba(255,255,255,.55)}
+.roombtn:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.roombtn .team,.roombtn .sl,.roombtn .car{color:var(--muted)}
+.roombtn b{font-weight:600}
+.roombtn .car{font-size:13px}
+.viewer{display:flex;align-items:center}
+.menu{position:fixed;z-index:30;top:calc(var(--top) + var(--bar) + 8px);left:16px;width:390px;padding:8px;display:none;--f:1}
+.menu.open{display:block}
+.menu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:16px}
+.menu button:hover,.menu button:focus-visible{background:rgba(255,255,255,.7);outline:none}
+.menu .nm{font-weight:600;font-size:16px;display:block}
+.menu .gl{font-size:13.5px;color:var(--muted);display:block}
+.menu .cur{margin-left:auto;font-size:13.5px;color:var(--muted)}
+.menu .need{margin-left:auto;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.menu .need::before,.mark::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--attn)}
+.menu button[aria-current="true"]{background:rgba(255,255,255,.55)}
+.ornament{position:fixed;z-index:20;bottom:16px;left:50%;transform:translateX(-50%);height:52px;display:flex;align-items:center;gap:4px;padding:0 8px;border-radius:26px}
+.person{position:relative;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:22px;background:none;border:0;font-size:14.5px;font-weight:500}
+.person:hover,.person:focus-visible{background:rgba(255,255,255,.6)}
+.tip{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%) translateY(4px);min-width:230px;padding:12px 14px;border-radius:18px;background:rgba(252,249,243,.97);border:1px solid rgba(255,255,255,.8);box-shadow:0 20px 40px -16px rgba(70,48,22,.35);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;text-align:left;font-weight:400;font-size:14px;z-index:5}
+.person:hover .tip,.person:focus-visible .tip{opacity:1;transform:translateX(-50%)}
+.tip b{display:block;font-weight:600;margin-bottom:4px;white-space:nowrap}
+.tip span{display:block;color:var(--muted);font-size:14px}
+
+.disc{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font:600 13px/1 var(--sans);font-style:normal;letter-spacing:.02em;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(40,32,20,.14)}
+.disc.maya{background:var(--d-maya)} .disc.dev{background:var(--d-dev)} .disc.sam{background:var(--d-sam)} .disc.lena{background:var(--d-lena)}
+.disc.none{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(40,32,20,.35)}
+.disc.lg{width:36px;height:36px}
+.sig{display:inline-flex;align-items:center;gap:9px;font-size:14.5px;font-weight:500;min-width:0}
+.sig .st{min-width:0}
+.date{font-size:13.5px;color:var(--muted);white-space:nowrap}
+.ref{font:500 13.5px/1.2 var(--mono);color:var(--muted);letter-spacing:0}
+
+/* ---------- stage & panels ---------- */
+.stage{position:fixed;z-index:10;left:0;right:0;top:var(--stage-top);bottom:var(--stage-bottom);perspective:2400px;perspective-origin:50% 42%}
+.panel{position:absolute;display:flex;flex-direction:column;--soft:1;--z:0px;--ry:0deg;
+  transform:translateZ(calc(var(--z) + (1 - var(--f,1))*-280px)) rotateY(var(--ry)) scale(calc(.97 + .03*var(--f,1)));
+  transition:left .6s cubic-bezier(.22,1,.36,1),width .6s cubic-bezier(.22,1,.36,1),top .6s cubic-bezier(.22,1,.36,1),bottom .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
+.stage.walking .panel{transition:none}
+.panel>.glass{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
+.host{display:contents}
+.panel .inner{flex:1;min-height:0;display:flex;flex-direction:column;opacity:calc(var(--soft)*var(--f,1));transition:opacity .6s}
+.s-c{left:calc(50% - var(--cw)/2);width:var(--cw);top:0;bottom:0;z-index:3;--z:0px;--ry:0deg;--soft:1}
+.s-l{left:16px;width:var(--sw);top:14px;bottom:14px;z-index:2;--z:-70px;--ry:12deg;--soft:.92;cursor:pointer}
+.s-r{left:calc(100% - 16px - var(--sw));width:var(--sw);top:14px;bottom:14px;z-index:2;--z:-70px;--ry:-12deg;--soft:.92;cursor:pointer}
+.s-l>.glass,.s-r>.glass{background:rgba(var(--tint),calc(.6*var(--f,1)))}
+.s-l .scroll,.s-r .scroll,.s-l .composer,.s-r .composer{pointer-events:none}
+.phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:20px 22px 10px;flex:none}
+.phead h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.005em}
+.phead .cnt{font-size:13.5px;color:var(--muted)}
+.scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:rgba(40,32,20,.25) transparent;overscroll-behavior:contain}
+
+/* ---------- centre panel ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:16px 22px 0;flex:none}
+.tabs-in{display:none}
+.tab{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;font-size:14.5px;font-weight:500;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.tab:hover{background:rgba(255,255,255,.5)}
+.tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tab[aria-selected="true"]{color:var(--ink);background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tab .ref{color:inherit}
+.needs{padding:20px 22px 22px;border-bottom:1px solid var(--line)}
+.mark{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.needs h1{margin:8px 0 8px;font-size:clamp(26px,5cqw,34px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.needs.calm h1{font-weight:600}
+.needs .why{margin:0 0 14px;font-size:16.5px;line-height:1.45;max-width:34em}
+.needs .sigrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:16px}
+.done-l{font-size:14px;font-weight:600;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:23px;font-size:15.5px;font-weight:600;line-height:1.1;text-align:center}
+.btn.p{background:var(--ink);color:#fbf7ee}
+.btn.p:hover{background:#34302a}
+.btn.s{box-shadow:inset 0 0 0 1.5px var(--ink);background:rgba(255,255,255,.35)}
+.btn.s:hover{background:rgba(255,255,255,.75)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.link{all:unset;cursor:pointer;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;margin-left:4px}
+.link:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+.dec,.waiting{padding:18px 22px 4px}
+.sec{margin:0 0 6px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.dec h3{margin:0 0 4px;font-size:21px;font-weight:600;letter-spacing:-.01em;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.dec .stmt{margin:0 0 4px;font-size:16.5px;font-weight:500}
+.dec .meta{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
+.blk{margin:16px 0 0}
+.blk>h4{margin:0 0 8px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.opt{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0}
+.opt .tag{flex:none;align-self:flex-start;font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--ink);margin-top:1px}
+.opt .tag.cut{box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-weight:500}
+.opt .ti{font-weight:600;display:block}
+.opt.cutrow .ti{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--muted)}
+.opt .de{display:block;font-size:15px}
+.opt .why2{display:block;font-size:14px;color:var(--muted)}
+details.ev{border-top:1px solid var(--line)}
+details.ev:first-of-type{border-top:0}
+details.ev summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 0;font-size:15px;font-weight:600}
+details.ev summary::-webkit-details-marker{display:none}
+details.ev summary .chev{margin-left:auto;flex:none;font-size:13px;color:var(--muted);transition:transform .2s}
+details.ev[open] summary .chev{transform:rotate(180deg)}
+details.ev summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+details.ev .pre{flex:1;font-weight:400;color:var(--muted);font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.ev[open] .pre{display:none}
+details.ev[open] summary .n{flex:1}
+.q{margin:0 0 10px;padding-left:14px;border-left:2px solid var(--line)}
+.q p{margin:0;font-size:15px}
+.q span{font-size:13.5px;color:var(--muted)}
+.concern{display:flex;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px var(--line)}
+.concern p{margin:4px 0 0;font-size:15px}
+.chk{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}
+.chk:first-of-type{border-top:0}
+.chk .co{font-weight:500}
+.chk .rs{grid-column:2;font-size:14.5px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.res{font-weight:700;padding:2px 10px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--ink);font-size:13.5px}
+.res.ok{box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.waiting{padding-bottom:22px}
+.wi{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.wi:first-of-type{border-top:0}
+.wi .ref{width:36px;margin-top:5px}
+.wi .ti{font-weight:600;display:block} .wi .no{display:block;font-size:14.5px;color:var(--muted)}
+.empty{margin:0;font-size:15.5px;color:var(--muted)}
+
+/* ---------- messages ---------- */
+.msg{padding:14px 22px;border-top:1px solid var(--line)}
+.msg:first-child{border-top:0}
+.msg .top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;justify-content:space-between;margin-bottom:6px}
+.msg h5{margin:0 0 2px;font-size:15.5px;font-weight:600;line-height:1.35}
+.msg p{margin:0;font-size:15px}
+.msg .rp{margin-top:10px;padding:10px 0 0 14px;border-left:2px solid var(--line)}
+.msg .rp .top{margin-bottom:4px}
+.msg.new{animation:pop .9s cubic-bezier(.22,1,.36,1)}
+@keyframes pop{from{background:rgba(255,255,255,.95)}to{background:transparent}}
+.composer{flex:none;padding:12px 16px 16px;border-top:1px solid var(--line);background:rgba(255,255,255,.3)}
+.composer .as{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin-bottom:8px;padding-left:2px}
+.composer .row{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;min-width:0;resize:none;height:46px;padding:11px 16px;border:0;border-radius:23px;box-shadow:inset 0 0 0 1.5px rgba(40,32,20,.3);background:rgba(255,255,255,.7);font-size:15.5px;line-height:1.3}
+.composer textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+.composer textarea::placeholder{color:#6d664f}
+.composer .btn{padding:0 18px}
+
+/* ---------- tasks ---------- */
+.tsec{display:flex;justify-content:space-between;align-items:baseline;padding:14px 22px 6px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.tsec:first-child{padding-top:4px}
+.task{display:flex;align-items:center;gap:12px;padding:11px 22px;border-top:1px solid var(--line);position:relative}
+.task .tx{flex:1;min-width:0}
+.task .ti{display:block;font-size:15.5px;font-weight:500;line-height:1.3}
+.task .no{display:block;font-size:13.5px;color:var(--muted)}
+.task.done .ti{color:var(--muted)}
+.task.just{background:rgba(255,255,255,.7)}
+.refcol{flex:none;width:34px}
+
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  body{overflow:auto}
+  .topbar{left:10px;right:10px}
+  .menu{left:10px;right:10px;width:auto}
+  .stage{position:relative;top:auto;bottom:auto;left:0;right:0;perspective:none;padding:calc(var(--top) + var(--bar) + 14px) 10px 0;display:flex;flex-direction:column;gap:12px}
+  .panel{position:static;display:block;width:auto!important;transform:none!important;transition:none;cursor:auto!important}
+  .panel.mid{order:0}.panel.tasks{order:1}.panel.msgs{order:2}
+  .rim{display:none!important}
+  .panel>.glass{display:block;overflow:visible;container-type:normal}
+  .panel .inner{display:block;opacity:1}
+  .scroll{overflow:visible;pointer-events:auto!important}
+  .s-l .composer,.s-r .composer{pointer-events:auto}
+  .panel.mid>.glass{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .panel.mid>.glass::before{display:none}
+  .panel.mid #midScroll{display:flex;flex-direction:column;gap:12px}
+  .needs,.decwrap{background:rgba(var(--tint),.7);-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);border:1px solid rgba(255,255,255,.62);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 24px 40px -22px rgba(70,48,22,.3)}
+  .needs{border-bottom:1px solid rgba(255,255,255,.62);padding:20px 18px}
+  .needs h1{font-size:30px}
+  .tabs-top{display:none}
+  .tabs-in{display:flex;padding:14px 18px 0}
+  .decwrap{padding:0 0 6px}
+  .dec,.waiting{padding-left:18px;padding-right:18px}
+  .phead,.tsec,.task,.msg{padding-left:18px;padding-right:18px}
+  .tsec:first-child{padding-top:4px}
+  .panel.tasks>.glass,.panel.msgs>.glass{padding-bottom:8px}
+  .composer{position:fixed;left:0;right:0;bottom:0;z-index:25;padding:12px 14px calc(18px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.7);background:rgba(var(--tint),.92);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);border-radius:24px 24px 0 0;box-shadow:0 -12px 30px -16px rgba(70,48,22,.35)}
+  .ornament{position:static;transform:none;margin:12px 10px 0;height:auto;padding:8px;flex-wrap:wrap;justify-content:center;border-radius:24px}
+  body::after{content:"";display:block;height:170px}
+  .tip{display:none}
+  .btn{flex:1 1 auto}
+  .panel.msgs>.glass,.panel.tasks>.glass{--f:1}
+}
+@media (prefers-reduced-motion:reduce){.panel,.panel .inner,.tip{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rimfx" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.02 0.03" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div class="room-bg"><div class="par" id="par">
+  <div class="bg" id="bgA"></div><div class="bg" id="bgC"></div><div class="bg" id="bgB"></div>
+</div></div>
+<div class="veil"></div>
+
+<header class="topbar glass" id="topbar">
+  <button class="roombtn" id="roomBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span class="team">Acme</span><span class="sl">/</span><b id="roomName">Pro launch</b><span class="car" aria-hidden="true">▾</span></button>
+  <div class="viewer"><span class="disc maya lg" role="img" aria-label="Signed in as Maya Okafor" title="Maya Okafor">MO</span></div>
+</header>
+<div class="menu glass" id="menu" role="menu" aria-label="Rooms"></div>
+
+<main class="stage" id="stage"></main>
+
+<div class="ornament glass" id="ornament" aria-label="People in this room"></div>
+
+<script src="../shared/room-content.js"></script>
+<script src="../shared/switcher.js"></script>
+<script>
+(function(){
+const R0 = window.ROOM, P = R0.people, A = R0.agents;
+const plate = id => `../glass-office/plates/${id}.jpg`;
+const CORRIDOR = plate("corridor");
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shortDate = d => d ? d.replace(/^\w{3} /,"") : "";
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const sm=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const isPhone=()=>innerWidth<=760;
+
+/* ---------- signature: disc with initials, then "Sam · Cursor on sam-mbp" ---------- */
+function sigText(by){
+  if(!by) return "";
+  const p=P[by.person]; if(!by.agent) return p.name;
+  const a=A[by.agent]; return `${p.name} · ${a.vendor} ${a.machine==="cloud"?"in the cloud":"on "+a.machine}`;
+}
+const disc=(id,cls="")=>`<i class="disc ${id} ${cls}" aria-hidden="true">${esc(P[id].initials)}</i>`;
+const sig=(by,date)=>`<span class="sig">${disc(by.person)}<span class="st">${esc(sigText(by))}</span></span>${date?`<span class="date">${esc(shortDate(date))}</span>`:""}`;
+const dv=(person,agent)=>({person,agent});
+const ME=dv("maya","maya-claude");
+
+/* ---------- room data (Pro launch is derived from the shared sample) ---------- */
+function proLaunch(){
+  const R=R0, D=R.decisions["D-1"], ev=k=>Object.values(R.evidence).filter(e=>k==="for"?e.supports:e.against).map(e=>({text:e.text,source:e.source}));
+  return {
+    id:"pro-launch",
+    attention:{headline:"Reopen Pricing?",reason:"Day-45 churn is 4.6%. The limit was 4%. Sam proposes reopening the Pricing decision.",by:R.timeline[0].by,date:R.timeline[0].date,primary:"Agree to reopen",secondary:"Keep the decision",link:"See the evidence",kind:"reopen"},
+    decisions:[
+      {ref:"D-1",title:"Pricing",statusLabel:"reopen proposed",statement:D.statement,decided:{by:D.decidedBy,date:D.decidedOn},
+       options:D.options.map(o=>({title:o.title,detail:o.detail,chosen:o.chosen,cut:o.cut})),
+       evidence:{for:ev("for"),against:ev("against")},
+       concern:{by:dv("lena","lena-gemini"),text:D.agreement.find(a=>a.stance==="concern").note},
+       checks:["C-1","C-2"].map(k=>{const c=R.checks[k];return{ref:k,condition:c.condition,owner:c.owner,result:c.result}})},
+      {ref:"D-2",title:"Annual plan",statusLabel:"open",statement:R.decisions["D-2"].statement,options:R.decisions["D-2"].options.map(o=>({title:o.title,detail:o.detail})),evidence:{for:[],against:[]},checks:[],note:"Depends on D-1 Pricing."}
+    ],
+    waiting:[{ref:"T-3",title:"Pricing page",note:"Waiting on Lena's copy since 15 Feb"},{ref:"D-2",title:"Annual plan",note:"Waits on the Pricing decision"}],
+    messages:R.timeline.map(i=>({date:i.date,by:i.by,head:i.headline,body:i.body,replies:(i.replies||[]).map(r=>({by:r.by,body:r.body}))})),
+    tasks:Object.values(R.tasks).map(t=>({ref:t.ref,title:t.title,status:t.status,by:t.by||null,note:t.waiting||(t.doneOn?"Done "+t.doneOn:"")}))
+  };
+}
+const ROOMS={
+  "pro-launch":proLaunch(),
+  "onboarding":{id:"onboarding",
+    attention:{headline:"Check the sample room",reason:"Dev's Codex drafted a sample room for new teams, with four example items. Read it once before it ships.",by:dv("dev","dev-codex"),date:"Wed 17 Feb 2027",primary:"Approve the sample room",secondary:"Ask for changes",link:"Open the draft",kind:"look"},
+    decisions:[{ref:"D-1",title:"Start new teams in a sample room",statusLabel:"open",
+      statement:"Every new team starts in a sample room with four example items, not an empty page.",
+      options:[{title:"Sample room",detail:"Shows how a room reads before anyone writes in it."},{title:"Empty room with a checklist",detail:"Less to keep up to date, but the first screen is blank."}],
+      evidence:{for:[{text:"I did not know what a room was for until I saw one filled in.",source:"Onboarding test 2"},{text:"Show me an example first, then I will add my own.",source:"Onboarding test 4"}],against:[{text:"I deleted the sample items and then was not sure what was left.",source:"Onboarding test 5"}]},
+      concern:{by:dv("lena","lena-gemini"),text:"Sample items can look like real work. Label them clearly."},
+      checks:[{ref:"C-1",condition:"A new team reaches its first real item in under 5 minutes",owner:"dev",due:"Fri 26 Feb 2027"}]}],
+    waiting:[{ref:"T-2",title:"First-room checklist",note:"Waits on the sample room decision"}],
+    messages:[
+      {date:"Wed 17 Feb 2027",by:dv("dev","dev-chatgpt"),head:"Test 5 raised a problem with sample items",body:"One tester deleted the examples and was lost. I added it to the evidence."},
+      {date:"Wed 17 Feb 2027",by:dv("dev","dev-codex"),head:"Sample room draft is ready",body:"Four example items, all marked Sample. It needs a human look before it ships."},
+      {date:"Mon 15 Feb 2027",by:dv("lena","lena-gemini"),head:"Welcome email rewritten",body:"It now points to the sample room in the first line."},
+      {date:"Fri 12 Feb 2027",by:{person:"maya",agent:null},head:"Room opened",body:"Goal: get new teams to their first room in five minutes."}],
+    tasks:[
+      {ref:"T-1",title:"Draft the sample room content",status:"done",by:dv("dev","dev-codex"),note:"Done 17 Feb"},
+      {ref:"T-2",title:"First-room checklist",status:"claimed",by:dv("sam","sam-claudecode"),note:""},
+      {ref:"T-3",title:"Rewrite the welcome email",status:"claimed",by:dv("lena","lena-gemini"),note:""},
+      {ref:"T-4",title:"Time the first-room path with five testers",status:"open"},
+      {ref:"T-5",title:"Label sample items clearly in the UI",status:"open"}]},
+  "eu-billing":{id:"eu-billing",attention:null,quiet:"Last change: Lena · Gemini on lena-pc, 15 Feb 2027.",
+    decisions:[
+      {ref:"D-1",title:"Charge in euros with VAT",statusLabel:"open",statement:"Charge EU teams in euros, with VAT added at checkout by country.",
+       options:[{title:"Charge in euros with VAT",detail:"One price list in euros. VAT is added by the buyer's country."},{title:"Keep dollars, add VAT",detail:"Simple for us. EU buyers pay card fees on the exchange."}],
+       evidence:{for:[{text:"My finance team can only approve invoices in euros.",source:"EU buyer call 1"},{text:"We pay a card fee every time the bill is in dollars.",source:"EU buyer call 3"}],against:[{text:"Keep it simple. One price worldwide is fine for us.",source:"EU buyer call 2"}]},
+       concern:{by:dv("sam","sam-cursor"),text:"VAT rates differ by country. Billing needs a tested table before launch."},
+       checks:[{ref:"C-1",condition:"Ten EU test invoices show the right VAT",owner:"sam",due:"Fri 5 Mar 2027"}]},
+      {ref:"D-2",title:"Check VAT numbers at sign-up",statusLabel:"open",statement:"Ask for a VAT number at sign-up and check it before the first invoice.",options:[{title:"Check at sign-up",detail:"Fewer wrong invoices."},{title:"Check at first invoice",detail:"Shorter sign-up."}],evidence:{for:[],against:[]},checks:[]},
+      {ref:"D-3",title:"Invoice language",statusLabel:"open",statement:"Send invoices in English first, and add German and French later.",options:[{title:"English first",detail:"Ships sooner."},{title:"Three languages at launch",detail:"Needs translation review."}],evidence:{for:[],against:[]},checks:[]}],
+    waiting:[],
+    messages:[
+      {date:"Mon 15 Feb 2027",by:dv("lena","lena-gemini"),head:"Three EU buyer calls are in the room",body:"Two want euros. One is fine with dollars."},
+      {date:"Fri 12 Feb 2027",by:dv("sam","sam-cursor"),head:"VAT table started",body:"Rates for 12 countries are in. I will add the rest after the decision."},
+      {date:"Wed 10 Feb 2027",by:dv("maya","maya-claude"),head:"Room opened",body:"Goal: charge EU teams in euros with VAT."}],
+    tasks:[
+      {ref:"T-1",title:"Build the VAT rate table for 27 countries",status:"claimed",by:dv("sam","sam-cursor"),note:""},
+      {ref:"T-2",title:"Draft the euro price list",status:"open"},
+      {ref:"T-3",title:"Collect three more EU buyer calls",status:"done",by:dv("lena","lena-gemini"),note:"Done 15 Feb"}]},
+  "hiring":{id:"hiring",attention:null,quiet:"Last change: Maya · Claude on maya-air, 12 Feb 2027.",decisions:[],waiting:[],
+    messages:[
+      {date:"Fri 12 Feb 2027",by:dv("maya","maya-claude"),head:"Engineer role is live",body:"It is on our site and two job boards. First screens start next week."},
+      {date:"Wed 10 Feb 2027",by:dv("lena","lena-gemini"),head:"Designer brief drafted",body:"One page. It needs a look from Dev before it goes out."},
+      {date:"Mon 8 Feb 2027",by:{person:"maya",agent:null},head:"Room opened",body:"Goal: hire one engineer and one designer."}],
+    tasks:[
+      {ref:"T-1",title:"Post the engineer role",status:"done",by:dv("maya","maya-claude"),note:"Done 12 Feb"},
+      {ref:"T-2",title:"Shortlist ten designer portfolios",status:"open"},
+      {ref:"T-3",title:"Review the designer brief",status:"claimed",by:dv("dev","dev-chatgpt"),note:""}]}
+};
+const ORDER=R0.team.rooms.map(r=>r.id);
+const NAMES=Object.fromEntries(R0.team.rooms.map(r=>[r.id,r]));
+const state={room:"pro-launch",focus:"mid",tab:{},resolved:{},claimT:0};
+const $=s=>document.querySelector(s), stage=$("#stage");
+const needsYou=id=>!!(ROOMS[id].attention&&!state.resolved[id]);
+
+/* ---------- render ---------- */
+function renderNeeds(r){
+  const res=state.resolved[r.id], a=r.attention;
+  if(a&&!res) return `<section class="needs" aria-labelledby="nh">
+    <span class="mark">Needs you</span>
+    <h1 id="nh">${esc(a.headline)}</h1>
+    <p class="why">${esc(a.reason)}</p>
+    <div class="sigrow">${sig(a.by,a.date)}</div>
+    <div class="btns"><button class="btn p" data-act="primary">${esc(a.primary)}</button><button class="btn s" data-act="secondary">${esc(a.secondary)}</button><button class="link" data-act="link">${esc(a.link)}</button></div></section>`;
+  if(a&&res){const ok=res==="primary";
+    const t=a.kind==="reopen"?(ok?"Reopen agreed":"Decision kept"):(ok?"Sample room approved":"Changes requested");
+    const b=a.kind==="reopen"?(ok?"Pricing is open again. Your answer is signed in the room.":"Pricing stays decided. Your answer is signed in the room, and check C-1 stays on record."):(ok?"The sample room can ship. Your answer is signed in the room.":"Dev's Codex gets your request. Your answer is signed in the room.");
+    return `<section class="needs calm" aria-live="polite"><span class="done-l">Done</span><h1>${esc(t)}</h1><p class="why">${esc(b)}</p><div class="btns"><button class="link" data-act="undo" style="margin-left:0">Undo</button></div></section>`}
+  return `<section class="needs calm"><h1>Nothing needs you here</h1><p class="why">${esc(r.quiet||"")}</p></section>`;
+}
+const evBlock=(ev,kind)=>ev.length?`<details class="ev"><summary><span class="n">${ev.length} ${kind}</span><span class="pre">${esc(ev[0].text)}</span><span class="chev" aria-hidden="true">▾</span></summary>${ev.map(e=>`<div class="q"><p>“${esc(e.text)}”</p><span>${esc(e.source)}</span></div>`).join("")}</details>`:"";
+function curDec(r){return r.decisions.find(x=>x.ref===state.tab[r.id])||r.decisions[0]}
+function renderDecision(r){
+  if(!r.decisions.length) return `<section class="dec"><div class="sec">Decisions</div><p class="empty">No open decisions. New ones show here with their options and evidence.</p></section>`;
+  const d=curDec(r);
+  let h=`<section class="dec"><h3><span class="ref">${esc(d.ref)}</span>${esc(d.title)}</h3><p class="stmt">${esc(d.statement)}</p>`;
+  h+=d.decided?`<p class="meta">Decided ${esc(shortDate(d.decided.date))} · ${esc(sigText(d.decided.by))}</p>`:`<p class="meta">${esc(d.note||"Open. No option is chosen yet.")}</p>`;
+  h+=`<div class="blk"><h4>Options</h4>${d.options.map(o=>`<div class="opt ${o.cut?"cutrow":""}">${o.chosen||o.cut?`<span class="tag ${o.cut?"cut":""}">${o.cut?"Cut":"Chosen"}</span>`:""}<span><span class="ti">${esc(o.title)}</span><span class="de">${esc(o.detail)}</span>${o.cut?`<span class="why2">${esc(o.cut)}</span>`:""}</span></div>`).join("")}</div>`;
+  if(d.evidence.for.length||d.evidence.against.length) h+=`<div class="blk" id="evidence"><h4>Evidence</h4>${evBlock(d.evidence.for,"for")}${evBlock(d.evidence.against,"against")}</div>`;
+  if(d.concern) h+=`<div class="blk"><h4>Concern</h4><div class="concern">${disc(d.concern.by.person,"lg")}<div><span class="sig"><span class="st">${esc(sigText(d.concern.by))}</span></span><p>${esc(d.concern.text)}</p></div></div></div>`;
+  if(d.checks.length) h+=`<div class="blk"><h4>Checks</h4>${d.checks.map(c=>`<div class="chk"><span class="ref">${esc(c.ref)}</span><span class="co">${esc(c.condition)}</span><div class="rs">${c.result?`<span class="res">${c.result.met?"Met":"Not met"}</span><span><b>${esc(c.result.value)}</b> against ${esc(c.result.limit)}</span><span class="date">${esc(sigText(c.result.by))} · ${esc(shortDate(c.result.on))}</span>`:`<span class="res ok">Pending</span><span class="date">Due ${esc(shortDate(c.due))} · ${esc(P[c.owner].name)}</span>`}</div></div>`).join("")}</div>`;
+  return h+`</section>`;
+}
+const renderWaiting=r=>r.waiting.length?`<section class="waiting"><div class="sec">Also waiting on you</div>${r.waiting.map(w=>`<div class="wi"><span class="ref">${esc(w.ref)}</span><span><span class="ti">${esc(w.title)}</span><span class="no">${esc(w.note)}</span></span></div>`).join("")}</section>`:"";
+function renderTabs(r,cls){
+  if(r.decisions.length<2) return "";
+  const cur=curDec(r).ref;
+  return `<div class="tabs ${cls}" role="tablist" aria-label="Decisions">${r.decisions.map(d=>{
+    const l=(r.id==="pro-launch"&&d.ref==="D-1"&&state.resolved[r.id])?(state.resolved[r.id]==="primary"?"open":"decided"):d.statusLabel;
+    return `<button class="tab" role="tab" data-tab="${d.ref}" aria-selected="${d.ref===cur}"><span class="ref">${esc(d.ref)}</span>${esc(d.title)} · ${esc(l)}</button>`}).join("")}</div>`;
+}
+const renderMid=r=>`<div class="inner">${renderTabs(r,"tabs-top")}<div class="scroll" id="midScroll">${renderNeeds(r)}<div class="decwrap">${renderTabs(r,"tabs-in")}${renderDecision(r)}${renderWaiting(r)}</div></div></div>`;
+const msgHtml=(m,cls="")=>`<article class="msg ${cls}"><div class="top">${sig(m.by,m.date)}</div><h5>${esc(m.head)}</h5>${m.body?`<p>${esc(m.body)}</p>`:""}${(m.replies||[]).map(p=>`<div class="rp"><div class="top">${sig(p.by)}</div><p>${esc(p.body)}</p></div>`).join("")}</article>`;
+const renderMsgs=r=>`<div class="inner"><div class="phead"><h2>Messages</h2><span class="cnt">${r.messages.length} · newest first</span></div><div class="scroll" id="msgScroll">${r.messages.map(m=>msgHtml(m,m._new?"new":"")).join("")}</div>
+  <div class="composer"><div class="as">${disc("maya")}<span>as ${esc(sigText(ME).replace(/ on .*$/,""))}</span></div><div class="row"><textarea id="compose" rows="1" placeholder="Write to the room" aria-label="Write to the room"></textarea><button class="btn p" id="post">Post</button></div></div></div>`;
+function taskRow(t){
+  const holder=t.by?`<span title="${esc(sigText(t.by))}" role="img" aria-label="${esc(sigText(t.by))}">${disc(t.by.person)}</span>`:`<span title="Open: nobody has claimed it" role="img" aria-label="Open, not claimed"><i class="disc none" aria-hidden="true"></i></span>`;
+  return `<div class="task ${t.status==="done"?"done":""} ${t._just?"just":""}" data-flip="${t.ref}"><span class="ref refcol">${esc(t.ref)}</span><span class="tx"><span class="ti">${esc(t.title)}</span>${t.note?`<span class="no">${esc(t.note)}</span>`:""}</span>${holder}</div>`;
+}
+const renderTasks=r=>`<div class="inner"><div class="phead"><h2>Tasks</h2><span class="cnt">${r.tasks.length} in this room</span></div><div class="scroll" id="taskScroll">${tasksBody(r)}</div></div>`;
+function tasksBody(r){return [["open","Open"],["claimed","Claimed"],["done","Done"]].map(([k,l])=>{const ts=r.tasks.filter(t=>t.status===k);return `<div class="tsec" data-flip="h-${k}"><span>Open Claimed Done</span><span>${ts.length}</span></div>${ts.map(taskRow).join("")}`.replace("Open Claimed Done",l)}).join("")}
+const shell=(k,t)=>`<section class="panel ${k}" data-panel="${k}" aria-label="${t}"><div class="glass"><div class="host"></div></div><div class="rim"></div></section>`;
+const SLOT={mid:{msgs:"s-l",mid:"s-c",tasks:"s-r"},msgs:{msgs:"s-c",mid:"s-l",tasks:"s-r"},tasks:{msgs:"s-l",mid:"s-r",tasks:"s-c"}};
+function applySlots(){stage.querySelectorAll(".panel").forEach(p=>{const s=SLOT[state.focus][p.dataset.panel];p.classList.remove("s-c","s-l","s-r");p.classList.add(s);p.dataset.focused=String(s==="s-c")})}
+function fill(){
+  const r=ROOMS[state.room], host=k=>stage.querySelector(`[data-panel="${k}"] .host`);
+  host("msgs").innerHTML=renderMsgs(r);host("mid").innerHTML=renderMid(r);host("tasks").innerHTML=renderTasks(r);
+  const ta=$("#compose");ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();post()}});
+  $("#roomName").textContent=NAMES[state.room].name;
+  renderMenu();document.title=`${NAMES[state.room].name} · Rooms (sample)`;
+  if(state.room==="pro-launch"&&state.claimT>0) claim(state.claimT,true);
+}
+const renderMenu=()=>{$("#menu").innerHTML=ORDER.map(id=>`<button role="menuitem" data-room="${id}" aria-current="${id===state.room}"><span><span class="nm">${esc(NAMES[id].name)}</span><span class="gl">${esc(NAMES[id].goal)}</span></span>${needsYou(id)?`<span class="need">needs you</span>`:(id===state.room?`<span class="cur">here</span>`:"")}</button>`).join("")};
+const where=a=>a.machine==="cloud"?"in the cloud":"on "+a.machine;
+$("#ornament").innerHTML=Object.values(P).map(p=>{const ag=Object.values(A).filter(a=>a.person===p.id);return `<button class="person" aria-label="${esc(p.name+" "+p.last+": "+ag.map(a=>a.vendor+" "+where(a)).join(", "))}">${disc(p.id)}<span>${esc(p.name)}</span><span class="tip" role="tooltip"><b>${esc(p.name+" "+p.last)} · ${esc(p.role)}</b>${ag.map(a=>`<span>${esc(a.vendor)} ${esc(where(a))}</span>`).join("")}</span></button>`}).join("");
+stage.innerHTML=shell("msgs","Messages")+shell("mid","Needs you and the decision")+shell("tasks","Tasks");
+
+/* ---------- actions ---------- */
+function post(){
+  const ta=$("#compose"),v=ta.value.trim();if(!v)return;
+  const r=ROOMS[state.room];
+  r.messages.unshift({date:"Just now",by:ME,head:v,body:"",_new:true});
+  fill();$("#msgScroll").scrollTop=0;$("#compose").focus();setTimeout(()=>r.messages.forEach(m=>delete m._new),900);
+}
+function resolve(kind){
+  const r=ROOMS[state.room],a=r.attention;if(!a)return;
+  state.resolved[state.room]=kind;const ok=kind==="primary";
+  const head=a.kind==="reopen"?(ok?"Agreed to reopen Pricing":"Kept the Pricing decision"):(ok?"Approved the sample room":"Asked for changes to the sample room");
+  r.messages.unshift({date:a.date,by:ME,head,body:a.kind==="reopen"?"Replying to Sam's check result on C-1.":"Replying to Dev's draft.",_new:true,_res:true});
+  fill();setTimeout(()=>r.messages.forEach(m=>delete m._new),900);
+}
+function undo(){const r=ROOMS[state.room];state.resolved[state.room]=null;const i=r.messages.findIndex(m=>m._res);if(i>-1)r.messages.splice(i,1);fill()}
+function seeEvidence(){
+  const r=ROOMS[state.room];if(!r.decisions.length)return;
+  state.tab[state.room]=r.decisions[0].ref;fill();
+  stage.querySelectorAll("#evidence details").forEach(d=>d.open=true);
+  const sc=$("#midScroll"),el=$("#evidence");
+  if(el&&sc){const top=el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-12;if(isPhone())window.scrollTo({top:el.getBoundingClientRect().top+scrollY-80,behavior:"smooth"});else sc.scrollTo({top,behavior:reduce.matches?"auto":"smooth"})}
+}
+
+/* ---------- focus ---------- */
+const FORDER=["msgs","mid","tasks"],ALIAS={messages:"msgs",msgs:"msgs",mid:"mid",centre:"mid",center:"mid",needs:"mid",decision:"mid",tasks:"tasks"};
+function focus(p){state.focus=ALIAS[p]||"mid";applySlots()}
+stage.addEventListener("click",e=>{
+  const p=e.target.closest(".panel");if(!p)return;
+  if(!isPhone()&&(p.classList.contains("s-l")||p.classList.contains("s-r"))){e.preventDefault();e.stopPropagation();focus(p.dataset.panel);return}
+  const t=e.target.closest("[data-act],[data-tab],#post");if(!t)return;
+  if(t.dataset.tab){state.tab[state.room]=t.dataset.tab;fill();return}
+  if(t.id==="post"){post();return}
+  const a=t.dataset.act;if(a==="primary"||a==="secondary")resolve(a);else if(a==="link")seeEvidence();else if(a==="undo")undo();
+},true);
+
+/* ---------- claim: an AI takes the open task T-5 ---------- */
+let claimTimer=null;
+function claim(t,internal){
+  if(!internal&&claimTimer){clearTimeout(claimTimer);claimTimer=null}
+  if(state.room!=="pro-launch")return;
+  const r=ROOMS["pro-launch"],tk=r.tasks.find(x=>x.ref==="T-5");state.claimT=t;
+  const lay=st=>{tk.status=st;if(st==="open"){delete tk.by;tk.note=""}else tk.by=dv("dev","dev-codex");
+    $("[data-panel='tasks'] .host").innerHTML=renderTasks(r);const m={};stage.querySelectorAll("#taskScroll [data-flip]").forEach(e=>m[e.dataset.flip]=e.getBoundingClientRect().top);return m};
+  const had=r.messages.findIndex(m=>m._claim);
+  if(t>=1&&had<0)r.messages.unshift({date:"Thu 18 Feb 2027",by:dv("dev","dev-codex"),head:"Claimed T-5 Billing FAQ",body:"Drafting it from the pricing page copy.",_claim:true,_new:true});
+  if(t<1&&had>-1)r.messages.splice(had,1);
+  if(t>0&&t<1){
+    const before=lay("open"),final=lay("claimed"),e=1-sm(0,1,t);
+    stage.querySelectorAll("#taskScroll [data-flip]").forEach(el=>{const k=el.dataset.flip;el.style.transform=`translateY(${(before[k]-final[k])*e}px)`;el.style.zIndex=k==="T-5"?2:1;if(k==="T-5"){el.style.background="rgb(251,248,242)";el.style.boxShadow="0 10px 24px -10px rgba(70,48,22,.4)"}});
+  } else {lay(t>=1?"claimed":"open")}
+  if(!internal||t>=1){const ms=$("#msgScroll");if(ms)ms.innerHTML=r.messages.map(m=>msgHtml(m,m._new?"new":"")).join("");setTimeout(()=>r.messages.forEach(m=>delete m._new),900)}
+}
+function runClaim(){const t0=performance.now(),D=reduce.matches?1:800;(function f(now){const t=clamp((now-t0)/D);claim(t);if(t<1)requestAnimationFrame(f)})(t0)}
+
+/* ---------- backdrop and the walk between rooms ---------- */
+const bgA=$("#bgA"),bgB=$("#bgB"),bgC=$("#bgC");
+["pro-launch","eu-billing","onboarding","hiring","corridor"].forEach(n=>{new Image().src=plate(n)});
+bgC.style.backgroundImage=`url(${CORRIDOR})`;
+const setPlate=(el,id)=>{el.style.backgroundImage=`url(${plate(id)})`};
+function setF(f){stage.style.setProperty("--f",f);$("#ornament").style.setProperty("--f",f)}
+let walking=false;
+function walk(from,to,t){
+  walking=true;stage.classList.add("walking");
+  setPlate(bgA,from);setPlate(bgB,to);let f;
+  if(reduce.matches){
+    bgA.style.opacity=1-sm(.15,.85,t);bgB.style.opacity=sm(.15,.85,t);bgC.style.opacity=0;
+    bgA.style.transform=bgB.style.transform=bgC.style.transform="none";
+    f=t<.5?1-sm(0,.45,t):sm(.55,1,t);
+  } else {
+    bgA.style.transformOrigin="73% 52%";bgA.style.transform=`scale(${1+.55*sm(0,.5,t)})`;bgA.style.opacity=1-sm(.26,.5,t);
+    bgC.style.transform=`scale(${1+.14*sm(.28,.8,t)})`;bgC.style.opacity=sm(.26,.5,t)*(1-sm(.6,.86,t));
+    bgB.style.transformOrigin="50% 55%";bgB.style.transform=`scale(${1.22-.22*sm(.58,1,t)})`;bgB.style.opacity=sm(.6,.86,t);
+    f=t<.5?1-sm(0,.3,t):sm(.68,.98,t);
+  }
+  const target=t<.5?from:to;
+  if(target!==state.room){state.room=target;state.focus="mid";applySlots();fill()}
+  setF(f);
+}
+function endWalk(to){
+  walking=false;stage.classList.remove("walking");
+  setPlate(bgA,to);bgA.style.opacity=1;bgA.style.transform="none";bgB.style.opacity=0;bgC.style.opacity=0;bgB.style.transform=bgC.style.transform="none";setF(1);
+}
+function room(id){if(!ROOMS[id])return;state.room=id;state.focus="mid";applySlots();endWalk(id);fill();history.replaceState(null,"","#"+id)}
+function navigate(to){
+  if(!ROOMS[to]||to===state.room||walking)return;
+  const from=state.room,D=reduce.matches?520:2000,t0=performance.now();
+  walking=true;
+  (function f(now){const t=clamp((now-t0)/D);walk(from,to,t);if(t<1)requestAnimationFrame(f);else{endWalk(to);renderMenu()}})(t0);
+}
+const go=id=>{if(location.hash!=="#"+id)location.hash=id;else navigate(id)};
+addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(ROOMS[id]&&!walking)navigate(id)});
+
+/* ---------- room menu and keys ---------- */
+const menu=$("#menu"),rb=$("#roomBtn");
+function menuToggle(o){menu.classList.toggle("open",o);rb.setAttribute("aria-expanded",String(o));if(o){const c=menu.querySelector('[aria-current="true"]');c&&c.focus()}}
+rb.addEventListener("click",e=>{e.stopPropagation();menuToggle(!menu.classList.contains("open"))});
+menu.addEventListener("click",e=>{const b=e.target.closest("[data-room]");if(!b)return;menuToggle(false);go(b.dataset.room)});
+menu.addEventListener("keydown",e=>{const it=[...menu.querySelectorAll("button")],i=it.indexOf(document.activeElement);if(e.key==="ArrowDown"){e.preventDefault();it[(i+1)%it.length].focus()}if(e.key==="ArrowUp"){e.preventDefault();it[(i-1+it.length)%it.length].focus()}});
+document.addEventListener("click",e=>{if(!e.target.closest("#menu,#roomBtn"))menuToggle(false)});
+document.addEventListener("keydown",e=>{
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if(e.key==="Escape"){if(menu.classList.contains("open")){menuToggle(false);rb.focus()}else focus("mid");return}
+  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){const i=FORDER.indexOf(state.focus)+(e.key==="ArrowLeft"?-1:1);if(i>=0&&i<3){e.preventDefault();focus(FORDER[i])}}
+  if(e.key==="["||e.key==="]"){const i=ORDER.indexOf(state.room)+(e.key==="["?-1:1);if(i>=0&&i<ORDER.length)go(ORDER[i])}
+});
+
+/* ---------- parallax (damped, off for reduced motion) ---------- */
+let px=0,py=0,tx=0,ty=0;
+addEventListener("pointermove",e=>{if(reduce.matches||isPhone())return;tx=(e.clientX/innerWidth-.5)*-18;ty=(e.clientY/innerHeight-.5)*-10});
+(function loop(){px+=(tx-px)*.06;py+=(ty-py)*.06;$("#par").style.transform=`translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0)`;requestAnimationFrame(loop)})();
+
+/* ---------- boot ---------- */
+if(window.chrome||/Chrome\//.test(navigator.userAgent))document.documentElement.classList.add("refract");
+const h0=location.hash.slice(1);state.room=ROOMS[h0]?h0:"pro-launch";
+applySlots();setPlate(bgA,state.room);fill();history.replaceState(null,"","#"+state.room);
+if(state.room==="pro-launch"&&!/[?&]noclaim/.test(location.search))claimTimer=setTimeout(()=>{claimTimer=null;runClaim()},2000);
+window.__draft={focus,walk,room,claim};
+})();
+</script>
+</body>
+</html>
