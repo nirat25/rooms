@@ -1,0 +1,144 @@
+/* Consent page for "Sign in with Rooms": a solid sheet on the room floor; glass only on the buttons. */
+.oc-floor {
+  flex: 1;
+  display: grid;
+  place-items: start center;
+  padding: clamp(24px, 8vh, 96px) 16px;
+  background: var(--room-floor);
+}
+.oc-sheet {
+  width: min(520px, 100%);
+  background: var(--sheet);
+  color: var(--ink);
+  border-radius: var(--radius-sheet);
+  padding: clamp(22px, 4vw, 36px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 48px rgba(40, 32, 20, 0.16);
+}
+.oc-app {
+  font-size: var(--t-meta);
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+.oc-title {
+  font-size: var(--t-panel);
+  line-height: 1.3;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+.oc-list {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: var(--t-item);
+  line-height: 1.4;
+}
+.oc-list li::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.oc-meta {
+  font-size: var(--t-meta);
+  color: var(--muted);
+  margin: 0 0 18px;
+  overflow-wrap: anywhere;
+}
+.oc-teams {
+  border: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.oc-teams legend {
+  font-size: var(--t-meta);
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.oc-team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--sheet-card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: var(--t-item);
+}
+.oc-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.oc-btn {
+  font: inherit;
+  font-size: var(--t-item);
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--sheet-card); /* solid fallback */
+  cursor: pointer;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .oc-btn {
+    background: rgba(var(--tint-rgb), 0.62);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  }
+}
+.oc-btn-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .oc-btn-primary {
+    background: rgba(27, 25, 21, 0.88);
+  }
+}
+.oc-btn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.oc-btn:disabled {
+  opacity: 0.6;
+}
+.oc-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: var(--t-meta);
+  font-weight: 600;
+}
+.oc-field input {
+  font: inherit;
+  font-size: var(--t-item);
+  font-weight: 400;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--sheet-card);
+  color: var(--ink);
+}
+.oc-error {
+  color: var(--attn);
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.oc-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
