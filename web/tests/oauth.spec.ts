@@ -200,7 +200,7 @@ test("authorize refuses unsafe requests and never redirects to an unverified add
   const resource = `${baseURL}/api/mcp`;
 
   // Unregistered redirect URI, unknown client: a page, never a redirect.
-  for (const bad of [{ redirect_uri: "https://evil.example/cb" }, { redirect_uri: `${REDIRECT}/../x` }, { client_id: "oc_unknown" }]) {
+  for (const bad of [{ redirect_uri: "https://evil.example/cb" }, { redirect_uri: `${REDIRECT}/../x` }, { client_id: "oc_unknown" }] as Record<string, string>[]) {
     await page.goto(authorizeUrl(clientId, challenge, { resource, ...bad }));
     await expect(page.getByRole("heading", { name: "This sign-in link does not work" })).toBeVisible();
     expect(new URL(page.url()).origin).toBe(baseURL);
@@ -219,7 +219,7 @@ test("authorize refuses unsafe requests and never redirects to an unverified add
     [{ response_type: "token" }, "unsupported_response_type"],
   ] as const) {
     seen.length = 0;
-    const q = form({ response_type: "code", client_id: clientId, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state: "keep", resource, ...extra });
+    const q = form({ ...{ response_type: "code", client_id: clientId, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state: "keep", resource }, ...extra });
     const cleaned = q.replace(/&code_challenge=(?=&|$)/, "");
     await page.goto(`/oauth/authorize?${cleaned}`).catch(() => {});
     await expect.poll(() => seen.length).toBeGreaterThan(0);
