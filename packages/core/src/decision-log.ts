@@ -9,9 +9,11 @@
  *
  * Status is one of open, decided, reopened, or "rethink proposed": a decided
  * decision that someone has challenged (a `contradicts` link made after it was
- * decided) and that nobody has reopened yet.
+ * decided) and that some room member has not yet answered (see `reopenRequest`).
+ * Once every member has answered "keep", the decision stands and reads "decided".
  */
 import { actingPersonId, authorizeRoom, type Principal } from "./permissions";
+import { reopenRequest } from "./decisions";
 import { err, ok, type Result } from "./result";
 import { itemRef, type Author, type CheckItem, type DecisionItem, type Item, type Room } from "./schemas";
 import type { Store } from "./store";
@@ -33,6 +35,15 @@ export interface DecisionLogEntry {
   nextRevisit: { checkId: string; condition: string; dueOn: string; ownerPersonId: string } | null;
   /** Latest of created, decided and reopened. The sort key. */
   changedAt: string;
+  /** Who put the decision on the table. */
+  proposedBy: Author;
+  /** For "rethink proposed": the person who raised the newest challenge. Null otherwise. */
+  raisedBy: Author | null;
+  /**
+   * The acting person owes an answer here: an open or reopened decision where they have no stance,
+   * or a "rethink proposed" decision they have not answered. Never true for a settled one.
+   */
+  waitingOnYou: boolean;
 }
 
 export interface DecisionLogOptions {
@@ -60,17 +71,26 @@ async function lastDeciders(store: Store, roomId: string): Promise<Map<string, A
   }
 }
 
-async function entriesFor(store: Store, room: Room): Promise<DecisionLogEntry[]> {
+async function entriesFor(store: Store, room: Room, me: string): Promise<DecisionLogEntry[]> {
   const items: Item[] = await store.listItems(room.id, { kinds: ["decision", "check"] });
   const decisions = items.filter((i): i is DecisionItem => i.kind === "decision");
   if (decisions.length === 0) return [];
   const checks = items.filter((i): i is CheckItem => i.kind === "check" && !i.result);
   const links = await store.listLinks(room.id);
+  const memberIds = (await store.listRoomMembers(room.id)).map((m) => m.personId).sort();
   const deciders = decisions.some((d) => d.status === "decided") ? await lastDeciders(store, room.id) : new Map<string, Author>();
 
   return decisions.map((d): DecisionLogEntry => {
-    const challenged =
-      d.status === "decided" && !!d.decidedAt && links.some((l) => l.kind === "contradicts" && l.toId === d.id && l.createdAt > d.decidedAt!);
+    const req = reopenRequest(d, links, memberIds);
+    const challenged = !!req && req.open;
+    const newest = challenged
+      ? links
+          .filter((l) => l.kind === "contradicts" && l.toId === d.id && l.createdAt > d.decidedAt!)
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? 1 : -1))[0]
+      : undefined;
+    const waitingOnYou = challenged
+      ? req!.waitingOn.includes(me)
+      : d.status !== "decided" && !d.agreement.some((a) => a.personId === me);
     const status: DecisionLogStatus = challenged ? "rethink proposed" : d.status;
     const next = checks
       .filter((c) => c.decisionId === d.id)
@@ -87,6 +107,9 @@ async function entriesFor(store: Store, room: Room): Promise<DecisionLogEntry[]>
       chosenOption: chosen ? { id: chosen.id, title: chosen.title } : null,
       nextRevisit: next ? { checkId: next.id, condition: next.condition, dueOn: next.dueOn, ownerPersonId: next.ownerPersonId } : null,
       changedAt: [d.createdAt, d.decidedAt, d.reopenedAt].filter((x): x is string => !!x).sort().pop()!,
+      proposedBy: d.author,
+      raisedBy: newest ? newest.author : null,
+      waitingOnYou,
     };
   });
 }
@@ -112,7 +135,7 @@ export async function decisionLog(
       if (opts.roomId && room.id !== opts.roomId) continue;
       const grant = await authorizeRoom(store, p, room.id, "read");
       if (!grant.ok) continue; // not a member, revoked, or hidden from this principal
-      all.push(...(await entriesFor(store, grant.value.room)));
+      all.push(...(await entriesFor(store, grant.value.room, personId)));
     }
   }
   const wanted = opts.statuses ? new Set(opts.statuses) : null;

@@ -8,6 +8,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import * as commands from "../commands";
+import * as decisionsRules from "../decisions";
 import { replay } from "../events";
 import { aiEnabled, authorizeItem, authorizeRoom, isPeopleOnly, issueReadLink, readLinkedItems, setPeopleOnly, visibleRooms, type Principal } from "../permissions";
 import { decisionLog } from "../decision-log";
@@ -590,6 +591,27 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect((await commands.keepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(true);
         expect((await commands.keepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(false);
       });
+
+    it("removes only your own keep while the request stands, and a replay equals the stored state", async () => {
+      const { store, s } = await fresh();
+      const dec = await decidedDecision(s);
+      expect((await commands.unkeepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(false); // no request yet
+      await challenge(s, dec.id, s.samAuthor);
+      expect((await commands.unkeepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(false); // nothing kept yet
+      await commands.keepDecision(s.ctx, dec.id, s.devAuthor);
+      expect((await commands.unkeepDecision(s.ctx, dec.id, s.samAuthor)).ok).toBe(false); // not their keep
+      const undone = await commands.unkeepDecision(s.ctx, dec.id, s.devAuthor);
+      expect(undone.ok && undone.value.event.type).toBe("decision.reopen_keep_undone");
+      const stored = (await store.getItem(dec.id)) as DecisionItem;
+      expect(stored.reopenKept).toBeUndefined();
+      expect(decisionsRules.reopenRequest(stored, await store.listLinks(s.launch.id), [s.sam.id, s.dev.id])?.waitingOn).toEqual([s.dev.id]);
+      const events = await store.timeline({ roomId: s.launch.id, limit: 1000 });
+      expect(replay(events).items.get(dec.id)).toEqual(stored);
+      // They can keep again, and once a reopen clears the request there is nothing to take back.
+      expect((await commands.keepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(true);
+      await commands.reopenDecision(s.ctx, dec.id, s.devAuthor);
+      expect((await commands.unkeepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(false);
+    });
     });
 
     describe("decision log", () => {
@@ -653,12 +675,41 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         const ev = await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "evidence", subtype: "claim", body: "Churn is 12%" });
         if (!ev.ok) throw new Error("ev");
         await commands.linkItems(s.ctx, s.launch.id, s.devAuthor, ev.value.item.id, d.id, "contradicts");
-        expect((await log()).status).toBe("rethink proposed");
+        expect(await log()).toMatchObject({ status: "rethink proposed", raisedBy: s.devAuthor, proposedBy: s.samAuthor });
 
         await commands.reopenDecision(s.ctx, d.id, s.samAuthor);
         expect((await log())).toMatchObject({ status: "reopened", decidedBy: null });
         await commands.decide(s.ctx, d.id, s.devAuthor, "o2");
         expect((await log())).toMatchObject({ status: "decided", decidedBy: s.devAuthor }); // the old challenge predates this new decision
+      });
+
+      it("marks what waits on the acting person, and stops reporting a rethink once every member answered keep", async () => {
+        const { store, s, leads } = await world();
+        const open = await decisionIn(s, s.launch.id, s.samAuthor, "Open one");
+        const settled = await decisionIn(s, s.launch.id, s.samAuthor, "Settled one", { decide: s.samAuthor });
+        const inLeads = await decisionIn(s, leads.id, s.samAuthor, "Leads open");
+        const asSam = { type: "person", personId: s.sam.id } as const;
+        const asDev = { type: "person", personId: s.dev.id } as const;
+        const row = async (p: typeof asSam, id: string) => {
+          const r = await decisionLog(store, p);
+          if (!r.ok) throw new Error("log");
+          return r.value.find((e) => e.decisionId === id)!;
+        };
+        expect((await row(asSam, open.id)).waitingOnYou).toBe(true);
+        expect((await row(asSam, settled.id)).waitingOnYou).toBe(false);
+        expect((await row(asSam, inLeads.id)).waitingOnYou).toBe(true); // other rooms count too
+        await commands.setAgreement(s.ctx, open.id, s.samAuthor, "agrees");
+        expect((await row(asSam, open.id)).waitingOnYou).toBe(false);
+        expect((await row(asDev, open.id)).waitingOnYou).toBe(true);
+
+        const ev = await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "evidence", subtype: "claim", body: "New facts" });
+        if (!ev.ok) throw new Error("ev");
+        await commands.linkItems(s.ctx, s.launch.id, s.devAuthor, ev.value.item.id, settled.id, "contradicts");
+        expect(await row(asSam, settled.id)).toMatchObject({ status: "rethink proposed", waitingOnYou: true, raisedBy: s.devAuthor });
+        expect(await row(asDev, settled.id)).toMatchObject({ status: "rethink proposed", waitingOnYou: false });
+        const kept = await commands.keepDecision(s.ctx, settled.id, s.samAuthor);
+        if (!kept.ok) throw new Error(kept.errors.join("; "));
+        expect(await row(asSam, settled.id)).toMatchObject({ status: "decided", waitingOnYou: false, raisedBy: null });
       });
 
       it("never includes rooms the person is not a member of, or other teams", async () => {

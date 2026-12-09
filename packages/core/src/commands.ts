@@ -253,6 +253,18 @@ export async function keepDecision(ctx: CommandContext, itemId: string, actor: A
   );
 }
 
+/** Take back your own "keep the decision" while the reopen request still stands. */
+export async function unkeepDecision(ctx: CommandContext, itemId: string, actor: Author) {
+  const current = await ctx.store.getItem(itemId);
+  if (!current) return err("not_found", `No item ${itemId}.`);
+  if (current.kind !== "decision") return invalid(`${itemRef(current)} is a ${current.kind}, not a decision.`);
+  const links = await ctx.store.listLinks(current.roomId);
+  const members = (await ctx.store.listRoomMembers(current.roomId)).map((m) => m.personId);
+  return mutate<"decision", DecisionItem>(ctx, itemId, "decision", actor, "decision.reopen_keep_undone", (d, at) =>
+    decisions.unkeepDecision(d, links, members, { actor, at }),
+  );
+}
+
 export const postCheckResult = (
   ctx: CommandContext,
   itemId: string,

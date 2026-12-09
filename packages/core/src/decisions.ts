@@ -147,6 +147,26 @@ export function keepDecision(
   return ok(bump(decision, ctx.at, { reopenKept: [...others, entry] }));
 }
 
+/**
+ * Take back your own "keep the decision" while the request still stands. The inverse of `keepDecision`:
+ * it removes only your answer, so you owe an answer again. Refused when there is no request (the decision
+ * was reopened or decided again, which clears every keep) or when you have no keep to take back.
+ */
+export function unkeepDecision(
+  decision: DecisionItem,
+  links: readonly Link[],
+  memberIds: readonly string[],
+  ctx: TransitionContext,
+): Result<DecisionItem> {
+  const ref = itemRef(decision);
+  const req = reopenRequest(decision, links, memberIds);
+  if (!req) return invalid(`${ref} has no reopen request, so there is no keep to take back.`);
+  const who = ctx.actor.personId;
+  if (!req.kept.some((k) => k.personId === who)) return invalid(`You have not chosen to keep ${ref}.`);
+  const rest = (decision.reopenKept ?? []).filter((k) => k.personId !== who);
+  return ok(bump(decision, ctx.at, { reopenKept: rest.length ? rest : undefined }));
+}
+
 /** Post the result of a check. A result is posted once. */
 export function recordCheckResult(
   check: CheckItem,
