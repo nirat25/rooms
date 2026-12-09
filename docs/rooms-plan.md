@@ -154,6 +154,7 @@ Types: `[AGENT]` built by a subagent and reviewed by the orchestrator. `[HUMAN]`
 | R3-T5 | HYBRID | Connection guides for Claude, ChatGPT, Claude Code, Codex, Cursor and Gemini CLI. Owner connects with own accounts. | Each client recorded as working, with date and version. |
 | R3-T6 | AGENT | Cross-process test: two scripted MCP clients claim, message and hand off a task. | Passes in CI. |
 | R3-T7 | AGENT | Web sign-in, team and room creation, agent-token management, minimal room page (Deploy 1). | Playwright covers sign-up → team → room → token → item appears. |
+| R3-T8 | AGENT | "Sign in with Rooms": OAuth for the MCP endpoint (protected resource and authorization server metadata, client registration, PKCE, consent page, rotating tokens), so people add Rooms to Claude, ChatGPT and other apps by pasting one address and clicking Allow. Static agent tokens stay for developers. The Connect page leads with this path and offers a room link and a copyable brief for apps without connectors. | Security tests pass; a scripted client completes discovery, sign-in, consent, token exchange, a signed post, refresh and revocation end to end. Real-app sign-ins are checked by the owner after deploy. |
 
 ### R4 Room UI (design track)
 
