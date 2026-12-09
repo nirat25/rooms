@@ -99,6 +99,10 @@ export const RoomSchema = z.strictObject({
   archivedAt: isoTime.optional(),
   /** People-only room: no agent token or read link can reach it, and server-side AI is off. Absent means false. */
   peopleOnly: z.boolean().optional(),
+  /** Icon key chosen for the room. Absent means the UI auto-picks one from the name. */
+  icon: z.string().min(1).max(32).optional(),
+  /** Plate (photo) address chosen for the room. Absent means the UI auto-picks one. */
+  plate: z.string().min(1).max(200).optional(),
 });
 export const RoomMemberSchema = z.strictObject({ roomId: id, personId: id });
 export const AgentSchema = z.strictObject({

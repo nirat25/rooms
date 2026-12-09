@@ -6,8 +6,9 @@ import { Messages } from "./ActionForm";
 import { CopyButton } from "./TokenForm";
 import { buttonClass } from "./ui";
 
-export function ReadLinkForm({ team, room }: { team: string; room: string }) {
+export function ReadLinkForm({ team, room, peopleOnly = false }: { team: string; room: string; peopleOnly?: boolean }) {
   const [state, formAction, pending] = useActionState(createReadLinkAction, {} as FormState);
+  if (peopleOnly) return null;
   return (
     <div className="space-y-4">
       <form action={formAction} className="space-y-3">

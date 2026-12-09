@@ -4,6 +4,17 @@ import { seed } from "../src/testing/fixtures";
 
 const room: Room = { id: "r1", teamId: "team_1", name: "Leads", slug: "leads", peopleOnly: true };
 
+describe("room identity fields", () => {
+  it("are optional, bounded strings", () => {
+    const base = { id: "r1", teamId: "team_1", name: "A", slug: "a" };
+    expect(validateRoom(base).ok).toBe(true);
+    expect(validateRoom({ ...base, icon: "rocket", plate: "/rooms/plates/stone.jpg" }).ok).toBe(true);
+    expect(validateRoom({ ...base, icon: "x".repeat(33) }).ok).toBe(false);
+    expect(validateRoom({ ...base, plate: "x".repeat(201) }).ok).toBe(false);
+    expect(validateRoom({ ...base, icon: 3 }).ok).toBe(false);
+  });
+});
+
 describe("people-only flag", () => {
   it("is an optional boolean on the room schema", () => {
     expect(validateRoom(room).ok).toBe(true);

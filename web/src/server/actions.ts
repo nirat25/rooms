@@ -7,20 +7,23 @@ import {
   canManageTeam,
   canMintAgentToken,
   createAgent,
-  createReadLink,
   errorText,
   isStoreError,
+  issueReadLink,
   newId,
   revokeAgent,
   revokeReadLink,
+  setPeopleOnly,
   validatePerson,
   validateRoom,
   validateTeam,
 } from "@rooms/core";
 import { slugify } from "@/lib/slug";
 import { isVendor, mcpUrl } from "@/lib/mcp-config";
+import { ROOM_ICON_KEYS, ROOM_PLATES } from "@/ui/room-identity";
 import { hashPassword } from "./auth/password";
 import { loadRoomAccess, loadTeamAccess, requirePerson } from "./access";
+import { assignIdentities, inCreationOrder } from "./hallway-build";
 import { getStore } from "./store";
 
 export interface FormState {
@@ -116,7 +119,12 @@ export async function createRoomAction(_prev: FormState, fd: FormData): Promise<
   if (!name) return { error: "Enter a room name." };
   const slug = slugify(name);
   if (!slug) return { error: "Use at least one letter or digit in the room name." };
-  const room = validateRoom({ id: newId("rom"), teamId: t.team.id, name, slug });
+  const id = newId("rom");
+  const peopleOnly = text(fd, "peopleOnly") === "on";
+  // Store the auto-picked icon and plate now, so the room keeps them if rooms are added or removed later.
+  const draft = { id, teamId: t.team.id, name, slug };
+  const picked = assignIdentities([...(await t.store.listRooms(t.team.id)), draft]).get(id)!;
+  const room = validateRoom({ ...draft, ...(peopleOnly ? { peopleOnly: true } : {}), icon: picked.icon, plate: picked.plate });
   if (!room.ok) return { error: errorText(room).replace(/^room\./, "") };
   try {
     await t.store.putRoom(room.value);
@@ -147,6 +155,55 @@ export async function addRoomMemberAction(_prev: FormState, fd: FormData): Promi
   await t.store.addRoomMember({ roomId: room.id, personId: target.id });
   revalidatePath(`/t/${t.team.slug}/r/${room.slug}`);
   return { ok: `${target.name} is now in the room.` };
+}
+
+/** Managers: team owners (core `canManageTeam`). A room has no owner role of its own. */
+async function loadManagedRoom(fd: FormData) {
+  const t = await loadTeamAccess(text(fd, "team"));
+  if (!t) notFound();
+  const room = await t.store.getRoomBySlug(t.team.id, text(fd, "room"));
+  if (!room || !(await t.store.isRoomMember(room.id, t.person.id))) notFound();
+  return { t, room, allowed: canManageTeam(t.membership, t.team.id) };
+}
+
+export async function setRoomIdentityAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const m = await loadManagedRoom(fd);
+  if (!m.allowed) return { error: "Only a team owner can change a room's icon or photo." };
+  const { t, room } = m;
+  const icon = text(fd, "icon");
+  const plate = text(fd, "plate");
+  if (icon && !(ROOM_ICON_KEYS as string[]).includes(icon)) return { error: "Choose an icon from the list." };
+  if (plate && !ROOM_PLATES.some((p) => p.src === plate)) return { error: "Choose a photo from the list." };
+  if (!icon && !plate) return { error: "Choose an icon or a photo." };
+  const rooms = await t.store.listRooms(t.team.id);
+  const resolved = assignIdentities(rooms);
+  const mine = resolved.get(room.id)!;
+  const floorRooms = inCreationOrder(rooms).filter((r) => resolved.get(r.id)!.floor === mine.floor);
+  // Pin every plate on this floor so later rooms cannot shift, and swap with the room that holds the chosen one.
+  const next = new Map(floorRooms.map((r) => [r.id, resolved.get(r.id)!.plate]));
+  if (plate && plate !== mine.plate) {
+    const other = floorRooms.find((r) => r.id !== room.id && next.get(r.id) === plate);
+    if (other) next.set(other.id, mine.plate);
+    next.set(room.id, plate);
+  }
+  for (const r of floorRooms) {
+    const updated = { ...r, plate: next.get(r.id)!, ...(r.id === room.id && icon ? { icon } : {}) };
+    const v = validateRoom(updated);
+    if (!v.ok) return { error: errorText(v).replace(/^room\./, "") };
+    if (updated.plate !== r.plate || updated.icon !== r.icon) await t.store.putRoom(v.value);
+  }
+  revalidatePath(`/t/${t.team.slug}`, "layout");
+  return { ok: "Room look updated." };
+}
+
+export async function setPeopleOnlyAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const m = await loadManagedRoom(fd);
+  if (!m.allowed) return { error: "Only a team owner can change this." };
+  const value = text(fd, "value") === "on";
+  const r = await setPeopleOnly(m.t.store, m.room.id, value, new Date().toISOString());
+  if (!r.ok) return { error: errorText(r) };
+  revalidatePath(`/t/${m.t.team.slug}`, "layout");
+  return { ok: value ? "This room is now people-only. Read links are revoked." : "This room is no longer people-only." };
 }
 
 // ---------- agent tokens ----------
@@ -184,15 +241,12 @@ export async function createReadLinkAction(_prev: FormState, fd: FormData): Prom
   // Room members only (core room access, write level: a read link shares the room's content).
   const r = await loadRoomAccess(text(fd, "team"), text(fd, "room"), "write");
   if (!r) notFound();
-  const { readLink, token } = await createReadLink({
-    roomId: r.room.id,
-    createdByPersonId: r.person.id,
-    createdAt: new Date().toISOString(),
-  });
-  await r.store.putReadLink(readLink);
+  const issued = await issueReadLink(r.store, { type: "person", personId: r.person.id }, r.room.id, new Date().toISOString());
+  if (!issued.ok) return { error: "A people-only room has no read link." };
+  await r.store.putReadLink(issued.value.readLink);
   revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
   const base = (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
-  return { ok: "Read link created.", readLinkUrl: `${base}/r/${token}` };
+  return { ok: "Read link created.", readLinkUrl: `${base}/r/${issued.value.token}` };
 }
 
 export async function revokeReadLinkAction(fd: FormData): Promise<void> {

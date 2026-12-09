@@ -450,6 +450,22 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
       });
     });
 
+    describe("room identity", () => {
+      it("round-trips a room with and without icon and plate", async () => {
+        const { store, s } = await fresh();
+        const plain: Room = { id: "room_plain", teamId: s.team.id, name: "Plain", slug: "plain" };
+        const styled: Room = { id: "room_styled", teamId: s.team.id, name: "Styled", slug: "styled", icon: "rocket", plate: "/rooms/plates/stone.jpg" };
+        await store.putRoom(plain);
+        await store.putRoom(styled);
+        expect(await store.getRoom(plain.id)).toEqual(plain);
+        expect((await store.getRoom(plain.id))?.icon).toBeUndefined();
+        expect(await store.getRoom(styled.id)).toEqual(styled);
+        await store.putRoom({ ...styled, icon: "leaf" });
+        expect((await store.getRoom(styled.id))?.icon).toBe("leaf");
+        expect((await store.getRoom(styled.id))?.plate).toBe(styled.plate);
+      });
+    });
+
     describe("people-only rooms", () => {
       async function withLeads() {
         const f = await fresh();
