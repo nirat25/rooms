@@ -113,3 +113,19 @@ Review shots: `design/review/round-8/` (9 JPEG, 1.7 MB); copies in `directions/g
 - `a80f4ac` design: handoff checkpoints: status file, branch pushes, review shots
 - `1833781` design: Glass room round 8
 - `040c515` design: add round-8 checkpoint status
+
+### Critic on round 8c (9 Dec 2026): 6.5/10
+Real defects to fix next:
+- Maya shows as "MC" in the top bar but "MO" elsewhere.
+- The People popover clips the decision panel's button ("Ask for ch").
+- Dividers in the People list are uneven.
+- In the stance row, badges overlap the initials, and "Not yet" shows as selected by default. It should start unselected, and stances should read as words ("Dev agreed").
+- Red is used too often: folded corners, a tab dot, a pink chip, red "!" tiles. Keep one marker plus the words "Waiting on you".
+- Leads says "humans only" three times; say it once.
+- The Messages header is crowded when search is active.
+- The composer label is clumsy, and Post floats outside the field.
+- Tasks has three levels of boxes; use rows with dividers and put Claim inline.
+- The ring sentence explains too much. Make the ring read as 3D: smaller, set-back side cards.
+- Search, filter, Claim and Post fell back to plain controls in 8c and should use the glass kit again.
+
+Kept against the critic (owner decisions): a panel size per view, now with a smooth morph; room icons instead of a new photo per room.
