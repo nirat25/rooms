@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round 8 sketch · Rooms (sample)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d1a16; --muted:#5f574d; --sheet:#f8f5ef; --red:#c8372d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Figtree, sans-serif; color:var(--ink); background:#e9e3da; }
+  section { position:relative; height:900px; overflow:hidden; background-size:cover; background-position:center top; }
+  .tag { position:absolute; left:32px; top:28px; z-index:5; font-size:15px; font-weight:600; padding:10px 16px; border-radius:999px; }
+  .tag span { font-weight:400; color:var(--muted); margin-left:8px; }
+  .glass { background:rgba(250,247,242,.58); backdrop-filter:blur(22px) saturate(1.35); -webkit-backdrop-filter:blur(22px) saturate(1.35);
+           box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.4), 0 22px 44px -22px rgba(40,30,20,.5); }
+
+  /* 1. Room ring */
+  #ring { background-image:url(../glass-office/plates/corridor.jpg); }
+  .stage { position:absolute; inset:0; perspective:1500px; perspective-origin:50% 18%; }
+  .rc { position:absolute; left:50%; top:300px; width:320px; margin-left:-160px; border-radius:22px; overflow:hidden; cursor:pointer;
+        background:rgba(250,247,242,.82); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.5), 0 26px 50px -24px rgba(40,30,20,.55);
+        transform-origin:50% 100%; will-change:transform, opacity; }
+  .rc .ph { height:170px; background-size:cover; background-position:center 40%; }
+  .rc .t { padding:12px 16px 14px; }
+  .rc .n { font-size:17px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .rc .s { font-size:14px; color:var(--muted); margin-top:3px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--red); display:inline-block; }
+  .lock { font-size:12px; font-weight:600; background:var(--ink); color:#fff; padding:2px 8px; border-radius:999px; }
+  .cap { position:absolute; left:50%; top:700px; cursor:pointer; transform:translateX(-50%); text-align:center; padding:12px 22px; border-radius:18px; min-width:360px; }
+  .cap b { font-size:18px; display:block; } .floor { position:absolute; left:50%; top:600px; width:1300px; height:170px; margin-left:-650px; border-radius:50%; background:radial-gradient(closest-side, rgba(60,45,30,.22), rgba(60,45,30,0)); }
+  .cap i { font-style:normal; font-size:15px; color:var(--muted); }
+  .hint { position:absolute; left:50%; top:790px; transform:translateX(-50%); font-size:14px; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.4); }
+
+  /* 2. Decision arc */
+  #arc { background-image:url(../glass-office/plates/eu-billing.jpg); }
+  .dc { position:absolute; left:50%; top:210px; width:520px; margin-left:-260px; border-radius:24px; padding:10px; will-change:transform, opacity; }
+  .dc .sheet { background:var(--sheet); border-radius:16px; padding:22px 24px 24px; }
+  .dc .st { font-size:13px; font-weight:600; color:var(--muted); text-transform:none; }
+  .dc h3 { font-size:24px; margin:6px 0 10px; line-height:1.2; }
+  .dc p { margin:0 0 14px; font-size:15px; color:#3b352e; line-height:1.45; }
+  .dc .row { display:flex; gap:10px; font-size:14px; color:var(--muted); }
+  .pips { position:absolute; left:50%; top:640px; transform:translateX(-50%); display:flex; gap:8px; padding:10px 14px; border-radius:999px; }
+  .pips i { width:8px; height:8px; border-radius:50%; background:rgba(30,26,22,.25); }
+  .pips i.on { background:var(--ink); }
+
+  /* 3. Interactions */
+  #ia { background-image:url(../glass-office/plates/onboarding.jpg); }
+  .lab { position:absolute; font-size:14px; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.45); font-weight:600; }
+  .switch { position:absolute; left:50%; top:760px; transform:translateX(-50%); width:480px; height:60px; border-radius:999px; padding:6px; }
+  .pill { position:absolute; top:6px; height:48px; border-radius:999px; background:var(--ink); transform-origin:50% 50%; }
+  .seg { position:relative; z-index:1; float:left; width:156px; height:48px; line-height:48px; text-align:center; font-size:16px; font-weight:500; cursor:pointer; color:var(--ink); transition:color .2s; }
+  .seg.on { color:#fff; }
+  .btns { position:absolute; left:120px; top:150px; display:flex; gap:14px; }
+  .b { font:600 16px Figtree, sans-serif; padding:14px 24px; border-radius:999px; border:0; cursor:pointer; will-change:transform; }
+  .b.p { background:var(--ink); color:#fff; box-shadow:0 10px 22px -12px rgba(0,0,0,.6); }
+  .b.s { color:var(--ink); }
+  .lanes { position:absolute; left:120px; top:330px; width:700px; height:250px; border-radius:24px; padding:10px; }
+  .lanes .sheet { position:relative; background:var(--sheet); border-radius:16px; height:100%; }
+  .lane { position:absolute; top:18px; width:320px; font-size:13px; font-weight:600; color:var(--muted); }
+  .tc { position:absolute; width:300px; padding:14px 16px; border-radius:14px; background:#fff; box-shadow:0 1px 0 rgba(0,0,0,.04), 0 6px 16px -10px rgba(0,0,0,.3); font-size:16px; font-weight:600; transform-origin:50% 50%; will-change:transform; }
+  .tc .m { font-size:14px; font-weight:400; color:var(--muted); margin-top:6px; display:flex; align-items:center; gap:8px; min-height:26px; }
+  .disc { width:26px; height:26px; border-radius:50%; background:#cfe3d8; font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; transform-origin:50% 50%; }
+  .claimbtn { font:600 14px Figtree, sans-serif; border:1px solid rgba(0,0,0,.18); background:none; border-radius:999px; padding:4px 12px; cursor:pointer; }
+  .toast { position:absolute; right:120px; top:150px; padding:14px 18px; border-radius:18px; display:flex; gap:16px; align-items:center; font-size:15px; transform-origin:100% 50%; }
+  .toast a { font-weight:700; color:var(--ink); }
+  .pop { position:absolute; right:120px; top:330px; width:360px; border-radius:22px; padding:10px; transform-origin:85% 0%; }
+  .pop .sheet { background:var(--sheet); border-radius:14px; padding:16px 18px; font-size:15px; }
+  .pop .q { padding:10px 0; border-top:1px solid rgba(0,0,0,.07); color:#3b352e; }
+  .pop .q:first-of-type { border-top:0; }
+  .note { position:absolute; right:32px; bottom:24px; font-size:13px; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.45); }
+</style>
+</head>
+<body>
+
+<section id="ring">
+  <div class="tag glass">Room picker: a ring of rooms <span>Turn with arrows, drag or scroll. Press the front room to walk in.</span></div>
+  <div class="floor"></div><div class="stage" id="ringStage"></div>
+  <div class="cap glass" id="cap"><b></b><i></i></div>
+  <div class="hint">← → to turn · Enter to walk in</div>
+</section>
+
+<section id="arc">
+  <div class="tag glass">Decisions, only when a room has 4 or more <span>One flat and readable in front. Step with arrows.</span></div>
+  <div class="stage" id="arcStage"></div>
+  <div class="pips glass" id="pips"></div>
+</section>
+
+<section id="ia">
+  <div class="tag glass">Liquid-glass interactions <span>Small squash and stretch. Text stays on solid sheets.</span></div>
+  <div class="lab" style="left:120px;top:118px">Press: buttons squash, then spring back</div>
+  <div class="btns"><button class="b p" id="b1">Agree to reopen</button><button class="b s glass" id="b2">Keep the decision</button></div>
+  <div class="lab" style="left:120px;top:298px">Claim: the card stretches across and lands</div>
+  <div class="lanes glass"><div class="sheet" id="laneSheet">
+    <div class="lane" style="left:20px">Open</div><div class="lane" style="left:360px">In progress</div>
+  </div></div>
+  <div class="lab" style="right:120px;top:118px;text-align:right">Undo appears as a glass toast</div>
+  <div class="toast glass" id="toast">You agreed to rethink Pricing <a href="#" onclick="return false">Undo</a></div>
+  <div class="lab" style="right:120px;top:298px;text-align:right">Sheets stretch open from what you pressed</div>
+  <div class="pop glass" id="pop"><div class="sheet"><b>3 for, 2 against</b>
+    <div class="q">"We left because we paid for seats nobody used."</div>
+    <div class="q">"A bill that changes every month is hard to sign off."</div></div></div>
+  <div class="lab" style="left:50%;top:722px;transform:translateX(-50%)">View switcher: the dark pill moves like a drop of liquid</div>
+  <div class="switch glass" id="sw"><div class="pill" id="pill"></div>
+    <div class="seg on">Decisions</div><div class="seg">Tasks</div><div class="seg">Messages</div></div>
+  <div class="note">Sketch in CSS. The app uses the repository's liquid-glass kit, which adds real refraction at the rims.</div>
+</section>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A small spring: interruptible, keeps velocity.
+class Spring { constructor(x, k=170, c=17){ this.x=x; this.v=0; this.t=x; this.k=k; this.c=c; }
+  step(dt){ const a = this.k*(this.t-this.x) - this.c*this.v; this.v += a*dt; this.x += this.v*dt; return Math.abs(this.v)>.001||Math.abs(this.t-this.x)>.001; } }
+const springs = new Set(); let last = 0;
+function loop(ts){ const dt = Math.min(.032, (ts-(last||ts))/1000); last = ts; let busy=false;
+  for (const s of springs){ if (s.step(dt)) busy=true; } draw(); requestAnimationFrame(loop); }
+
+/* 1. Room ring */
+const P = '../glass-office/plates/';
+const rooms = [
+  {n:'Pro launch', s:'Rethink proposed: churn passed 4%', img:'pro-launch.jpg', dot:1},
+  {n:'Onboarding', s:'1 thing needs you', img:'onboarding.jpg', dot:1},
+  {n:'EU billing', s:'3 open questions', img:'eu-billing.jpg'},
+  {n:'Hiring', s:'Offer due by 1 Mar', img:'hiring-2.jpg'},
+  {n:'Leads', s:'Humans only. Off-limits for AI.', img:'hiring.jpg', lock:1},
+  {n:'Support', s:'Quiet this week', img:'corridor.jpg'},
+  {n:'Brand refresh', s:'2 tasks in progress', img:'eu-billing.jpg'},
+  {n:'Data platform', s:'Quiet this week', img:'onboarding.jpg'},
+];
+const rs = document.getElementById('ringStage');
+rooms.forEach((r,i)=>{ const d=document.createElement('div'); d.className='rc';
+  d.innerHTML=`<div class="ph" style="background-image:url(${P+r.img})"></div><div class="t"><div class="n">${r.n}${r.dot?'<i class="dot"></i>':''}${r.lock?'<span class="lock">Humans only</span>':''}</div><div class="s">${r.s}</div></div>`;
+  d.onclick=()=>{ ring.t = nearest(i); }; rs.appendChild(d); r.el=d; });
+const ring = new Spring(0, 120, 15); springs.add(ring);
+const N = rooms.length, STEP = 360/N, R = 620;
+function nearest(i){ const cur = Math.round(ring.t); let d = ((i - cur) % N + N) % N; if (d > N/2) d -= N; return cur + d; }
+function drawRing(){
+  const cap = document.getElementById('cap'); let front=null, best=1e9;
+  rooms.forEach((r,i)=>{ const th = (i - ring.x)*STEP*Math.PI/180;
+    const x = R*Math.sin(th), z = R*Math.cos(th) - R;
+    const face = Math.max(-70, Math.min(70, (i-ring.x)*STEP)) * .75;
+    const c = (Math.cos(th)+1)/2;
+    r.el.style.transform = `translateX(${x}px) translateY(${z*0.2}px) translateZ(${z}px) rotateY(${face}deg)`;
+    r.el.style.opacity = (.25 + .75*c**1.6).toFixed(3);
+    r.el.style.zIndex = Math.round(c*100);
+    r.el.style.filter = c>.97 ? 'none' : `saturate(${.6+.4*c}) brightness(${.9+.1*c})`;
+    if (Math.abs(th) < best){ best = Math.abs(((th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI); }
+  });
+  const fi = ((Math.round(ring.x)%N)+N)%N; const f = rooms[fi];
+  cap.querySelector('b').textContent = 'Walk into ' + f.n + ' →'; cap.querySelector('i').textContent = f.lock ? 'Humans only' : '';
+}
+addEventListener('keydown', e=>{ if (e.key==='ArrowRight') { ring.t+=1; arcS.t=Math.min(dec.length-1, Math.round(arcS.t)+1);} if (e.key==='ArrowLeft'){ ring.t-=1; arcS.t=Math.max(0, Math.round(arcS.t)-1);} });
+document.getElementById('ring').addEventListener('wheel', e=>{ e.preventDefault(); if (Math.abs(e.deltaY)>4) ring.t += Math.sign(e.deltaY); }, {passive:false});
+let drag=null; rs.addEventListener('pointerdown', e=>{ drag={x:e.clientX, t:ring.t}; });
+addEventListener('pointermove', e=>{ if(drag){ ring.t = drag.t - (e.clientX-drag.x)/220; } });
+addEventListener('pointerup', ()=>{ if(drag){ ring.t = Math.round(ring.t); drag=null; } });
+
+/* 2. Decision arc */
+const dec = [
+  {st:'Open question', h:'Charge in euros with VAT?', p:'Customers in the EU ask for invoices in euros. Lena found two tax setups.', m:['3 for','1 against','Decide by 5 Mar']},
+  {st:'Open question', h:'Show VAT numbers on invoices?', p:'Finance teams need it to reclaim tax. It adds a field at checkout.', m:['2 for','No concerns yet']},
+  {st:'Decided 3 Feb', h:'Use one invoice language per team', p:'Each team picks a language once. Rethink if more than 5 teams ask to switch.', m:['Agreed by Maya and Dev']},
+  {st:'Open question', h:'Accept SEPA bank transfers?', p:'Two large customers asked. Card fees stay lower than transfer handling.', m:['1 for','2 against']},
+  {st:'Decided 28 Jan', h:'Bill on the 1st of each month', p:'One date for everyone keeps support simple.', m:['Agreed by Maya']},
+];
+const as = document.getElementById('arcStage'), pips = document.getElementById('pips');
+dec.forEach((d,i)=>{ const el=document.createElement('div'); el.className='dc glass';
+  el.innerHTML=`<div class="sheet"><div class="st">${d.st}</div><h3>${d.h}</h3><p>${d.p}</p><div class="row">${d.m.map(x=>`<span>${x}</span>`).join('<span>·</span>')}</div></div>`;
+  el.onclick=()=>{ arcS.t=i; }; as.appendChild(el); d.el=el; pips.appendChild(document.createElement('i')); });
+const arcS = new Spring(0, 140, 17); springs.add(arcS);
+function drawArc(){ dec.forEach((d,i)=>{ const o = i - arcS.x, a = Math.abs(o);
+  const x = Math.sign(o)*Math.min(a,1)*330 + Math.sign(o)*Math.max(0,a-1)*170;
+  d.el.style.transform = `translateX(${x}px) translateZ(${-a*190}px) rotateY(${-Math.max(-1,Math.min(1,o))*34}deg)`;
+  d.el.style.opacity = Math.max(0, 1 - a*.32).toFixed(3); d.el.style.zIndex = 100 - Math.round(a*10);
+  d.el.style.pointerEvents = a>2.5?'none':'auto'; });
+  [...pips.children].forEach((p,i)=>p.className = i===Math.round(arcS.x)?'on':''); }
+
+/* 3. Interactions */
+// Buttons: squash on press, spring back.
+function squashy(el){ const s = new Spring(0, 420, 18); springs.add(s); el._s=s;
+  el.addEventListener('pointerdown', ()=>{ s.t=1; }); addEventListener('pointerup', ()=>{ s.t=0; }); }
+const b1=document.getElementById('b1'), b2=document.getElementById('b2'); squashy(b1); squashy(b2);
+function drawBtn(el){ const p = el._s.x; el.style.transform = `scale(${1+.05*p}, ${1-.09*p})`; }
+// View switcher: two edges on springs with different speeds -> the pill stretches like a drop.
+const segs=[...document.querySelectorAll('.seg')], pill=document.getElementById('pill');
+const L = new Spring(6), Rr = new Spring(162); springs.add(L); springs.add(Rr); let cur=0;
+function go(i){ const dir = Math.sign(i-cur); cur=i; segs.forEach((s,k)=>s.classList.toggle('on',k===i));
+  L.t = 6+i*156; Rr.t = 6+i*156+156;
+  const fast=[380,24], slow=[150,17];
+  (dir>0?Rr:L).k=fast[0]; (dir>0?Rr:L).c=fast[1]; (dir>0?L:Rr).k=slow[0]; (dir>0?L:Rr).c=slow[1]; }
+segs.forEach((s,i)=>s.onclick=()=>go(i));
+function drawPill(){ const w = Rr.x - L.x, stretch = Math.max(0, w/156 - 1);
+  pill.style.left = L.x+'px'; pill.style.width = w+'px'; pill.style.transform = `scaleY(${1 - Math.min(.16, stretch*.22)})`; }
+// Claim: the card travels with a spring; velocity bends it.
+const ls = document.getElementById('laneSheet');
+const card = document.createElement('div'); card.className='tc';
+card.innerHTML = 'Billing FAQ<div class="m"><button class="claimbtn">Claim</button></div>'; ls.appendChild(card);
+const other = document.createElement('div'); other.className='tc'; other.style.left='20px'; other.style.top='138px';
+other.innerHTML = 'Post churn every Thursday<div class="m"><button class="claimbtn">Claim</button></div>'; ls.appendChild(other);
+const cx = new Spring(20, 120, 13); springs.add(cx); const pop = new Spring(0, 260, 14); springs.add(pop); let pv=20;
+card.querySelector('.claimbtn').onclick = ()=>{ cx.t = 360; card.querySelector('.m').innerHTML = '<span class="disc">MO</span>Maya · Claude'; pop.x=0; pop.t=1; };
+function drawCard(){ const v = cx.v; const s = Math.min(.14, Math.abs(v)/2600);
+  card.style.left = cx.x+'px'; card.style.top='46px';
+  card.style.transform = `scale(${1+s}, ${1-s*.7}) skewX(${-Math.max(-6,Math.min(6,v/120))}deg)`;
+  const d = card.querySelector('.disc'); if (d) d.style.transform = `scale(${Math.max(0,pop.x)})`; }
+// Toast and popover: stretch open from their origin.
+const toast=document.getElementById('toast'), popEl=document.getElementById('pop');
+const ts = new Spring(1, 240, 15), ps = new Spring(1, 220, 15); springs.add(ts); springs.add(ps);
+function drawOpen(el, s, axis){ const p=s.x; el.style.opacity = Math.min(1, Math.max(0,p*1.6)).toFixed(3);
+  el.style.transform = axis==='x' ? `scale(${.6+.4*p}, ${1+.06*(1-p)})` : `scale(${1-.05*(1-p)}, ${.5+.5*p})`; }
+
+function draw(){ drawRing(); drawArc(); drawBtn(b1); drawBtn(b2); drawPill(); drawCard(); drawOpen(toast, ts, 'x'); drawOpen(popEl, ps, 'y'); }
+
+// Hooks for stills.
+window.demo = {
+  ringAt(x){ ring.x=ring.t=x; ring.v=0; draw(); },
+  arcAt(x){ arcS.x=arcS.t=x; arcS.v=0; draw(); },
+  // Freeze the pill mid-travel from Decisions to Tasks: left edge lags, right edge leads.
+  pillMid(){ cur=1; segs.forEach((s,k)=>s.classList.toggle('on',k===1)); L.x=L.t=40; Rr.x=Rr.t=300; L.v=Rr.v=0; draw(); },
+  press(){ b1._s.x=b1._s.t=1; b1._s.v=0; draw(); },
+  claimMid(){ card.querySelector('.m').innerHTML='<span class="disc">MO</span>Maya · Claude'; cx.x=cx.t=190; cx.v=2200; pop.x=pop.t=.4; pop.v=0; draw(); cx.v=0; },
+  openMid(){ ts.x=ts.t=.55; ps.x=ps.t=.55; ts.v=ps.v=0; draw(); },
+  play(){ ts.x=0; ts.t=1; ps.x=0; ps.t=1; },
+};
+requestAnimationFrame(loop);
+setTimeout(()=>{ if(!reduce){ demo.play(); } }, 400);
+</script>
+</body>
+</html>
