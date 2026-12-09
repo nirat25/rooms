@@ -12,8 +12,8 @@
   --ink:#1b1915; --muted:#58513f; --line:rgba(40,32,20,.16);
   --attn:#c2371f;
   --tint:252,249,242;
-  --msw:max(240px,20.5vw); --cwid:min(41.7vw,840px); --tkw:max(240px,17.8vw);
-  --pill:46px; --stage-top:134px; --stage-bottom:114px;
+  --msw:max(250px,22vw); --cwid:min(41.7vw,840px); --tkw:max(250px,17.8vw);
+  --pill:44px; --stage-top:134px; --stage-bottom:114px;
   --sans:"Figtree",ui-sans-serif,sans-serif; --mono:"Geist Mono",ui-monospace,monospace;
   --d-maya:#e6cfae; --d-dev:#bcd5c6; --d-sam:#c0cde3; --d-lena:#d9c7de;
   color-scheme:light;
@@ -32,19 +32,21 @@ button{cursor:pointer}
 .room-bg{position:fixed;inset:0;overflow:hidden;z-index:0}
 .room-bg .par{position:absolute;inset:-3%;will-change:transform}
 .bg{position:absolute;inset:0;background-size:cover;background-position:50% 0;transform-origin:50% 50%;will-change:transform,opacity}
+@media (min-aspect-ratio:3/2) and (min-width:1180px){.bg{background-size:107% auto}}
+.strip{display:none}
 #bgC,#bgB{opacity:0}
 .plate{position:absolute;left:61%;top:45%;width:26px;height:26px;display:none;place-items:center;border-radius:7px;background:rgba(252,249,243,.92);box-shadow:0 2px 6px rgba(40,30,15,.3);color:var(--ink)}
 #bgC.leads .plate{display:grid}
 
 /* ---------- glass: one hairline rim, one specular line ---------- */
-.glass{position:relative;background:rgba(var(--tint),calc(.8*var(--f,1)));
-  -webkit-backdrop-filter:blur(calc(22px*var(--f,1))) saturate(1.2);backdrop-filter:blur(calc(22px*var(--f,1))) saturate(1.2);
+.glass{position:relative;background:rgba(var(--tint),calc(.86*var(--f,1)));
+  -webkit-backdrop-filter:blur(calc(40px*var(--f,1))) saturate(1.05);backdrop-filter:blur(calc(40px*var(--f,1))) saturate(1.05);
   border:1px solid rgba(255,255,255,.8);border-radius:26px;
   box-shadow:0 1px 0 rgba(120,96,60,.08),0 18px 30px -22px rgba(70,48,22,calc(.4*var(--f,1)))}
 .glass::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,#fff 25%,#fff 75%,transparent);pointer-events:none}
 
 /* ---------- chrome ---------- */
-.topnav{position:fixed;z-index:20;top:16px;left:24px;height:var(--pill);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px - 70px)}
+.topnav{position:fixed;z-index:20;top:12px;left:24px;height:var(--pill);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px - 70px)}
 .navbar{display:flex;align-items:center;height:var(--pill);border-radius:23px;padding:0 6px 0 18px;gap:6px;--f:1;min-width:0}
 .navbar .acme{font-size:15.5px;font-weight:600;padding-right:8px;border-right:1px solid var(--line);margin-right:2px;flex:none;line-height:26px}
 .rooms{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
@@ -60,7 +62,7 @@ button{cursor:pointer}
 .back:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .back.on{display:inline-flex}
 .back kbd{font:500 12.5px var(--mono);color:var(--muted);padding:2px 6px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}
-.viewer{position:fixed;z-index:20;top:16px;right:24px;width:var(--pill);height:var(--pill);display:grid;place-items:center;border-radius:50%;--f:1}
+.viewer{position:fixed;z-index:20;top:12px;right:24px;width:var(--pill);height:var(--pill);display:grid;place-items:center;border-radius:50%;--f:1}
 .viewer .disc{width:34px;height:34px}
 .banner{position:fixed;z-index:19;top:70px;left:24px;display:none;align-items:center;gap:9px;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:500;--f:1}
 body[data-room="leads"] .banner{display:flex}
@@ -79,14 +81,16 @@ body[data-room="leads"] .banner{display:flex}
 .disc.maya{background:var(--d-maya)} .disc.dev{background:var(--d-dev)} .disc.sam{background:var(--d-sam)} .disc.lena{background:var(--d-lena)}
 .disc.none{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(40,32,20,.4)}
 .disc.lg{width:36px;height:36px}
-.sig{display:inline-flex;align-items:center;gap:9px;font-size:14.5px;font-weight:500;min-width:0}
-.sig .st{min-width:0}
+.sig{display:inline-flex;align-items:center;gap:9px;font-size:14.5px;min-width:0;max-width:100%}
+.sig .st{min-width:0;display:flex;white-space:nowrap}
+.sig .st b{font-weight:600;flex:none}
+.sig .ag{color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .date{font-size:13.5px;color:var(--muted);white-space:nowrap}
 .ref{font:500 13.5px/1.2 var(--mono);color:var(--muted)}
 
 /* ---------- stage & panels (wide) ---------- */
 .stage{position:fixed;z-index:10;left:0;right:0;top:var(--stage-top);bottom:var(--stage-bottom);perspective:2600px;perspective-origin:50% 30%}
-.panel{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;gap:14px;--z:0px;--ry:0deg;
+.panel{position:absolute;top:0;max-height:100%;display:flex;flex-direction:column;gap:14px;--z:0px;--ry:0deg;
   transform:translateZ(calc(var(--z) + (1 - var(--f,1))*-280px)) scale(calc(.97 + .03*var(--f,1)));
   transition:left .6s cubic-bezier(.22,1,.36,1),width .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
 .stage.walking .panel,.stage.walking .card>.glass{transition:none}
@@ -96,20 +100,27 @@ body[data-room="leads"] .banner{display:flex}
 .card>.glass{position:absolute;inset:0;transform:rotateY(var(--ry));transition:transform .6s cubic-bezier(.22,1,.36,1)}
 .host{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;container-type:inline-size;opacity:var(--f,1)}
 .card.fit .host{flex:none}
-.s-c{left:23.2vw;width:var(--cwid);z-index:3}
-.s-l{left:1.25vw;width:var(--msw);z-index:2;--z:-40px;--ry:5deg;cursor:pointer}
-.s-r{left:calc(100vw - 1vw - var(--tkw));width:var(--tkw);z-index:2;--z:-40px;--ry:-5deg;cursor:pointer}
+.s-c{left:calc(50vw - var(--cwid)/2);width:var(--cwid);bottom:0;z-index:3}
+.s-l{left:1.25vw;width:var(--msw);bottom:auto;z-index:2;--z:-40px;--ry:5deg;cursor:pointer}
+.s-r{left:calc(100vw - 1vw - var(--tkw));width:var(--tkw);bottom:auto;z-index:2;--z:-40px;--ry:-5deg;cursor:pointer}
+.s-l .card,.s-r .card,.s-l .host,.s-r .host,.s-l .inner,.s-r .inner,.s-l .scroll,.s-r .scroll{flex:0 1 auto}
+.s-l .scroll,.s-r .scroll{min-height:0}
+.card.hid{display:none}
 .s-l .card>.glass{border-color:#fff;box-shadow:inset 2px 0 0 rgba(255,255,255,.75),0 1px 0 rgba(120,96,60,.08),0 18px 30px -22px rgba(70,48,22,.4)}
 .inner{flex:1;min-height:0;display:flex;flex-direction:column}
-.phead{flex:none;padding:16px 20px 10px}
+.phead{flex:none;padding:16px 18px 10px 20px}
 .ptop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.phead h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.phead h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .phead .cnt{font-size:13.5px;color:var(--muted);white-space:nowrap}
-.pline{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--muted)}
+.pline{margin:1px 0 0;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.pline.q2{margin-top:2px}
 .openaff{font-weight:600;color:var(--ink)}
+.more{padding:10px 20px 14px;font-size:13.5px;color:var(--muted);font-weight:500}
 .s-l:hover .phead,.s-r:hover .phead{background:rgba(255,255,255,.55)}
 .s-l:hover .openaff,.s-r:hover .openaff{text-decoration:underline;text-underline-offset:3px}
-.scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:rgba(40,32,20,.25) transparent;overscroll-behavior:contain}
+.scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:rgba(40,32,20,.25) transparent;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
+.scroll::after{content:"";display:block;height:26px}
 
 /* ---------- needs card and decisions ---------- */
 .tabs{display:flex;flex-wrap:nowrap;gap:20px;padding:0 20px;flex:none;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
@@ -125,7 +136,7 @@ body[data-room="leads"] .banner{display:flex}
 .mark::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--attn)}
 .needs h1{margin:6px 0 6px;font-size:clamp(26px,5.3cqw,32px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
 .needs .why{margin:0 0 10px;font-size:15.5px;line-height:1.42;max-width:36em}
-.needs .sigrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:12px}
+.needs .sigrow.sigrow{justify-content:flex-start;margin-bottom:12px;gap:4px 14px}
 .done-l{font-size:14px;font-weight:600;color:var(--muted)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:22px;font-size:15.5px;font-weight:600;line-height:1.1;text-align:center}
@@ -193,12 +204,21 @@ details.ev[open] summary .n{flex:1}
 .logrow .t{display:flex;gap:10px;align-items:baseline;font-size:16px;font-weight:600}
 .logrow .m{display:block;font-size:14px;color:var(--muted);margin-top:2px}
 .logrow .m b{color:var(--ink);font-weight:600}
+.logrow .nx{display:block;font-size:14.5px;margin-top:3px;font-weight:600;color:var(--ink)}
+.logrow .nx i{font-style:normal;font-weight:400;color:var(--muted);margin-right:6px}
+.logrow .nx.bad{color:var(--attn)}
+.tag{display:inline-block;flex:none;font:600 13px/1 var(--sans);padding:4px 9px;border-radius:10px;background:rgba(40,32,20,.08);color:var(--ink);white-space:nowrap}
+.logmini{display:flex;gap:10px;align-items:baseline;padding:10px 20px;border-top:1px solid var(--line);font-size:15px;font-weight:500}
+.logmini .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- messages ---------- */
 .msg{padding:13px 20px;border-top:1px solid var(--line)}
 .msg:first-child{border-top:0}
-.msg .top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;justify-content:space-between;margin-bottom:6px}
-.msg h5{margin:0 0 2px;font-size:15.5px;font-weight:600;line-height:1.35}
+.msg .top,.needs .sigrow{display:flex;flex-wrap:nowrap;align-items:center;gap:4px 12px;justify-content:space-between;margin-bottom:6px}
+.msg .top>.sig{flex:1}
+.msg .top>.date{flex:none}
+.msg .mh{margin:0;font-size:15px;font-weight:400;line-height:1.4}
+.msg .mb{margin:2px 0 0;font-size:15px;font-weight:400;color:var(--muted)}
 .msg p{margin:0;font-size:15px}
 .msg .rp{margin-top:10px;padding:10px 0 0 14px;border-left:2px solid var(--line)}
 .msg .rp .top{margin-bottom:4px}
@@ -214,8 +234,15 @@ details.ev[open] summary .n{flex:1}
 
 /* ---------- tasks ---------- */
 .tsplit{flex:1;min-height:0;display:flex}
-.tsplit .scroll{flex:1.25}
+.tsplit .scroll{flex:1.7}
 .detail{flex:1;min-width:0;border-left:1px solid var(--line);padding:16px 18px;overflow-y:auto}
+.detail ol{list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);display:grid;gap:10px}
+.detail ol li{font-size:14.5px;line-height:1.35}
+.detail ol li span{display:block;font-size:13.5px;color:var(--muted)}
+.dn{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;color:var(--muted);font-size:16px}
+
+.task.compact{padding-top:8px;padding-bottom:8px}
+.tasks-full .task.done .ti{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .detail h3{margin:6px 0 10px;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
 .detail dl{margin:0;display:grid;gap:12px}
 .detail dt{font-size:13.5px;color:var(--muted);font-weight:600}
@@ -227,7 +254,6 @@ details.ev[open] summary .n{flex:1}
 .task .ti{display:block;font-size:15.5px;font-weight:500;line-height:1.3}
 .task .no{display:block;font-size:13.5px;color:var(--muted)}
 .task.done .ti{color:var(--muted)}
-.task .ok{color:var(--muted);font-size:14px;margin-right:6px}
 .tasks-full .task{cursor:pointer}
 .task.sel{background:rgba(255,255,255,.7)}
 .task.sel::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--ink)}
@@ -235,16 +261,34 @@ details.ev[open] summary .n{flex:1}
 .refcol{flex:none;width:34px}
 
 .sw{display:none}
+.roombtn{all:unset;display:none;box-sizing:border-box;cursor:pointer;align-items:center;gap:8px;height:var(--pill);padding:0 4px 0 6px;font-size:15.5px;font-weight:600;white-space:nowrap}
+.roombtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:20px}
+.roombtn .car{font-size:13px;color:var(--muted)}
+.sheet{position:fixed;z-index:40;top:64px;left:12px;right:12px;max-width:420px;padding:8px;display:none;--f:1}
+.sheet.open{display:block}
+.sheet button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-radius:16px;font-size:16px;font-weight:500}
+.sheet button[aria-current="true"]{background:var(--ink);color:#fbf7ee;font-weight:600}
+.sheet button .sp{flex:1}
+.sheet button .gl{display:block;font-size:13.5px;font-weight:400;opacity:.8}
+.acme2{color:var(--muted);font-weight:500}
+.sheet button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 
 /* ---------- narrow: one column, bottom switcher, no overlap ---------- */
 @media (max-width:1179px){
-  body{overflow:auto}
+  body{overflow:auto;background:#ece4d6}
+  .room-bg{display:none}
+  .strip{display:block;position:absolute;z-index:5;top:0;left:0;right:0;height:150px;background-size:cover;background-position:50% 30%;border-radius:0 0 28px 28px}
   .topnav{left:12px;max-width:calc(100vw - 12px - 62px)}
+  .rooms,.navbar .acme{display:none}
+  .navbar{padding:0 12px 0 8px}
+  .roombtn{display:inline-flex}
   .back,.back.on{display:none}
   .viewer{right:12px}
-  .banner{left:12px;right:12px;height:auto;min-height:40px;padding:8px 14px;line-height:1.3}
-  body[data-room="leads"] .stage{padding-top:calc(16px + var(--pill) + 14px + 52px)}
-  .stage{position:relative;top:auto;bottom:auto;left:auto;right:auto;perspective:none;max-width:700px;margin:0 auto;padding:calc(16px + var(--pill) + 14px) 12px 0;display:flex;flex-direction:column;gap:12px}
+  .banner{left:12px;right:12px;top:68px;height:auto;min-height:40px;padding:8px 14px;line-height:1.3}
+  .stage{position:relative;top:auto;bottom:auto;left:auto;right:auto;perspective:none;max-width:700px;margin:0 auto;padding:166px 12px 0;display:flex;flex-direction:column;gap:12px;z-index:10}
+  body::before{content:"";position:fixed;z-index:23;left:0;right:0;bottom:0;height:118px;background:linear-gradient(rgba(236,228,214,0),rgba(236,228,214,.97) 55%);pointer-events:none}
+  .panel{max-height:none}
+  .s-l .card,.s-r .card,.s-l .host,.s-r .host,.s-l .inner,.s-r .inner{flex:none}
   .panel{position:static;transform:none!important;transition:none;cursor:auto!important;width:auto!important}
   .panel::after{display:none}
   .panel[data-focused="false"]{display:none}
@@ -260,7 +304,9 @@ details.ev[open] summary .n{flex:1}
   .dock{position:static;transform:none;height:auto;padding:8px;flex-wrap:wrap;justify-content:flex-start;border-radius:24px;max-width:676px;margin:14px auto 0;width:calc(100% - 24px)}
   .pres{flex:1 1 44%}
   .tip{display:none}
-  body::after{content:"";display:block;height:230px}
+  body::after{content:"";display:block;height:260px}
+  .scroll{-webkit-mask-image:none;mask-image:none}
+  .scroll::after{display:none}
   .btn{flex:1 1 auto}
   .sw{display:flex;position:fixed;z-index:26;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:676px;margin:0 auto;height:58px;padding:5px;border-radius:29px;gap:4px;--f:1}
   .sw button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:24px;font-size:15px;font-weight:500;color:var(--muted)}
@@ -281,8 +327,10 @@ details.ev[open] summary .n{flex:1}
   <div class="bg" id="bgA"></div><div class="bg" id="bgC"><span class="plate" title="Leads: people only"><svg class="lock" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div><div class="bg" id="bgB"></div>
 </div></div>
 
+<div class="strip" id="strip" aria-hidden="true"></div>
+<div class="sheet glass" id="sheet" role="menu" aria-label="Rooms"></div>
 <header class="topnav">
-  <nav class="navbar glass" aria-label="Rooms"><span class="acme">Acme</span><div class="rooms" id="rooms"></div></nav>
+  <nav class="navbar glass" aria-label="Rooms"><span class="acme">Acme</span><div class="rooms" id="rooms"></div><button class="roombtn" id="roomBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sheet"><span class="acme2">Acme /</span><span id="roomName">Pro launch</span><span class="car" aria-hidden="true">▾</span></button></nav>
   <button class="back" id="back" aria-label="Back to room (Esc)"><span aria-hidden="true">‹</span> Back to room <kbd>Esc</kbd></button>
 </header>
 <div class="viewer glass"><span class="disc maya" role="img" aria-label="Signed in as Maya Okafor" title="Maya Okafor">MO</span></div>
@@ -298,7 +346,7 @@ details.ev[open] summary .n{flex:1}
 <script>
 (function(){
 const R0 = window.ROOM, P = R0.people, A = R0.agents;
-const PL={"pro-launch":{f:"pro-launch"},"onboarding":{f:"onboarding"},"eu-billing":{f:"eu-billing"},"hiring":{f:"onboarding"},"leads":{f:"hiring"}};
+const PL={"pro-launch":{f:"pro-launch"},"onboarding":{f:"onboarding"},"eu-billing":{f:"eu-billing"},"hiring":{f:"hiring-2"},"leads":{f:"hiring"}};
 const plate = id => `../glass-office/plates/${PL[id]?PL[id].f:id}.jpg`;
 const plateFile = f => `../glass-office/plates/${f}.jpg`;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -312,7 +360,9 @@ const LOCK=`<svg class="lock" viewBox="0 0 16 16" width="14" height="14" aria-hi
 const where=a=>a.machine==="cloud"?"in the cloud":"on "+a.machine;
 function sigText(by){if(!by)return"";const p=P[by.person];if(!by.agent)return p.name;const a=A[by.agent];return `${p.name} · ${a.vendor} ${where(a)}`}
 const disc=(id,cls="")=>`<i class="disc ${id} ${cls}" aria-hidden="true">${esc(P[id].initials)}</i>`;
-const sig=(by,date)=>`<span class="sig">${disc(by.person)}<span class="st">${esc(sigText(by))}</span></span>${date?`<span class="date">${esc(shortDate(date))}</span>`:""}`;
+function sigHtml(by){const p=P[by.person];if(!by.agent)return `<b>${esc(p.name)}</b>`;const a=A[by.agent];return `<b>${esc(p.name)}</b><span class="ag">&nbsp;· ${esc(a.vendor+" "+where(a))}</span>`}
+const dm=d=>d?shortDate(d).replace(/ 20\d\d$/,""):"";
+const sig=(by,date)=>`<span class="sig">${disc(by.person)}<span class="st">${sigHtml(by)}</span></span>${date?`<span class="date">${esc(dm(date))}</span>`:""}`;
 const dv=(person,agent)=>({person,agent});
 const ME=dv("maya","maya-claude"), ME_LEADS=dv("maya",null);
 
@@ -393,13 +443,15 @@ const ORDER=[...R0.team.rooms.map(r=>r.id),"leads"];
 const NAMES=Object.fromEntries(R0.team.rooms.map(r=>[r.id,r]));
 const SHORT={"onboarding":"Onboarding","hiring":"Hiring"};
 NAMES.leads={id:"leads",name:"Leads",goal:"People only"};
+const tabName=id=>SHORT[id]||NAMES[id].name;
+for(const id of ORDER)NAMES[id].name=tabName(id);
 const state={room:"pro-launch",focus:"mid",tab:{},sel:{},resolved:{},claimT:0,pending:null};
 const $=s=>document.querySelector(s), stage=$("#stage");
 const needsYou=id=>!!(ROOMS[id].attention&&!state.resolved[id]);
 const isLeads=()=>!!ROOMS[state.room].leads;
 const SLOT={mid:{msgs:"s-l",mid:"s-c",tasks:"s-r"},msgs:{msgs:"s-c",mid:"s-l",tasks:"s-r"},tasks:{msgs:"s-l",mid:"s-r",tasks:"s-c"}};
 const mode=k=>(isNarrow()||SLOT[state.focus][k]==="s-c")?"full":"summary";
-const head=(title,line,right,m)=>`<div class="phead"><div class="ptop"><h2>${esc(title)}</h2><span class="cnt">${m==="summary"?(right?esc(right)+" · ":"")+'<span class="openaff">Open ›</span>':esc(right||"")}</span></div><p class="pline">${esc(line)}</p></div>`;
+const head=(title,line,right,m,extra)=>`<div class="phead"><div class="ptop"><h2>${esc(title)}</h2><span class="cnt">${m==="summary"?'<span class="openaff">Open ›</span>':esc(right||"")}</span></div><p class="pline">${esc(line)}</p>${extra?`<p class="pline q2">${esc(extra)}</p>`:""}</div>`;
 
 /* ---------- needs card ---------- */
 function renderNeeds(r,m){
@@ -412,7 +464,7 @@ function renderNeeds(r,m){
     const t=a.kind==="reopen"?(ok?"Reopen agreed":"Decision kept"):(ok?"Sample room approved":"Changes requested");
     const b=a.kind==="reopen"?(ok?"Pricing is open again. Your answer is signed in the room.":"Pricing stays decided. Your answer is signed in the room, and check C-1 stays on record."):(ok?"The sample room can ship. Your answer is signed in the room.":"Dev's Codex gets your request. Your answer is signed in the room.");
     return `<section class="needs" aria-live="polite"><span class="done-l">Needs you · 0</span><h1>${esc(t)}</h1>${side?"":`<p class="why">${esc(b)}</p>`}<div class="btns"><button class="link" data-act="undo" style="padding-left:0">Undo</button></div></section>`}
-  return `<div class="needs quiet">Nothing needs you here</div>`;
+  return "";
 }
 
 /* ---------- decisions ---------- */
@@ -425,7 +477,7 @@ function renderDecision(r){
   h+=d.decided?`<p class="meta">Decided ${esc(shortDate(d.decided.date))} · ${esc(sigText(d.decided.by))}</p>`:`<p class="meta">${esc(d.note||"Open. No option is chosen yet.")}</p>`;
   h+=`<div class="blk"><h4>Options</h4>${d.options.map(o=>`<div class="opt ${o.cut?"cutrow":""}"><span class="mk ${o.cut?"cut":o.chosen?"":"none"}" aria-hidden="true">${o.cut?"✕":o.chosen?"✓":"○"}</span><span><span class="ti">${esc(o.title)}${o.chosen?'<span class="sr"> (chosen)</span>':""}${o.cut?'<span class="sr"> (cut)</span>':""}</span><span class="de">${esc(o.detail)}</span>${o.cut?`<span class="why2">${esc(o.cut)}</span>`:""}</span></div>`).join("")}</div>`;
   if(d.evidence.for.length||d.evidence.against.length)h+=`<div class="blk" id="evidence"><h4>Evidence</h4>${evBlock(d.evidence.for,"for")}${evBlock(d.evidence.against,"against")}</div>`;
-  if(d.concern)h+=`<div class="blk"><h4>Concern</h4><div class="concern">${disc(d.concern.by.person,"lg")}<div><span class="sig"><span class="st">${esc(sigText(d.concern.by))}</span></span><p>${esc(d.concern.text)}</p></div></div></div>`;
+  if(d.concern)h+=`<div class="blk"><h4>Concern</h4><div class="concern">${disc(d.concern.by.person,"lg")}<div><span class="sig"><span class="st">${sigHtml(d.concern.by)}</span></span><p>${esc(d.concern.text)}</p></div></div></div>`;
   if(d.checks.length)h+=`<div class="blk"><h4>Checks</h4>${d.checks.map(c=>`<div class="chk"><span class="ref">${esc(c.ref)}</span><span class="co">${esc(c.condition)}</span><div class="rs">${c.result?`<span class="res">${c.result.met?"Met":"Not met"}</span><span><b>${esc(c.result.value)}</b> against ${esc(c.result.limit)}</span><span class="date">${esc(sigText(c.result.by))} · ${esc(shortDate(c.result.on))}</span>`:`<span class="res ok">Pending</span><span class="date">Due ${esc(shortDate(c.due))} · ${esc(P[c.owner].name)}</span>`}</div></div>`).join("")}</div>`;
   return h+`</section>`;
 }
@@ -436,58 +488,67 @@ function allDecisions(){
   return out;
 }
 function nextCheck(d){
-  const c=d.checks&&d.checks[0];if(!c)return "No check set";
-  if(c.result)return `${c.ref} ${c.result.met?"met":"not met"} ${shortDate(c.result.on).replace(/ 20\d\d$/,"")} (${c.result.value} against ${c.result.limit})`;
-  return `${c.ref} due ${shortDate(c.due).replace(/ 20\d\d$/,"")}`;
+  const c=d.checks&&d.checks[0];if(!c)return {t:"No check set",bad:false};
+  if(c.result)return {t:`${c.ref} ${c.result.met?"met":"not met"} ${dm(c.result.on)} (${c.result.value} against ${c.result.limit})`,bad:!c.result.met};
+  return {t:`${c.ref} due ${dm(c.due)}`,bad:false};
 }
 function renderDec(r,m){
+  const quiet=!r.attention?"Nothing needs you here.":"";
   if(r.leads){
     const rows=allDecisions();
-    if(m==="summary")return `<div class="inner">${head("Decision log","Every decision across your rooms, with its next check.",rows.length+"",m)}</div>`;
-    return `<div class="inner">${head("Decision log","Every decision across your rooms, with its next check.",rows.length+" decisions",m)}<div class="scroll">${rows.map(({room,d})=>{const lab=decLabel(ROOMS[room],d);return `<button class="logrow" data-log="${room}|${d.ref}"><span class="t"><span class="ref">${esc(d.ref)}</span>${esc(d.title)}</span><span class="m"><b>${esc(NAMES[room].name)}</b> · ${esc(lab)}${d.decided?` · decided by ${esc(P[d.decided.by.person].name)}, ${esc(shortDate(d.decided.date).replace(/ 20\d\d$/,""))}`:""}</span><span class="m">Next check: ${esc(nextCheck(d))}</span></button>`}).join("")}</div></div>`;
+    if(m==="summary")return `<div class="inner">${head("Decision log","Every decision across your rooms, with its next check.",rows.length+"",m)}<div class="scroll">${rows.map(({room,d})=>`<div class="logmini"><span class="tag">${esc(tabName(room))}</span><span class="nm">${esc(d.title)}</span></div>`).join("")}</div></div>`;
+    return `<div class="inner">${head("Decision log","Every decision across your rooms, with its next check.",rows.length+" decisions",m)}<div class="scroll">${rows.map(({room,d})=>{const lab=decLabel(ROOMS[room],d),nc=nextCheck(d);return `<button class="logrow" data-log="${room}|${d.ref}"><span class="t"><span class="tag">${esc(tabName(room))}</span>${esc(d.title)}</span><span class="m">${esc(lab)}${d.decided?` · decided by ${esc(P[d.decided.by.person].name)}, ${esc(dm(d.decided.date))}`:""}</span><span class="nx ${nc.bad?"bad":""}"><i>Next check</i>${esc(nc.t)}</span></button>`}).join("")}</div></div>`;
   }
   const cnt=r.decisions.length+(r.decisions.length===1?" decision":" decisions");
-  if(m==="summary")return `<div class="inner">${head("Decisions","What the team agreed, and why.",cnt,m)}<div class="scroll">${r.decisions.map(d=>`<div class="minirow"><span class="ref">${esc(d.ref)}</span>${esc(d.title)} · ${esc(decLabel(r,d))}</div>`).join("")}</div></div>`;
+  if(m==="summary")return `<div class="inner">${head("Decisions","What the team agreed, and why.",cnt,m,quiet)}<div class="scroll">${r.decisions.map(d=>`<div class="minirow"><span class="ref">${esc(d.ref)}</span>${esc(d.title)} · ${esc(decLabel(r,d))}</div>`).join("")}</div></div>`;
   const cur=curDec(r).ref;
   const tabs=`<div class="tabs" role="tablist" aria-label="Decisions">${r.decisions.map(d=>`<button class="tab" role="tab" data-tab="${d.ref}" aria-selected="${d.ref===cur}"><span class="ref">${esc(d.ref)}</span>${esc(d.title)} · ${esc(decLabel(r,d))}</button>`).join("")}</div>`;
-  return `<div class="inner">${head("Decisions","What the team agreed, and why.",cnt,m)}${tabs}<div class="scroll" id="decScroll">${renderDecision(r)}${renderWaiting(r)}</div></div>`;
+  return `<div class="inner">${head("Decisions","What the team agreed, and why.",cnt,m,quiet)}${tabs}<div class="scroll" id="decScroll">${renderDecision(r)}${renderWaiting(r)}</div></div>`;
 }
 
 /* ---------- messages ---------- */
-const msgHtml=(m,cls="")=>`<article class="msg ${cls}"><div class="top">${sig(m.by,m.date)}</div><h5>${esc(m.head)}</h5>${m.body?`<p>${esc(m.body)}</p>`:""}${(m.replies||[]).map(p=>`<div class="rp"><div class="top">${sig(p.by)}</div><p>${esc(p.body)}</p></div>`).join("")}</article>`;
+const msgBody=(m)=>`<p class="mh">${esc(m.head)}</p>${m.body?`<p class="mb">${esc(m.body)}</p>`:""}`;
+const msgHtml=(m,cls="")=>`<article class="msg ${cls}"><div class="top">${sig(m.by,m.date)}</div>${msgBody(m)}${(m.replies||[]).map(p=>`<div class="rp"><div class="top">${sig(p.by)}</div><p class="mh">${esc(p.body)}</p></div>`).join("")}</article>`;
+function composer(L){
+  const me=L?ME_LEADS:ME;
+  return `<div class="composer"><div class="as">${disc("maya")}<span>as ${esc(sigText(me).replace(/ on .*$/,""))}</span></div><div class="row"><textarea id="compose" rows="1" placeholder="Write to the room" aria-label="Write to the room"></textarea><button class="btn p" id="post">Post</button></div></div>`;
+}
 function renderMsgs(r,m){
   const L=r.leads,title=L?"Leads notes":"Messages",line=L?"Only Maya and Dev can read these.":"What people and their AIs posted, newest first.";
-  const me=L?ME_LEADS:ME;
-  if(m==="summary")return `<div class="inner">${head(title,line,r.messages.length+"",m)}<div class="scroll" id="msgScroll">${r.messages.slice(0,3).map(x=>`<article class="msg ${x._new?"new":""}"><div class="top">${sig(x.by,x.date)}</div><h5>${esc(x.head)}</h5></article>`).join("")}</div></div>`;
-  return `<div class="inner">${head(title,line,r.messages.length+" posts",m)}<div class="scroll" id="msgScroll">${r.messages.map(x=>msgHtml(x,x._new?"new":"")).join("")}</div>
-  <div class="composer"><div class="as">${disc("maya")}<span>as ${esc(sigText(me).replace(/ on .*$/,""))}</span></div><div class="row"><textarea id="compose" rows="1" placeholder="${L?"Write a note":"Write to the room"}" aria-label="${L?"Write a note":"Write to the room"}"></textarea><button class="btn p" id="post">Post</button></div></div></div>`;
+  if(m==="summary"){const more=r.messages.length-3;return `<div class="inner">${head(title,line,r.messages.length+"",m)}<div class="scroll" id="msgScroll">${r.messages.slice(0,3).map(x=>`<article class="msg ${x._new?"new":""}"><div class="top">${sig(x.by,x.date)}</div><p class="mh">${esc(x.head)}</p></article>`).join("")}${more>0?`<div class="more">+${more} more</div>`:""}</div>${composer(L)}</div>`}
+  return `<div class="inner">${head(title,line,r.messages.length+" posts",m)}<div class="scroll" id="msgScroll">${r.messages.map(x=>msgHtml(x,x._new?"new":"")).join("")}</div>${composer(L)}</div>`;
 }
 
 /* ---------- tasks / private decisions ---------- */
 function taskRow(t,full){
-  const holder=t.by?`<span title="${esc(sigText(t.by))}" role="img" aria-label="${esc(sigText(t.by))}">${disc(t.by.person)}</span>`:`<span title="Open: nobody has claimed it" role="img" aria-label="Open, not claimed"><i class="disc none" aria-hidden="true"></i></span>`;
+  const lead=t.status==="done"?`<span class="dn" title="Done" role="img" aria-label="Done">✓</span>`:t.by?`<span title="${esc(sigText(t.by))}" role="img" aria-label="${esc(sigText(t.by))}">${disc(t.by.person)}</span>`:`<span title="Open: nobody has claimed it" role="img" aria-label="Open, not claimed"><i class="disc none" aria-hidden="true"></i></span>`;
   const sel=full&&selTask(ROOMS[state.room]).ref===t.ref;
-  return `<div class="task ${t.status==="done"?"done":""} ${t._just?"just":""} ${sel?"sel":""}" data-flip="${t.ref}" data-task="${t.ref}"><span class="ref refcol">${esc(t.ref)}</span><span class="tx"><span class="ti">${t.status==="done"?'<span class="ok" aria-label="Done">✓</span>':""}${esc(t.title)}</span>${t.note?`<span class="no">${esc(t.note)}</span>`:""}</span>${holder}</div>`;
+  return `<div class="task ${t.status==="done"?"done":""} ${full?"":"compact"} ${t._just?"just":""} ${sel?"sel":""}" data-flip="${t.ref}" data-task="${t.ref}"><span class="ref refcol">${esc(t.ref)}</span><span class="tx"><span class="ti">${esc(t.title)}</span>${t.note&&full?`<span class="no">${esc(t.note)}</span>`:""}</span>${lead}</div>`;
 }
 const selTask=r=>r.tasks.find(t=>t.ref===state.sel[r.id])||r.tasks.find(t=>t.status==="open")||r.tasks[0];
 function tasksBody(r,m){
   const full=m==="full";
   return [["open","Open"],["claimed","Claimed"],["done","Done"]].map(([k,l])=>{
-    let ts=r.tasks.filter(t=>t.status===k);const n=ts.length;
-    if(!full)ts=k==="done"?[]:[ts.slice().sort((a,b)=>(b._new?1:0)-(a._new?1:0))[0]].filter(Boolean);
-    return `<div class="tsec" data-flip="h-${k}"><span>${l}</span><span>${n}</span></div>${ts.map(t=>taskRow(t,full)).join("")}`}).join("");
+    const ts=r.tasks.filter(t=>t.status===k);
+    return `<div class="tsec" data-flip="h-${k}"><span>${l}</span><span>${ts.length}</span></div>${ts.map(t=>taskRow(t,full)).join("")}`}).join("");
 }
 function renderDetail(r){
   const t=selTask(r);if(!t)return "";
   const who=t.by?`<dd>${sig(t.by)}</dd>`:`<dd>Nobody yet. Any teammate's AI can claim it.</dd>`;
-  const st=t.status==="done"?"Done"+(t.doneOn?" "+shortDate(t.doneOn):""):t.status==="claimed"?"Claimed"+(t.since?" since "+shortDate(t.since):""):"Open";
+  const st=t.status==="done"?"Done"+(t.doneOn?" "+dm(t.doneOn):""):t.status==="claimed"?"Claimed"+(t.since?" since "+dm(t.since):""):"Open";
   const srv=t.serves||(r.decisions[0]?r.decisions[0].ref+" "+r.decisions[0].title:"");
-  return `<aside class="detail" aria-label="Task detail"><span class="ref">${esc(t.ref)}</span><h3>${esc(t.title)}</h3><dl><div><dt>Status</dt><dd>${esc(st)}</dd></div><div><dt>Held by</dt>${who}</div>${t.note&&t.status!=="done"?`<div><dt>Note</dt><dd>${esc(t.note)}</dd></div>`:""}${srv?`<div><dt>Serves</dt><dd>${esc(srv)}</dd></div>`:""}</dl></aside>`;
+  const hist=[];
+  const first=r.messages[r.messages.length-1];
+  hist.push([r.id==="pro-launch"?"Added with the Pricing decision":"Added to the room",r.id==="pro-launch"?"11 Dec":dm(first&&first.date)]);
+  r.messages.slice().reverse().forEach(m=>{if((m.head+" "+(m.body||"")).includes(t.ref))hist.push([m.head,dm(m.date)+" · "+(m.by.agent?A[m.by.agent].vendor+" ("+P[m.by.person].name+")":P[m.by.person].name)])});
+  if(t.status==="claimed"&&t.by)hist.push(["Claimed by "+P[t.by.person].name+(t.by.agent?" · "+A[t.by.agent].vendor:""),t.since?dm(t.since):"Now"]);
+  if(t.status==="done")hist.push(["Marked done",t.doneOn?dm(t.doneOn):""]);
+  return `<aside class="detail" aria-label="Task detail"><span class="ref">${esc(t.ref)}</span><h3>${esc(t.title)}</h3><dl><div><dt>Status</dt><dd>${esc(st)}</dd></div><div><dt>Held by</dt>${who}</div>${srv?`<div><dt>Serves</dt><dd>${esc(srv)}</dd></div>`:""}${t.note&&t.status==="claimed"?`<div><dt>Note</dt><dd>${esc(t.note)}</dd></div>`:""}<div><dt>History</dt><dd><ol>${hist.map(([a,b])=>`<li>${esc(a)}<span>${esc(b)}</span></li>`).join("")}</ol></dd></div></dl></aside>`;
 }
 function renderTasks(r,m){
   const full=m==="full",wide=full&&!isNarrow();
   if(r.leads){
-    const items=r.private.map(p=>`<div class="logrow" style="cursor:default"><span class="t"><span class="ref">${esc(p.ref)}</span>${esc(p.title)}</span><span class="m"><b>${esc(p.status)}</b> ${esc(shortDate(p.date).replace(/ 20\d\d$/,""))} by ${esc(p.by)}</span>${full?`<span class="m">${esc(p.note)}</span>`:""}</div>`).join("");
+    const items=r.private.map(p=>`<div class="logrow" style="cursor:default"><span class="t"><span class="tag">Private</span>${esc(p.title)}</span><span class="m"><b>${esc(p.status)}</b> ${esc(dm(p.date))} by ${esc(p.by)}</span>${full?`<span class="m">${esc(p.note)}</span>`:""}</div>`).join("");
     return `<div class="inner">${head("Private decisions","Decided by the leads. Never shared with AIs.",r.private.length+"",m)}<div class="scroll">${items}</div></div>`;
   }
   return `<div class="inner ${full?"tasks-full":""}">${head("Tasks","Who is doing what.",r.tasks.length+" in this room",m)}<div class="tsplit"><div class="scroll" id="taskScroll">${tasksBody(r,m)}</div>${wide?renderDetail(r):""}</div></div>`;
@@ -513,6 +574,9 @@ function renderRooms(){
   $("#rooms").innerHTML=ORDER.map(id=>`<button data-room="${id}" aria-current="${id===state.room}">${esc(SHORT[id]||NAMES[id].name)}${ROOMS[id].leads?LOCK:""}${needsYou(id)?`<i class="rd" role="img" aria-label="needs you"></i>`:""}</button>`).join("");
   const c=$("#rooms [aria-current=true]");if(c&&c.scrollIntoView&&isNarrow())c.scrollIntoView({inline:"center",block:"nearest"});
   $("#back").classList.toggle("on",state.focus!=="mid");
+  $("#roomName").textContent=NAMES[state.room].name;
+  $("#strip").style.backgroundImage=`url(${plate(state.room)})`;
+  $("#sheet").innerHTML=ORDER.map(id=>`<button role="menuitem" data-room="${id}" aria-current="${id===state.room}"><span class="sp">${esc(NAMES[id].name)}<span class="gl">${esc(NAMES[id].goal)}</span></span>${ROOMS[id].leads?LOCK:""}${needsYou(id)?`<i class="rd" role="img" aria-label="needs you"></i>`:""}</button>`).join("");
 }
 
 /* ---------- build / fill ---------- */
@@ -521,7 +585,7 @@ stage.innerHTML=`<section class="panel msgs" data-panel="msgs" aria-label="Messa
 const hostEl=k=>stage.querySelector(`[data-host="${k}"]`);
 function paint(k){const r=ROOMS[state.room];
   if(k==="msgs")hostEl("msgs").innerHTML=renderMsgs(r,mode("msgs"));
-  if(k==="needs")hostEl("needs").innerHTML=renderNeeds(r,mode("mid"));
+  if(k==="needs"){const h=renderNeeds(r,mode("mid"));hostEl("needs").innerHTML=h;hostEl("needs").parentNode.classList.toggle("hid",!h)}
   if(k==="dec")hostEl("dec").innerHTML=renderDec(r,mode("mid"));
   if(k==="tasks")hostEl("tasks").innerHTML=renderTasks(r,mode("tasks"));
 }
@@ -568,7 +632,8 @@ stage.addEventListener("click",e=>{
   const p=e.target.closest(".panel");if(!p)return;
   const side=!isNarrow()&&(p.classList.contains("s-l")||p.classList.contains("s-r"));
   const t=e.target.closest("[data-act],[data-tab],[data-task],[data-log],#post");
-  if(side&&!(t&&t.dataset.act&&t.dataset.act!=="link")){e.preventDefault();e.stopPropagation();focus(p.dataset.panel);return}
+  if(side&&e.target.closest(".composer")&&!e.target.closest("#post"))return;
+  if(side&&!(t&&t.dataset.act&&t.dataset.act!=="link")&&!e.target.closest("#post")){e.preventDefault();e.stopPropagation();focus(p.dataset.panel);return}
   if(!t)return;
   if(t.dataset.tab){state.tab[state.room]=t.dataset.tab;fill();return}
   if(t.dataset.task){state.sel[state.room]=t.dataset.task;fill();return}
@@ -579,6 +644,11 @@ stage.addEventListener("click",e=>{
 $("#sw").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)focus(b.dataset.view)});
 $("#back").addEventListener("click",()=>focus("mid"));
 $("#rooms").addEventListener("click",e=>{const b=e.target.closest("[data-room]");if(b)go(b.dataset.room)});
+const sheet=$("#sheet"),rbtn=$("#roomBtn");
+function sheetToggle(o){sheet.classList.toggle("open",o);rbtn.setAttribute("aria-expanded",String(o))}
+rbtn.addEventListener("click",e=>{e.stopPropagation();sheetToggle(!sheet.classList.contains("open"))});
+sheet.addEventListener("click",e=>{const b=e.target.closest("[data-room]");if(b){sheetToggle(false);go(b.dataset.room)}});
+document.addEventListener("click",e=>{if(!e.target.closest("#sheet,#roomBtn"))sheetToggle(false)});
 
 /* ---------- claim: an AI takes the open task T-5 ---------- */
 let claimTimer=null;
@@ -604,7 +674,6 @@ function runClaim(){const t0=performance.now(),D=reduce.matches?1:800;(function 
 const bgA=$("#bgA"),bgB=$("#bgB"),bgC=$("#bgC");
 const setPlate=(el,id)=>{el.style.backgroundImage=`url(${plate(id)})`};
 ["pro-launch","eu-billing","onboarding","hiring","corridor"].forEach(n=>{new Image().src=plateFile(n)});
-{const im=new Image();im.onload=()=>{PL.hiring.f="hiring-2";if(state.room==="hiring"&&!walking)setPlate(bgA,"hiring")};im.src=plateFile("hiring-2")}
 bgC.style.backgroundImage=`url(${plateFile("corridor")})`;
 function setF(f){stage.style.setProperty("--f",f);$("#dock").style.setProperty("--f",f)}
 let walking=false;
@@ -638,7 +707,7 @@ addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(ROOMS[id]&
 /* ---------- keys, resize ---------- */
 document.addEventListener("keydown",e=>{
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-  if(e.key==="Escape"){focus("mid");return}
+  if(e.key==="Escape"){if(sheet.classList.contains("open")){sheetToggle(false);return}focus("mid");return}
   if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){const i=FORDER.indexOf(state.focus)+(e.key==="ArrowLeft"?-1:1);if(i>=0&&i<3){e.preventDefault();focus(FORDER[i])}}
   if(e.key==="["||e.key==="]"){const i=ORDER.indexOf(state.room)+(e.key==="["?-1:1);if(i>=0&&i<ORDER.length)go(ORDER[i])}

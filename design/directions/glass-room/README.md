@@ -19,7 +19,7 @@ Warm white tint at 80%, 22 px backdrop blur, one 1 px white rim, one specular li
 Focus swing 600 ms ease-out; claim of T-5 at 2 s; the room walk (room, door, corridor, next room, about 2 s, hash and Back work, reduced motion cross-fades). Hooks: `window.__draft.focus / walk / room / claim`.
 
 ## Known gaps
-- `hiring-2.jpg` does not exist yet. Hiring uses `onboarding.jpg` until it does (the page probes for it and swaps it in); it needs its own framing check.
+- Hiring uses `hiring-2.jpg` (same camera as Pro launch). Panel text that overflows scrolls inside with a soft bottom fade.
 - Leads uses `hiring.jpg` with a lower panel top (206 px) to clear the ceiling slats.
 - Coverage is about 62% at 1440, with the room visible around and between panels.
 - Fonts load from Google Fonts. Safari, Firefox, real touch devices and screen readers were not tested.
