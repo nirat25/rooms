@@ -194,6 +194,10 @@ Gate conditions: (1) two or more teammates connect their own AI in 2 of 3 decisi
 
 MCP App board inside AI chats · check dates and reminders · paste door · Agent Plugin · Docker image · open-source v0.1 under MIT (README, CONTRIBUTING, SECURITY) · hosting move (after H-1) · domain and repository rename · product site with flagship-site-director.
 
+### Promotion track
+
+Positioning, copy, channel plan and the ordered owner/agent checklist are in `docs/marketing/` (start with `docs/marketing/promotion-todo.md`). It does not change the gate.
+
 ### Side track
 
 | ID | Type | Task | Needed by |
