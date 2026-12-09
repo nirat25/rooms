@@ -172,7 +172,11 @@ const AgreementSchema = z.strictObject({
   personId: id,
   stance: z.enum(STANCES),
   note: nonBlank(1000).optional(),
+  /** Set when an AI recorded the stance for the person. The stance is the person's; this keeps the signature. */
+  agentId: id.optional(),
 });
+/** A member's answer "keep the decision" to a reopen request. */
+const KeptSchema = z.strictObject({ personId: id, agentId: id.optional(), at: isoTime });
 const ClaimSchema = z.strictObject({ by: AuthorSchema, at: isoTime });
 const CheckResultSchema = z.strictObject({
   value: nonBlank(2000),
@@ -214,6 +218,8 @@ const DecisionSchema = z.strictObject({
   options: z.array(OptionSchema),
   chosenOptionId: id.optional(),
   agreement: z.array(AgreementSchema),
+  /** Members who answered a reopen request with "keep". Cleared when the decision is reopened or decided. */
+  reopenKept: z.array(KeptSchema).optional(),
   decidedAt: isoTime.optional(),
   reopenedAt: isoTime.optional(),
 });
@@ -235,6 +241,7 @@ export type CheckItem = z.infer<typeof CheckSchema>;
 export type Item = MessageItem | TaskItem | EvidenceItem | DecisionItem | CheckItem;
 export type DecisionOption = DecisionItem["options"][number];
 export type Agreement = DecisionItem["agreement"][number];
+export type ReopenKept = NonNullable<DecisionItem["reopenKept"]>[number];
 
 type Issue = (message: string, path?: (string | number)[]) => void;
 
@@ -263,6 +270,11 @@ function checkItemRules(item: Item, add: Issue): void {
       item.agreement.forEach((a, i) => {
         if (seen.has(a.personId)) add("each person may have only one agreement entry", ["agreement", i, "personId"]);
         seen.add(a.personId);
+      });
+      const kept = new Set<string>();
+      (item.reopenKept ?? []).forEach((k, i) => {
+        if (kept.has(k.personId)) add("each person may keep a decision only once", ["reopenKept", i, "personId"]);
+        kept.add(k.personId);
       });
       if (item.status === "decided") {
         if (!item.chosenOptionId) add("a decided decision needs chosenOptionId", ["chosenOptionId"]);

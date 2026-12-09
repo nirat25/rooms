@@ -236,6 +236,23 @@ export const setAgreement = (
     decisions.setAgreement(d, actor.personId, stance, note, { actor, at }),
   );
 
+export const clearAgreement = (ctx: CommandContext, itemId: string, actor: Author) =>
+  mutate<"decision", DecisionItem>(ctx, itemId, "decision", actor, "decision.agreement_cleared", (d, at) =>
+    decisions.clearAgreement(d, actor.personId, { actor, at }),
+  );
+
+/** Answer a reopen request with "keep the decision". To agree to reopen, call `reopenDecision`. */
+export async function keepDecision(ctx: CommandContext, itemId: string, actor: Author) {
+  const current = await ctx.store.getItem(itemId);
+  if (!current) return err("not_found", `No item ${itemId}.`);
+  if (current.kind !== "decision") return invalid(`${itemRef(current)} is a ${current.kind}, not a decision.`);
+  const links = await ctx.store.listLinks(current.roomId);
+  const members = (await ctx.store.listRoomMembers(current.roomId)).map((m) => m.personId);
+  return mutate<"decision", DecisionItem>(ctx, itemId, "decision", actor, "decision.reopen_kept", (d, at) =>
+    decisions.keepDecision(d, links, members, { actor, at }),
+  );
+}
+
 export const postCheckResult = (
   ctx: CommandContext,
   itemId: string,

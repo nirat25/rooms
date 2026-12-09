@@ -19,6 +19,8 @@ export type EventType =
   | "decision.reopened"
   | "decision.option_cut"
   | "decision.agreement_set"
+  | "decision.agreement_cleared"
+  | "decision.reopen_kept"
   | "check.resulted"
   | "link.created";
 

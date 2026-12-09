@@ -535,6 +535,63 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
       });
     });
 
+    describe("stances and reopen requests", () => {
+      async function decidedDecision(s: Seed) {
+        const r = await commands.postItem(s.ctx, s.launch.id, s.samAuthor, {
+          kind: "decision", title: "Pricing", options: [{ title: "A", summary: "a" }, { title: "B", summary: "b" }],
+        });
+        if (!r.ok) throw new Error(r.errors.join("; "));
+        const d = await commands.decide(s.ctx, r.value.item.id, s.samAuthor, "o1");
+        if (!d.ok) throw new Error(d.errors.join("; "));
+        return d.value.item;
+      }
+      const challenge = async (s: Seed, decisionId: string, by: Author) => {
+        const ev = await commands.postItem(s.ctx, s.launch.id, by, { kind: "evidence", subtype: "risk", body: "Churn is up" });
+        if (!ev.ok) throw new Error(ev.errors.join("; "));
+        const l = await commands.linkItems(s.ctx, s.launch.id, by, ev.value.item.id, decisionId, "contradicts");
+        if (!l.ok) throw new Error(l.errors.join("; "));
+      };
+
+      it("keeps the AI's signature on a stance set for a person, and clears a stance", async () => {
+        const { store, s } = await fresh();
+        const dec = await decidedDecision(s);
+        const r = await commands.setAgreement(s.ctx, dec.id, s.devAuthor, "agrees");
+        expect(r.ok && (r.value.item as DecisionItem).agreement).toEqual([{ personId: s.dev.id, stance: "agrees", agentId: s.devAgent.id }]);
+        const stored = (await store.getItem(dec.id)) as DecisionItem;
+        expect(stored.agreement[0]?.agentId).toBe(s.devAgent.id);
+        const cleared = await commands.clearAgreement(s.ctx, dec.id, s.devAuthor);
+        expect(cleared.ok && (cleared.value.item as DecisionItem).agreement).toEqual([]);
+        expect(cleared.ok && cleared.value.event.type).toBe("decision.agreement_cleared");
+        expect((await commands.clearAgreement(s.ctx, dec.id, s.devAuthor)).ok).toBe(false);
+      });
+
+      it("records a keep answer in the log, and a replay equals the stored state", async () => {
+        const { store, s } = await fresh();
+        const dec = await decidedDecision(s);
+        await challenge(s, dec.id, s.samAuthor);
+        const kept = await commands.keepDecision(s.ctx, dec.id, s.devAuthor);
+        expect(kept.ok && kept.value.event.type).toBe("decision.reopen_kept");
+        const stored = (await store.getItem(dec.id)) as DecisionItem;
+        expect(stored.reopenKept).toEqual([expect.objectContaining({ personId: s.dev.id, agentId: s.devAgent.id })]);
+        const events = await store.timeline({ roomId: s.launch.id, limit: 1000 });
+        expect(replay(events).items.get(dec.id)).toEqual(stored);
+        // Reopening clears the answers.
+        await commands.reopenDecision(s.ctx, dec.id, s.devAuthor);
+        expect(((await store.getItem(dec.id)) as DecisionItem).reopenKept).toBeUndefined();
+      });
+
+      it("refuses a keep answer when nothing was challenged, from a non-member, or twice", async () => {
+        const { s } = await fresh();
+        const dec = await decidedDecision(s);
+        expect((await commands.keepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(false);
+        await challenge(s, dec.id, s.samAuthor);
+        expect((await commands.keepDecision(s.ctx, dec.id, { personId: s.ana.id, agentId: null })).ok).toBe(false);
+        expect((await commands.keepDecision(s.ctx, dec.id, s.samAuthor)).ok).toBe(false); // the challenger
+        expect((await commands.keepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(true);
+        expect((await commands.keepDecision(s.ctx, dec.id, s.devAuthor)).ok).toBe(false);
+      });
+    });
+
     describe("decision log", () => {
       async function decisionIn(s: Seed, roomId: string, author: Author, title: string, opts: { decide?: Author } = {}) {
         const r = await commands.postItem(s.ctx, roomId, author, { kind: "decision", title, options: [{ title: "A", summary: "a" }, { title: "B", summary: "b" }] });

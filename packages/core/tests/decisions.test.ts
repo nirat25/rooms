@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decisions, validateItem, type Author } from "../src";
+import { decisions, validateItem, type Author, type Link } from "../src";
 import { check, decision, T0 } from "./helpers";
 
 const sam: Author = { personId: "p_sam", agentId: null };
@@ -76,5 +76,76 @@ describe("check result", () => {
   });
   it("needs a value", () => {
     expect(decisions.recordCheckResult(check(), { value: " ", met: true }, ctx).ok).toBe(false);
+  });
+});
+
+describe("stance signature and clearing", () => {
+  const devAi: Author = { personId: "p_dev", agentId: "agt_dev" };
+  it("records the AI that set a stance for its person, and not when someone else sets it", () => {
+    const own = decisions.setAgreement(decision(), "p_dev", "agrees", undefined, { actor: devAi, at: ctx.at });
+    expect(own.ok && own.value.agreement).toEqual([{ personId: "p_dev", stance: "agrees", agentId: "agt_dev" }]);
+    expect(own.ok && validateItem(own.value).ok).toBe(true);
+    const other = decisions.setAgreement(decision(), "p_ana", "agrees", undefined, { actor: devAi, at: ctx.at });
+    expect(other.ok && other.value.agreement).toEqual([{ personId: "p_ana", stance: "agrees" }]);
+  });
+  it("a person replacing the stance drops the old signature", () => {
+    const a = decisions.setAgreement(decision(), "p_dev", "agrees", undefined, { actor: devAi, at: ctx.at });
+    const b = a.ok && decisions.setAgreement(a.value, "p_dev", "concern", undefined, { actor: { personId: "p_dev", agentId: null }, at: ctx.at });
+    expect(b && b.ok && b.value.agreement).toEqual([{ personId: "p_dev", stance: "concern" }]);
+  });
+  it("clears one person's stance and refuses when there is none", () => {
+    const a = decisions.setAgreement(decision(), "p_dev", "agrees", undefined, ctx);
+    const b = a.ok && decisions.setAgreement(a.value, "p_ana", "concern", undefined, ctx);
+    const c = b && b.ok && decisions.clearAgreement(b.value, "p_dev", ctx);
+    expect(c && c.ok && c.value.agreement).toEqual([{ personId: "p_ana", stance: "concern" }]);
+    expect(c && c.ok && decisions.clearAgreement(c.value, "p_dev", ctx).ok).toBe(false);
+  });
+});
+
+describe("reopen request", () => {
+  const decided = decision({ status: "decided", chosenOptionId: "o1", decidedAt: T0 });
+  const later = "2026-12-08T11:00:00.000Z";
+  const link = (by: string, at: string, id = "l1", fromId = "e1"): Link => ({
+    id, roomId: "room_1", fromId, toId: "d1", kind: "contradicts", author: { personId: by, agentId: null }, createdAt: at,
+  });
+  const members = ["p_sam", "p_dev", "p_ana"];
+
+  it("is null for an undecided decision, or a challenge made before the decision", () => {
+    expect(decisions.reopenRequest(decision(), [link("p_sam", later)], members)).toBeNull();
+    expect(decisions.reopenRequest(decided, [link("p_sam", "2026-12-08T09:00:00.000Z")], members)).toBeNull();
+    expect(decisions.reopenRequest(decided, [], members)).toBeNull();
+  });
+  it("waits on members except the challenger and those who kept it", () => {
+    const req = decisions.reopenRequest(decided, [link("p_sam", later)], members)!;
+    expect(req).toMatchObject({ open: true, waitingOn: ["p_dev", "p_ana"], challengers: ["p_sam"], evidenceIds: ["e1"] });
+    const k = decisions.keepDecision(decided, [link("p_sam", later)], members, { actor: { personId: "p_dev", agentId: "agt_dev" }, at: "2026-12-08T12:00:00.000Z" });
+    expect(k.ok && k.value.reopenKept).toEqual([{ personId: "p_dev", agentId: "agt_dev", at: "2026-12-08T12:00:00.000Z" }]);
+    expect(k.ok && validateItem(k.value).ok).toBe(true);
+    expect(k.ok && decisions.reopenRequest(k.value, [link("p_sam", later)], members)!.waitingOn).toEqual(["p_ana"]);
+  });
+  it("stops waiting once every member answered", () => {
+    const links = [link("p_sam", later)];
+    const a = decisions.keepDecision(decided, links, members, { actor: { personId: "p_dev", agentId: null }, at: "2026-12-08T12:00:00.000Z" });
+    const b = a.ok && decisions.keepDecision(a.value, links, members, { actor: { personId: "p_ana", agentId: null }, at: "2026-12-08T12:01:00.000Z" });
+    const req = b && b.ok && decisions.reopenRequest(b.value, links, members);
+    expect(req && req.open).toBe(false);
+  });
+  it("a newer challenge asks again, and a reopen clears the answers", () => {
+    const links = [link("p_sam", later)];
+    const a = decisions.keepDecision(decided, links, members, { actor: { personId: "p_dev", agentId: null }, at: "2026-12-08T12:00:00.000Z" });
+    const more = [...links, link("p_ana", "2026-12-08T13:00:00.000Z", "l2", "e2")];
+    const req = a.ok && decisions.reopenRequest(a.value, more, members)!;
+    expect(req && req.waitingOn).toEqual(["p_dev"]);
+    const re = a.ok && decisions.reopenDecision(a.value, ctx);
+    expect(re && re.ok && re.value.reopenKept).toBeUndefined();
+  });
+  it("refuses keep without a request, from a non-member, by a challenger, or twice", () => {
+    const at = "2026-12-08T12:00:00.000Z";
+    expect(decisions.keepDecision(decided, [], members, { actor: { personId: "p_dev", agentId: null }, at }).ok).toBe(false);
+    const links = [link("p_sam", later)];
+    expect(decisions.keepDecision(decided, links, members, { actor: { personId: "p_eve", agentId: null }, at }).ok).toBe(false);
+    expect(decisions.keepDecision(decided, links, members, { actor: { personId: "p_sam", agentId: null }, at }).ok).toBe(false);
+    const a = decisions.keepDecision(decided, links, members, { actor: { personId: "p_dev", agentId: null }, at });
+    expect(a.ok && decisions.keepDecision(a.value, links, members, { actor: { personId: "p_dev", agentId: null }, at }).ok).toBe(false);
   });
 });
