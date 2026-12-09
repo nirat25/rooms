@@ -106,11 +106,11 @@ function ActionButtonView({ label, variant, size = 'md', icon, onClick, classNam
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : undefined}
-      style={disabled ? { opacity: 0.4, cursor: 'default' } : undefined}
+      style={disabled ? { cursor: 'default' } : undefined}
       {...(extra as Record<string, string>)}
       className={`inline-flex shrink-0 ${disabled ? 'cursor-default' : 'cursor-pointer'} items-center justify-center rounded-full font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#1b1915] focus-visible:ring-offset-2 ${
         tone
-      } ${size === 'sm' ? 'lg-btn-sm' : ''} ${className}`}
+      } ${size === 'sm' ? 'lg-btn-sm' : ''} ${disabled ? 'lg-btn-off' : ''} ${className}`}
     >
       <GlassLayer
         material="tinted"
@@ -286,33 +286,59 @@ function SearchView({ placeholder = 'Search', ariaLabel, value = '', tokens = []
 }
 
 type PopItem = { value: string; label: string; count?: number; checked?: boolean; svg?: string; img?: string }
-type PopSection = { id: string; heading?: string; layout?: 'list' | 'grid2' | 'icons' | 'photos'; role?: 'radiogroup' | 'group'; items: PopItem[] }
+type PopSection = {
+  id: string
+  heading?: string
+  layout?: 'list' | 'grid2' | 'icons' | 'suggest' | 'photos'
+  role?: 'radiogroup' | 'group'
+  items: PopItem[]
+  /** Collapsed behind one link with this label; the link opens the choices. */
+  fold?: string
+}
 type PopoverMountOpts = { label?: string; sections: PopSection[]; onPick: (sectionId: string, value: string) => void }
 
 // A glass popover: the kit's card with sections of choices. The page places it; the island draws it.
 function PopoverView({ label, sections, onPick }: PopoverMountOpts) {
+  const [open, setOpen] = React.useState<Record<string, boolean>>({})
+  const strip = React.useRef<HTMLDivElement>(null)
+  // The photo strip starts with the chosen photo in view.
+  React.useEffect(() => {
+    const el = strip.current
+    const on = el?.querySelector<HTMLElement>('[aria-checked="true"]')
+    if (el && on) el.scrollLeft = Math.max(0, on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2)
+  }, [])
+  const choice = (sec: PopSection, it: PopItem) =>
+    sec.layout === 'icons' || sec.layout === 'suggest' ? (
+      <button key={it.value} type="button" role="radio" aria-checked={!!it.checked} aria-label={it.label} title={it.label} className="lg-pop-ic" onClick={() => onPick(sec.id, it.value)}>
+        <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden dangerouslySetInnerHTML={{ __html: it.svg ?? '' }} />
+      </button>
+    ) : sec.layout === 'photos' ? (
+      <button key={it.value} type="button" role="radio" aria-checked={!!it.checked} aria-label={it.label} title={it.label} className="lg-pop-ph" style={{ backgroundImage: `url(${it.img})` }} onClick={() => onPick(sec.id, it.value)} />
+    ) : (
+      <button key={it.value} type="button" role={sec.role === 'radiogroup' ? 'radio' : undefined} aria-checked={sec.role === 'radiogroup' ? !!it.checked : undefined} className="lg-pop-opt" onClick={() => onPick(sec.id, it.value)}>
+        <span>{it.label}</span>
+        {it.count ? <span className="lg-pop-n">{it.count}</span> : null}
+      </button>
+    )
   return (
     <GlassCard material="clear" tint={0.93} blur={12} className="lg-pop rounded-[20px]" role="dialog" aria-label={label}>
       <div className="lg-pop-in">
         {sections.map((sec) => (
           <div className="lg-pop-sec" key={sec.id}>
             {sec.heading ? <h5>{sec.heading}</h5> : null}
-            <div className={`lg-pop-${sec.layout ?? 'list'}`} role={sec.role ?? 'group'} aria-label={sec.heading}>
-              {sec.items.map((it) =>
-                sec.layout === 'icons' ? (
-                  <button key={it.value} type="button" role="radio" aria-checked={!!it.checked} aria-label={it.label} title={it.label} className="lg-pop-ic" onClick={() => onPick(sec.id, it.value)}>
-                    <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden dangerouslySetInnerHTML={{ __html: it.svg ?? '' }} />
-                  </button>
-                ) : sec.layout === 'photos' ? (
-                  <button key={it.value} type="button" role="radio" aria-checked={!!it.checked} aria-label={it.label} title={it.label} className="lg-pop-ph" style={{ backgroundImage: `url(${it.img})` }} onClick={() => onPick(sec.id, it.value)} />
-                ) : (
-                  <button key={it.value} type="button" role={sec.role === 'radiogroup' ? 'radio' : undefined} aria-checked={sec.role === 'radiogroup' ? !!it.checked : undefined} className="lg-pop-opt" onClick={() => onPick(sec.id, it.value)}>
-                    <span>{it.label}</span>
-                    {it.count ? <span className="lg-pop-n">{it.count}</span> : null}
-                  </button>
-                ),
-              )}
-            </div>
+            {sec.fold ? (
+              <button type="button" className="lg-pop-fold" aria-expanded={!!open[sec.id]} onClick={() => setOpen((o) => ({ ...o, [sec.id]: !o[sec.id] }))}>
+                <span>{sec.fold}</span>
+                <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={open[sec.id] ? 'lg-pop-chev up' : 'lg-pop-chev'}>
+                  <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+                </svg>
+              </button>
+            ) : null}
+            {!sec.fold || open[sec.id] ? (
+              <div ref={sec.layout === 'photos' ? strip : undefined} className={`lg-pop-${sec.layout ?? 'list'}`} role={sec.role ?? 'group'} aria-label={sec.heading ?? sec.fold}>
+                {sec.items.map((it) => choice(sec, it))}
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
@@ -517,7 +543,7 @@ window.__glassIsland = {
     getRoot(el).render(<SearchView {...opts} />)
   },
   renderPopover(el, opts) {
-    getRoot(el).render(<PopoverView {...opts} />)
+    getRoot(el).render(<PopoverView key={opts.label} {...opts} />)
   },
   springy,
   unmount(el) {

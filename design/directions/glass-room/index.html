@@ -20,7 +20,7 @@
   --sheet-card:#ffffff;
   --tint:252,249,242;
   --pw:min(840px,calc(100vw - 48px));
-  --stage-top:132px;
+  --stage-top:clamp(150px,13.7vw,236px);
   --stage-bottom:94px;
   --sans:"Figtree",ui-sans-serif,sans-serif;
   --mono:"Geist Mono",ui-monospace,monospace;
@@ -42,6 +42,8 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 button,input,textarea{font:inherit;color:inherit}
+p,h1,h2,h3,.dr-t span,.dr-p,.dr-w,.opt .de,.promise span,.rs,.rh{text-wrap:pretty}
+h1,h3,.dh-title span,.dr-t span,.rh,.rx,.tkr-t b{text-wrap:balance}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [hidden]{display:none !important}
@@ -153,7 +155,6 @@ button{cursor:pointer}
 .pop-head+.pgrp{margin-top:0}.pop-head+.pgrp::before{display:none}
 .pop-head{position:sticky;top:-6px;z-index:2;margin:-6px -6px 0;padding:12px 18px 8px;background:var(--sheet);border-bottom:1px solid var(--line);font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
 .pop-head span{font-size:13.5px;font-weight:500;color:var(--muted)}
-.aim{display:inline-block;vertical-align:-2px;margin-right:4px;color:var(--muted);flex:none}
 .ppl{display:inline-flex;align-items:center;white-space:nowrap}
 .ppl .disc+.disc{margin-left:3px}
 .ppl .disc{box-shadow:0 0 0 2px var(--sheet),inset 0 0 0 1px rgba(40,32,20,.14)}
@@ -197,6 +198,9 @@ button{cursor:pointer}
 .deck[data-view="tasks"]{--pw:min(800px,calc(100vw - 48px))}
 .deck[data-view="msgs"]{--pw:min(680px,calc(100vw - 48px))}
 .deck[data-view="leads"]{--pw:min(760px,calc(100vw - 48px))}
+/* short views reach down toward the table line; each view keeps its own width and height */
+.deck[data-view="tasks"] .frame,.deck[data-view="leads"] .frame{min-height:100%}
+.deck[data-view="dec"] .frame{min-height:70%}
 .frame{
   position:relative;flex:0 1 auto;width:var(--pw);max-height:100%;min-height:0;
   display:flex;flex-direction:column;overflow:hidden;
@@ -240,7 +244,7 @@ button{cursor:pointer}
 .needs-band .mark{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-meta);font-weight:700;color:var(--attn)}
 .needs-band .mark .rd{margin:0 3px 0 0}
 .needs-band h1{margin:5px 0 6px;font-size:calc(var(--t-panel)*1.5);line-height:1.14;font-weight:700;letter-spacing:-.022em}
-.needs-band .why{margin:0 0 10px;font-size:15.5px;line-height:1.4;color:#332d25}
+.needs-band .why{margin:0 0 10px;font-size:15.5px;line-height:1.4;color:#332d25;text-wrap:balance}
 .needs-band .sg{display:flex;align-items:center;gap:8px;font-size:var(--t-meta);color:var(--muted);flex-wrap:wrap}
 .needs-band .sg b{color:var(--ink);font-weight:600}
 .needs-band .lks{display:flex;align-items:center;gap:18px;margin-top:6px;white-space:nowrap}
@@ -302,7 +306,7 @@ button{cursor:pointer}
 
 /* where people stand: words beside each person; nothing is chosen until you choose */
 .stand{display:grid;gap:12px}
-.stand>h4{margin:0 0 -4px;font-size:var(--t-meta);font-weight:600;color:var(--muted)}
+.stand>.srow>h4{margin:0 0 8px;font-size:var(--t-meta);font-weight:600;color:var(--muted)}
 .stl{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:0;list-style:none}
 .stl li{display:inline-flex;align-items:center;gap:9px;font-size:15px;line-height:1.3}
 .stl li b{font-weight:600}
@@ -315,11 +319,12 @@ button{cursor:pointer}
 .sch:hover{background:rgba(27,25,21,.06)}
 .sch:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ysay{font-size:15px;font-weight:600}
+.dh-top .dot{color:var(--muted)}
+.dh-top .link{font-size:14.5px}
 .slab{font-size:var(--t-meta);color:var(--muted);font-weight:600;white-space:nowrap}
 .snote{display:flex;gap:8px;align-items:center;margin-top:10px;width:100%}
 .snote input{flex:1;min-width:0;height:38px;padding:0 14px;border-radius:19px;border:1px solid rgba(40,32,20,.2);background:#fff;font-size:15px}
 .snote input:focus{outline:none;border-color:var(--ink)}
-.srec{margin:0;font-size:var(--t-meta);color:var(--muted)}
 
 details.ev summary{
   list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
@@ -366,6 +371,10 @@ details.ev[open] summary .chev{transform:rotate(180deg)}
 .dr-p.bad{color:var(--ink);font-weight:600}
 .pill-s{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(40,32,20,.07);font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
 .pill-s .rd{margin:0 2px 0 0;width:8px;height:8px}
+.pill-s.on{background:var(--ink);color:#fbf7ee}
+.pill-s.on .rd{box-shadow:0 0 0 2px var(--ink),0 0 0 3px rgba(194,55,31,.5)}
+.pill-s.off{background:none;color:var(--muted);font-weight:500;padding-right:0}
+.rtag.dim{opacity:.45}
 .lgs{display:inline-flex;vertical-align:middle}
 
 .dbar{
@@ -387,13 +396,12 @@ details.ev[open] summary .chev{transform:rotate(180deg)}
 .dnb:hover:not(:disabled){background:rgba(40,32,20,.14)}
 .dnb:disabled{opacity:.4;cursor:default}
 .dh-top{display:flex;align-items:center;gap:10px;margin:0 0 9px}
+.dh-top:empty{display:none}
 .panel.in-fwd{animation:inFwd .3s var(--ease)}
 .panel.in-back{animation:inBack .3s var(--ease)}
 @keyframes inFwd{from{opacity:.35;transform:translateX(22px)}}
 @keyframes inBack{from{opacity:.35;transform:translateX(-22px)}}
 #evidence{margin:12px -10px 0;padding:2px 10px 8px;border-radius:12px}
-#evidence.flash{animation:evFlash 1.9s var(--ease)}
-@keyframes evFlash{0%{background:rgba(27,25,21,0);box-shadow:0 0 0 0 rgba(27,25,21,0)}18%{background:rgba(27,25,21,.07);box-shadow:0 0 0 3px rgba(27,25,21,.16)}100%{background:rgba(27,25,21,0);box-shadow:0 0 0 3px rgba(27,25,21,0)}}
 
 /* ---------- leads decision log (solid sheet; urgency once: marker + one red line) ---------- */
 .lrow{
@@ -425,7 +433,7 @@ button.tsec:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
 button.tsec .chev{font-size:12px;transition:transform .2s var(--ease)}
 button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .tkr{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px) 92px 84px;gap:2px 16px;align-items:center;
+  display:grid;grid-template-columns:minmax(0,1fr) 210px 88px;gap:2px 16px;align-items:center;
   padding:11px 22px;border-top:1px solid var(--line);
 }
 .tsec+.tkr{border-top:0}
@@ -433,11 +441,12 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .tkr-t:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .tkr-t b{display:block;font-size:16px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
 .tkr-t i{display:block;font-style:normal;font-size:13.5px;color:var(--muted);line-height:1.35}
-.tkr-w{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:var(--muted);white-space:nowrap}
-.tkr-w span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tkr-w{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;font-size:14px;color:var(--ink);white-space:nowrap}
+.tkr-w>span:not(.lgs){min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tkr-d{font-size:13.5px;color:var(--muted);text-align:right;white-space:nowrap}
-.tkr-a{display:flex;justify-content:flex-end;min-height:34px;align-items:center}
-.tkr.done .tkr-t b{color:var(--muted);font-weight:500;text-decoration:line-through;text-decoration-color:rgba(88,81,63,.35)}
+.tkr.done .tkr-t b{color:var(--muted);font-weight:500}
+.tkr.done .tkr-w{color:var(--muted)}
+.tkr.done .disc{opacity:.7}
 .claim{
   all:unset;box-sizing:border-box;cursor:pointer;flex:none;
   height:34px;padding:0 14px;border-radius:17px;
@@ -496,7 +505,8 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
   position:relative;flex:1 1 300px;max-width:470px;min-width:0;display:flex;align-items:center;gap:6px;
   height:42px;padding:0 5px 0 38px;border-radius:21px;background:#fff;border:1px solid rgba(40,32,20,.2);
 }
-.sbar:focus-within{border-color:var(--ink)}
+.sbar{transition:background .2s var(--ease),box-shadow .2s var(--ease),border-color .2s}
+.sbar:focus-within{background:#fff;border-color:rgba(40,32,20,.1);box-shadow:0 0 0 4px rgba(27,25,21,.07)}
 .sbar .si{position:absolute;left:14px;color:var(--muted);pointer-events:none}
 .sbar .toks{display:flex;gap:5px;flex:0 1 auto;min-width:0}
 .sbar input{all:unset;flex:1 1 60px;min-width:48px;height:100%;font-size:15px}
@@ -541,6 +551,8 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
   box-shadow:0 -1px 0 var(--sheet);
 }
 .dg .day::after{content:"";flex:1;height:1px;background:var(--line)}
+/* rows slide under the date label through a short fade, so no avatar is ever cut by a hard edge */
+.dg .day::before{content:"";position:absolute;left:0;right:0;top:100%;height:20px;background:linear-gradient(var(--sheet) 0,var(--sheet) 40%,rgba(248,245,239,0));pointer-events:none}
 .row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 11px;padding:8px 22px}
 .row .av{padding-top:1px;display:flex;justify-content:center}
 .rb{min-width:0}
@@ -571,22 +583,19 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
 mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-radius:3px;padding:0 1px;box-shadow:none}
 .at{font-weight:700;background:rgba(40,32,20,.08);border-radius:5px;padding:0 3px}
 .mnone{padding:34px 22px;text-align:center;color:var(--muted);font-size:15px}
-.mhid{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 22px 2px;padding:8px 12px;border-radius:12px;
-  background:rgba(40,32,20,.05);font-size:13.5px;color:var(--muted);
-}
 
 .composer{
-  flex:none;padding:10px 14px 12px;border-top:1px solid var(--line);
+  position:relative;flex:none;padding:10px 14px 12px;border-top:1px solid var(--line);
   background:rgba(248,245,239,.96);
 }
+.composer::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;background:linear-gradient(rgba(248,245,239,0),var(--sheet));pointer-events:none}
 .postbtn{all:unset;box-sizing:border-box;cursor:pointer;flex:none;min-height:36px;padding:0 18px;border-radius:18px;display:inline-flex;align-items:center;font-size:14.5px;font-weight:600;background:var(--ink);color:#fbf7ee;transition:opacity .2s var(--ease),background .2s}
 .postbtn:hover:not(:disabled){background:#34302a}
-.postbtn:disabled{opacity:.4;cursor:default}
+.postbtn:disabled{background:#6f695f;color:#f6f1e6;cursor:default}
 .postbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .composer .as{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin-bottom:7px;padding-left:4px}
 .cbox{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 6px 4px 18px;border-radius:24px;background:#fff;border:1px solid rgba(40,32,20,.2);transition:border-color .2s}
-.cbox:focus-within{border-color:var(--ink)}
+.cbox:focus-within{border-color:rgba(40,32,20,.1);box-shadow:0 0 0 4px rgba(27,25,21,.07)}
 .cbox .lgs{flex:none;display:inline-flex}
 .composer textarea{
   flex:1;min-width:0;resize:none;height:38px;padding:9px 0;border:0;outline:0;
@@ -691,7 +700,7 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   filter:blur(4px);opacity:var(--sh,1);z-index:-1;
 }
 .rc .ph{height:clamp(170px,min(21vw,34vh),310px);background-repeat:no-repeat;position:relative}
-.rc .ph-ic{
+.rc .ph-ic{z-index:1;
   position:absolute;left:16px;bottom:16px;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;
   background:var(--sheet);color:var(--ink);box-shadow:0 8px 18px -8px rgba(35,24,12,.5);
 }
@@ -706,13 +715,15 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
 .rc .ph-change:hover{background:#fff}
 .rc .ph-change:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .rc .ph-lock{
-  position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;
+  position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
   background:var(--sheet);color:var(--ink);font-size:13px;font-weight:600;
 }
 .rc .t{padding:14px 20px 18px;display:flex;flex-direction:column;gap:3px}
 .rc .n{font-size:22px;font-weight:700;display:flex;align-items:center;gap:8px;line-height:1.25;letter-spacing:-.015em}
 .rc .n .rd{opacity:var(--dn,0)}
-.rc .rmore{display:flex;flex-direction:column;gap:5px}
+.rc .rmore{overflow:hidden;opacity:var(--fr,1)}
+.rc .rmi{display:flex;flex-direction:column;gap:5px}
+.rc .ph-lock{opacity:var(--fr,1)}
 .rc .wl{display:flex;align-items:center;gap:6px;font-size:var(--t-meta);font-weight:700;color:var(--attn)}
 .rc .wl .rd{margin:0 3px 0 0}
 .rc .s1{font-size:15px;font-weight:600;color:var(--ink);margin-top:2px}
@@ -739,11 +750,17 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
 .rpop.plain{background:var(--sheet);padding:12px;box-shadow:0 24px 44px -16px rgba(35,24,12,.55)}
 .cp h5{margin:4px 4px 8px;font-size:13px;font-weight:700;color:var(--muted)}
 .cp-icons{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
-.cp-photos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cp-photos{display:flex;gap:8px;overflow-x:auto;padding:3px 4px 8px;margin:0 -4px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.cp-sug{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cp-sug .cp-i{height:46px;box-shadow:inset 0 0 0 1px rgba(40,32,20,.14)}
+.cp-sug .cp-i[aria-checked="true"]{box-shadow:none}
+.cp-all summary{cursor:pointer;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px 4px;list-style:none}
+.cp-all summary::-webkit-details-marker{display:none}
+.cp-all .cp-icons{margin-top:4px}
 .cp-i{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;height:38px;border-radius:11px;color:var(--ink)}
 .cp-i:hover{background:rgba(40,32,20,.08)}
 .cp-i[aria-checked="true"]{background:var(--ink);color:#fbf7ee}
-.cp-p{all:unset;box-sizing:border-box;cursor:pointer;height:46px;border-radius:10px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(40,32,20,.16)}
+.cp-p{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:112px;height:76px;scroll-snap-align:start;border-radius:12px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(40,32,20,.16)}
 .cp-p[aria-checked="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 .cp-i:focus-visible,.cp-p:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
@@ -810,19 +827,16 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   .rpop{max-width:calc(100vw - 24px)}
   .dg .day{padding-left:16px;padding-right:16px}
   .row{padding-left:16px;padding-right:16px}
-  .mhid{margin-left:16px;margin-right:16px}
   .dpad{padding:0}
   .det{padding:14px 16px 18px}
   .stand{gap:10px 14px}
   .tsec,button.tsec{padding-left:16px;padding-right:16px}
-  .tkr{grid-template-columns:minmax(0,1fr) auto auto;padding:11px 16px;gap:4px 12px}
+  .tkr{grid-template-columns:minmax(0,1fr) auto;padding:11px 16px;gap:6px 12px}
   .tkr-t{grid-column:1/-1}
-  .tkr-w{grid-column:1}
-  .tkr-d{grid-column:2;text-align:left}
+  .tkr-w{grid-column:1;justify-content:flex-start}
+  .tkr-d{grid-column:2}
   .tkr-w:empty{display:none}
-  .tkr-w:empty+.tkr-d{grid-column:1/3}
-  .tkr-a{grid-column:3;grid-row:2}
-  .tkr-a:empty{display:none}
+  .tkr-w:empty+.tkr-d{grid-column:1/3;text-align:left}
   .lrow{padding-left:16px;padding-right:16px}
   .sw{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 20px)}
   .gtoast{bottom:76px;max-width:calc(100vw - 24px);white-space:normal}
@@ -832,7 +846,8 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   .rc .t{padding:12px 16px 14px}
   .picker-top{padding:12px 14px}
   .picker-search{width:130px}
-  .picker-title{display:none}
+  .picker-title{height:36px;padding:0 14px}
+  .picker-title span{display:none}
   .picker-tools{width:100%}
   .picker-search{flex:1}
   .ring-cap{font-size:13px;bottom:18px}
@@ -855,10 +870,7 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
     <span class="ric" id="roomIc" aria-hidden="true"></span>
     <span class="acme2">Acme /</span>
     <span id="roomName">Pro launch</span>
-    <span class="room-lock" id="roomLock" hidden>
-      <svg class="lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-      <span>Humans only</span>
-    </span>
+    <span class="room-lock" id="roomLock" hidden><span>Humans only</span></span>
     <span class="hint"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="6.2" y="3" width="7.6" height="11.4" rx="2" opacity=".5"/><rect x="2.4" y="5.4" width="7.4" height="11.4" rx="2" opacity=".75"/><rect x="10.2" y="5.4" width="7.4" height="11.4" rx="2" fill="rgba(252,249,242,.9)"/></svg><span class="ht">All rooms</span></span>
   </button>
   <button class="stack" id="stackBtn" aria-haspopup="true" aria-expanded="false" aria-controls="people" aria-label="People and their AIs"></button>
@@ -983,9 +995,8 @@ const autoIcon = name => { const n = String(name).toLowerCase(); const m = ICON_
 const iconOf = id => (PREFS[id]&&PREFS[id].icon) || autoIcon((NAMES[id]||{}).name||id);
 const rIc = (id,sz) => ricon(iconOf(id),sz);
 const rtag = id => `<span class="rtag">${rIc(id,15)}${esc(NAMES[id].name)}</span>`;
-/* one neutral mark before every AI name: every AI is equal */
-const AIM = `<svg class="aim" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.6c.4 3.2 1.8 4.6 5 5-3.2.4-4.6 1.8-5 5-.4-3.2-1.8-4.6-5-5 3.2-.4 4.6-1.8 5-5Z"/></svg>`;
-const aiH = a => `${AIM}${esc(A[a].vendor)}`;
+/* an AI is shown by its name, in a quieter weight: "Sam · Cursor" */
+const aiH = a => esc(A[a].vendor);
 const nPeople = n => `${n} ${n===1?"person":"people"}`;
 const XS = `<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>`;
 /* Stance is said in words beside each person: "Dev agreed", "Sam has a concern", "Lena: not yet". */
@@ -997,10 +1008,10 @@ const ROLE_ORDER = ["Founder","Product","Engineering","Growth","Design","Support
 const where = a => a.machine==="cloud" ? "in the cloud" : "on " + a.machine;
 const who = by => by ? (by.agent ? `${P[by.person].name} · ${A[by.agent].vendor}` : P[by.person].name) : "";
 const disc = (id,cls="") => `<i class="disc ${P[id].cls||id} ${cls}" aria-hidden="true">${esc(P[id].initials)}</i>`;
-const whoH = by => by ? (by.agent ? `${esc(P[by.person].name)} · ${aiH(by.agent)}` : esc(P[by.person].name)) : "";
+const whoH = by => by ? (by.agent ? `<span class="wn">${esc(P[by.person].name)}</span><span class="ag"> · ${aiH(by.agent)}</span>` : `<span class="wn">${esc(P[by.person].name)}</span>`) : "";
 const nameLine = by => {
   const p = P[by.person];
-  return `<span class="nl"><b>${esc(p.name)}</b>${by.agent?`<span class="ag">· ${AIM}${esc(A[by.agent].vendor+" "+where(A[by.agent]))}</span>`:""}</span>`;
+  return `<span class="nl"><b>${esc(p.name)}</b>${by.agent?`<span class="ag">· ${esc(A[by.agent].vendor+" "+where(A[by.agent]))}</span>`:""}</span>`;
 };
 function pplHtml(ids){
   const shown = ids.slice(0,3), rest = ids.length - shown.length;
@@ -1090,7 +1101,7 @@ function proLaunch(){
       headline:"Reopen Pricing?",
       reason:"Churn reached 4.6% (we promised to rethink past 4%).",
       by:T[0].by, date:T[0].date,
-      primary:"Agree to reopen", secondary:"Keep the decision", link:"See the evidence", kind:"reopen",
+      primary:"Agree to reopen", secondary:"Keep the decision", kind:"reopen",
       ok:["Reopen agreed","Pricing is open again."],
       no:["Decision kept","Pricing stays as decided."],
       okRes:"Reopen agreed for Pricing.",
@@ -1145,7 +1156,7 @@ const ROOMS = {
       headline:"Ship the sample room?",
       reason:"Dev's Codex drafted it. Read it before it ships.",
       by:dv("dev","dev-codex"), date:"Wed 17 Feb 2027",
-      primary:"Approve", secondary:"Ask for changes", link:"See the evidence", kind:"look",
+      primary:"Approve", secondary:"Ask for changes", kind:"look",
       ok:["Sample room approved","It can ship."],
       no:["Changes requested","Dev's Codex gets your note."],
       okRes:"Approved sample room in Onboarding.",
@@ -1371,14 +1382,21 @@ const state = {
   resolved:{}, confirm:{},
   claimT:0, pending:null, autoClaimed:false,
   pickerOpen:false, pickerListMode:false, pickerFilter:"",
-  evOpen:false, q:"", mf:"all", fpop:false, stance:{}, stanceEdit:null, tl:/[?&]tasks=b/i.test(location.search)?"B":"A", doneOpen:{}
+  evOpen:false, q:"", mf:"all", fpop:false, stance:{}, stanceEdit:null, doneOpen:{}
 };
 
 const $ = s => document.querySelector(s);
 const deck = $("#deck"), stage = $("#stage");
 const isLeads = () => !!ROOMS[state.room].leads;
 const VIEWS = () => isLeads() ? ["dec","msgs"] : ["dec","tasks","msgs"];
-const needsYou = id => !!(ROOMS[id].attention && !state.resolved[id]);
+/* Waiting on you ends once you have answered: the band's buttons, or a stance (agreed or a concern) on the decision it is about. */
+const mineStance = (r,d) => {
+  const k = `${r.id}|${d.ref}|maya`;
+  if(state.stance[k]) return state.stance[k];
+  if(r.attention && d===r.decisions[0] && state.resolved[r.id]==="primary") return {s:"agree"};
+  return null;
+};
+const needsYou = id => { const r = ROOMS[id], a = r.attention; if(!a || state.resolved[id]) return false; const m = r.decisions[0] && mineStance(r,r.decisions[0]); return !(m && (m.s==="agree"||m.s==="concern")); };
 
 /* ---------- Toast (liquid-glass Undo) ---------- */
 let toastTimer = null;
@@ -1437,14 +1455,19 @@ const dstate = (r,d) => {
   const a = r.attention;
   if(a && a.kind==="reopen" && d===r.decisions[0]){
     const x = state.resolved[r.id];
-    if(!x) return "needs";
+    if(!x) return needsYou(r.id) ? "needs" : "open";
     return x==="primary" ? "open" : "agreed";
   }
   return d.status==="decided" ? "agreed" : "open";
 };
 const decOrder = r => ["needs","open","agreed"].flatMap(k=>r.decisions.filter(d=>dstate(r,d)===k));
 const ST_LABEL = {needs:"Waiting on you", open:"Open", agreed:"Agreed"};
-const statusPill = st => `<span class="pill-s">${st==="needs"?'<i class="rd" aria-hidden="true"></i>':""}${ST_LABEL[st]}</span>`;
+const MINE_PILL = {agree:"You agreed",concern:"You have a concern"};
+const statusPill = (st,r,d) => {
+  const m = (st==="open" && r && d) ? mineStance(r,d) : null;
+  const label = m && MINE_PILL[m.s] ? MINE_PILL[m.s] : ST_LABEL[st];
+  return `<span class="pill-s">${st==="needs"?'<i class="rd" aria-hidden="true"></i>':""}${label}</span>`;
+};
 const promiseOf = (r,d) => {
   const ps = d.promises||[], st = dstate(r,d), p = ps.find(x=>x.bad) || ps[0];
   return p ? {t:p.text, bad:!!p.bad && st!=="agreed"} : {t:"No revisit promise yet", bad:false};
@@ -1456,7 +1479,7 @@ const whoLine = (r,d) => {
 };
 const dcard = (r,d) => {
   const st = dstate(r,d), pr = promiseOf(r,d);
-  return `<button class="drow" type="button" data-dec="${d.ref}" data-row><span class="dr-t">${IC.dec}<span>${esc(d.title)}</span></span><span class="dr-s">${statusPill(st)}</span><span class="dr-p ${pr.bad?"bad":""}">${esc(pr.t)}</span><span class="dr-w">${esc(whoLine(r,d))}</span></button>`;
+  return `<button class="drow" type="button" data-dec="${d.ref}" data-row><span class="dr-t">${IC.dec}<span>${esc(d.title)}</span></span><span class="dr-s">${statusPill(st,r,d)}</span><span class="dr-p ${pr.bad?"bad":""}">${esc(pr.t)}</span><span class="dr-w">${esc(whoLine(r,d))}</span></button>`;
 };
 
 /* ---------- Waiting on you: first row inside the Decisions overview ---------- */
@@ -1464,6 +1487,7 @@ function renderNeedsBand(r, inDetail){
   if(!r.attention) return "";
   const res = state.resolved[r.id];
   if(res && !state.confirm[r.id]) return "";
+  if(!res && !needsYou(r.id)) return "";
   const a = r.attention;
   if(res && state.confirm[r.id]){
     const t = res==="primary" ? a.ok : a.no;
@@ -1475,8 +1499,8 @@ function renderNeedsBand(r, inDetail){
       <span class="mark"><i class="rd" aria-hidden="true"></i>Waiting on you</span>
       <h1 id="nh">${esc(a.headline)}</h1>
       <p class="why">${esc(a.reason)}</p>
-      <div class="sg">${disc(a.by.person,"sm")}<span>Proposed by <b>${whoH(a.by)}</b></span></div>
-      <div class="lks"><button class="link" data-act="link">${esc(a.link)}</button>${open}</div>
+      <div class="sg">${disc(a.by.person,"sm")}<span>Proposed by <b class="wn">${whoH(a.by)}</b></span></div>
+      ${open?`<div class="lks">${open}</div>`:""}
     </div>
     <div class="acts">
       <div class="btn-row">
@@ -1490,8 +1514,8 @@ function renderNeedsBand(r, inDetail){
 /* ---------- Where people stand (stance, not votes) ---------- */
 function stanceOf(r,d,pid){
   const k = `${r.id}|${d.ref}|${pid}`;
+  if(pid==="maya") return mineStance(r,d);         /* nothing is chosen until you choose */
   if(state.stance[k]) return state.stance[k];
-  if(pid==="maya") return null;                    /* nothing is chosen until you choose */
   return (d.stance && d.stance[pid]) || {s:"notyet"};
 }
 function standInner(r,d){
@@ -1504,38 +1528,43 @@ function standInner(r,d){
   };
   const restN = rest.length ? `<li class="more">+${rest.length} more${rest.filter(pid=>stanceOf(r,d,pid).s==="notyet").length?` · ${rest.filter(pid=>stanceOf(r,d,pid).s==="notyet").length} not yet`:""}</li>` : "";
   const choose = ["agree","concern","notyet"].map(k=>`<button class="sch" type="button" data-stance="${k}">${CHOICE[k]}</button>`).join("");
+  /* once you have stood, the line "You agreed · Change" sits at the top of the decision; here only the choices remain (or your one-line concern) */
   const yours = (!mine || editing)
-    ? `<span class="slab" id="yl">Where do you stand?</span><span role="group" aria-labelledby="yl" style="display:contents">${choose}</span>`
-    : `<span class="ysay">${MINE_WORD[mine.s]}</span><span aria-hidden="true" style="color:var(--muted)">·</span><button class="link" type="button" data-stance-change>Change</button>`;
+    ? `<div class="yours" data-row><span class="slab" id="yl">Where do you stand?</span><span role="group" aria-labelledby="yl" style="display:contents">${choose}</span></div>`
+    : "";
   const note = mine && mine.s==="concern" && !editing ? `<div class="snote" data-row><input type="text" data-snote enterkeyhint="done" maxlength="120" placeholder="One line: what worries you?" aria-label="Your concern, one line" value="${esc(mine.note||"")}"></div>` : "";
-  return `<div class="stand"><h4 data-row>Where people stand</h4><ul class="stl" data-row aria-label="Where people stand">${shown.map(li).join("")}${restN}</ul><div class="yours" data-row>${yours}</div>${note}<p class="srec" data-row>Your AI can also record where you stand, signed with its name.</p></div>`;
+  return `<div class="stand"><div class="srow" data-row><h4>Where people stand</h4><ul class="stl" aria-label="Where people stand">${shown.map(li).join("")}${restN}</ul></div>${yours}${note}</div>`;
 }
 function setStance(k){
   const r = ROOMS[state.room], d = r.decisions.find(x=>x.ref===state.dview[r.id]); if(!d) return;
   const key = `${r.id}|${d.ref}|maya`, prev = stanceOf(r,d,"maya");
   state.stance[key] = {s:k, note:k==="concern" ? ((prev&&prev.note)||"") : ""};
   state.stanceEdit = null;
-  const el = cur && cur.querySelector("#stand"); if(!el) return;
-  el.innerHTML = standInner(r,d);
-  if(k==="concern"){ const i = el.querySelector("[data-snote]"); if(i) i.focus(); }
-  else { const b = el.querySelector("[data-stance-change]"); if(b) b.focus(); }
-  fit(cur);
+  fill();                                           /* the status follows you: pill, band, switcher dot */
+  const u = cur; if(!u) return;
+  const i = k==="concern" && u.querySelector("[data-snote]"), b = u.querySelector("[data-stance-change]");
+  if(i) i.focus(); else if(b) b.focus();
 }
 function changeStance(){
   const r = ROOMS[state.room], d = r.decisions.find(x=>x.ref===state.dview[r.id]); if(!d) return;
   state.stanceEdit = `${r.id}|${d.ref}`;
-  const el = cur && cur.querySelector("#stand"); if(!el) return;
-  el.innerHTML = standInner(r,d);
-  const b = el.querySelector("[data-stance]"); if(b) b.focus();
-  fit(cur);
+  fill();
+  const b = cur && cur.querySelector("[data-stance]"); if(b){ b.focus(); b.scrollIntoView({block:"nearest"}); }
 }
 
 /* ---------- Decision detail ---------- */
 const evBlock = ev => `<details class="ev" ${state.evOpen?"open":""} data-spring="open press"><summary data-row><span>Evidence: <span class="ev-for"><b>${ev.for.length}</b> for</span>, <span class="ev-against"><b>${ev.against.length}</b> against</span></span><span class="chev" aria-hidden="true">▾</span></summary>${[["For","for",ev.for],["Against","against",ev.against]].filter(x=>x[2].length).map(([l,k,a])=>`<div class="qh ${k}">${l} <span class="n">${a.length}</span></div>${a.map(e=>`<div class="q ${k}" data-row><p>“${esc(e.text)}”</p><span>${esc(e.source)}</span></div>`).join("")}`).join("")}</details>`;
 
+/* the status line follows your own state: "Waiting on you" until you answer, then "You agreed · Change" */
+function mineLine(r,d,st){
+  const m = st!=="agreed" && st!=="needs" ? mineStance(r,d) : null;
+  if(st==="needs" && r.attention && d===r.decisions[0]) return "";      /* the band above already says it */
+  if(!m || !MINE_WORD[m.s]) return statusPill(st,r,d);
+  return `<span class="ysay">${MINE_WORD[m.s]}</span><span aria-hidden="true" class="dot">·</span><button class="link" type="button" data-stance-change>Change</button>`;
+}
 function renderDetail(r,d){
   const st = dstate(r,d);
-  let h = `<div class="dpad"><div class="dh-top" data-row>${statusPill(st)}</div><h3 class="dh-title" data-row>${IC.dec}<span>${esc(d.title)}</span></h3><p class="stmt" data-row>${esc(d.statement)}</p><p class="dmeta" data-row>${esc(whoLine(r,d))}${d.note&&st!=="agreed"?" · "+esc(d.note):""}</p>`;
+  let h = `<div class="dpad"><div class="dh-top" data-row>${mineLine(r,d,st)}</div><h3 class="dh-title" data-row>${IC.dec}<span>${esc(d.title)}</span></h3><p class="stmt" data-row>${esc(d.statement)}</p><p class="dmeta" data-row>${esc(whoLine(r,d))}${d.note&&st!=="agreed"?" · "+esc(d.note):""}</p>`;
   if(r.attention && d===r.decisions[0] && state.resolved[r.id] && !state.confirm[r.id]){
     const a = r.attention;
     h += `<div class="resolved" data-row role="status"><span>${esc(state.resolved[r.id]==="primary"?a.okRes:a.noRes)}</span><button class="link" data-act="undo">Undo</button></div>`;
@@ -1562,28 +1591,37 @@ function allDecisions(){
   ["pro-launch","onboarding","eu-billing","hiring"].forEach(id=>ROOMS[id].decisions.forEach(d=>out.push({room:id,d})));
   return out;
 }
-const capH = (r,txt) => `<span class="cap">${rIc(r.id,15)}${esc(txt)}</span>`;
+const capH = (r,txt) => `<span class="cap">${r.leads?"":rIc(r.id,15)}${esc(txt)}</span>`;
 
 function renderDecisions(r){
   if(r.leads){
     const rows = allDecisions();
-    return `<div class="phead"><div class="phead-l"><h2>Decision log</h2><span class="cap">${rIc("leads",15)}All rooms, newest first</span></div></div>
-    <div class="scroll" data-fit="start">
-      ${rows.map(({room,d})=>{
-        const badP = (d.promises||[]).find(p=>p.bad && d.status==="reopen");
-        const dd = d.decided;
-        const pill = d.status==="reopen" ? "" : `<span class="rt"><span class="pill-s">${d.status==="decided"?"Settled":"Open question"}</span></span>`;
-        return `<button class="lrow" data-row data-log="${room}|${d.ref}">
-          <span class="l1">${rtag(room)}<span>${esc(d.title)}</span></span>
-          ${dd?`<span class="l2">Decided by ${esc(P[dd.by.person].name)} · ${esc(dm(dd.date))}</span>`:""}
-          ${pill}
+    /* one status on every row: "Waiting on you" or "Open question" carry the weight; "Settled" recedes */
+    const lstat = (room,d) => {
+      const rr = ROOMS[room], st = dstate(rr,d);
+      if(st==="needs") return `<span class="pill-s on"><i class="rd" aria-hidden="true"></i>Waiting on you</span>`;
+      return st==="agreed" ? `<span class="pill-s off">Settled</span>` : `<span class="pill-s on">Open question</span>`;
+    };
+    let prevRoom = null;
+    const logRows = rows.map(({room,d})=>{
+      const rr = ROOMS[room], st = dstate(rr,d);
+      const badP = (d.promises||[]).find(p=>p.bad) && st!=="agreed" ? (d.promises||[]).find(p=>p.bad) : null;
+      const dd = d.decided;
+      const rep = room===prevRoom; prevRoom = room;
+      return `<button class="lrow" data-row data-log="${room}|${d.ref}">
+          <span class="l1"><span class="rtag ${rep?"dim":""}">${rIc(room,15)}${esc(NAMES[room].name)}</span><span>${esc(d.title)}</span></span>
+          ${dd&&st==="agreed"?`<span class="l2">Decided by ${esc(P[dd.by.person].name)} · ${esc(dm(dd.date))}</span>`:`<span class="l2">${esc(whoLine(rr,d))}</span>`}
+          <span class="rt">${lstat(room,d)}</span>
           ${badP?`<span class="nx">${esc(badP.text)}</span>`:""}
         </button>`;
-      }).join("")}
+    }).join("");
+    return `<div class="phead"><div class="phead-l"><h2>Decision log</h2><span class="cap">All rooms, newest first</span></div></div>
+    <div class="scroll" data-fit="start">
+      ${logRows}
       ${r.private.map(p=>`<div class="lrow" data-row>
-        <span class="l1"><span class="rtag">${ricon("lock",15)}Leads</span><span>${esc(p.title)}</span></span>
+        <span class="l1"><span class="rtag">Leads</span><span>${esc(p.title)}</span></span>
         <span class="l2">Decided by ${esc(p.by)} · ${esc(dm(p.date))}</span>
-        <span class="rt"><span class="pill-s">Settled</span></span>
+        <span class="rt"><span class="pill-s off">Settled</span></span>
       </div>`).join("")}
     </div>`;
   }
@@ -1596,40 +1634,29 @@ function renderDecisions(r){
   return `<div class="phead"><div class="phead-l"><h2>All decisions</h2>${capH(r,r.decisions.length+" in "+NAMES[r.id].name)}</div></div><div class="scroll ovw" data-fit="start" id="decScroll">${renderNeedsBand(r,false)}${grp("Open questions","open")}${grp("Agreed","agreed")}</div>`;
 }
 
-/* ---------- Tasks: one plain list. A = status sections, B = grouped by who holds it ---------- */
+/* ---------- Tasks: one list in status sections. The heading carries the status; a row carries title, a real note, holder and date ---------- */
 const mineT = t => t.by && t.by.person==="maya";
 const DUE = {"pro-launch|T-3":"Due Fri 19 Feb","pro-launch|T-5":"Due Mon 22 Feb","pro-launch|T-6":"Due Thu 25 Feb","pro-launch|T-7":"Due Tue 23 Feb","onboarding|T-4":"Due Fri 26 Feb","onboarding|T-5":"Due Mon 22 Feb","eu-billing|T-2":"Due Fri 19 Feb","hiring|T-2":"Due Wed 24 Feb"};
-const ST_WORD = {open:"Unclaimed",claimed:"In progress",done:"Done"};
 function tkWhen(r,t){
   const due = DUE[r.id+"|"+t.ref];
-  if(t.status==="done") return t.doneOn ? "Done "+dm(t.doneOn) : "Done";
+  if(t.status==="done") return t.doneOn ? dm(t.doneOn) : "";
   if(due) return due.replace(/^Due \w{3} /,"Due ");
   if(t.status==="claimed") return t.since ? "Since "+dm(t.since) : "Now";
   return `Open ${2+hash(r.id+t.ref)%9} days`;
 }
-function tkRow(r,t,mode){
-  const sub = mode==="B" ? ST_WORD[t.status] + (t.status==="claimed"&&t.note?" · "+t.note:"") : (t.status==="claimed"&&t.note ? t.note : "");
-  const who = t.by ? `${disc(t.by.person,"sm")}<span>${whoH(t.by)}</span>` : "";
-  return `<div class="tkr ${t.status==="done"?"done":""}" data-row data-flip="${t.ref}"><button class="tkr-t" type="button" data-task="${t.ref}" title="${esc(t.title)}"><b>${esc(t.title)}</b>${sub?`<i>${esc(sub)}</i>`:""}</button><div class="tkr-w">${who}</div><div class="tkr-d">${esc(tkWhen(r,t))}</div><div class="tkr-a">${t.status==="open"?claimSlot(t):""}</div></div>`;
+function tkRow(r,t){
+  const note = t.status==="claimed" && t.note ? t.note : "";
+  const holder = t.by ? `${disc(t.by.person,"sm")}<span>${whoH(t.by)}</span>` : (t.status==="open" ? claimSlot(t) : "");
+  return `<div class="tkr ${t.status==="done"?"done":""}" data-row data-flip="${t.ref}"><button class="tkr-t" type="button" data-task="${t.ref}" title="${esc(t.title)}"><b>${esc(t.title)}</b>${note?`<i>${esc(note)}</i>`:""}</button><div class="tkr-w">${holder}</div><div class="tkr-d">${esc(tkWhen(r,t))}</div></div>`;
 }
 const tsec = (k,label,n) => `<div class="tsec" data-row data-flip="h-${k}">${label}<span class="ct">${n}</span></div>`;
 function renderTasks(r){
   const open = r.tasks.filter(t=>t.status==="open"), prog = r.tasks.filter(t=>t.status==="claimed"), done = r.tasks.filter(t=>t.status==="done");
   const head = `<div class="phead"><div class="phead-l"><h2>Tasks</h2>${capH(r,NAMES[r.id].name)}</div></div>`;
-  let body = "";
-  if(state.tl==="B"){
-    const rank = {claimed:0,open:1,done:2};
-    const srt = a => a.slice().sort((x,y)=>rank[x.status]-rank[y.status]);
-    const mine = srt(r.tasks.filter(mineT)), others = srt(r.tasks.filter(t=>t.status!=="open" && !mineT(t)));
-    body = tsec("mine","Yours",mine.length) + (mine.length ? mine.map(t=>tkRow(r,t,"B")).join("") : `<div class="tnone" data-row>Nothing yet. Claim a task below.</div>`)
-      + (open.length ? tsec("open","Unclaimed",open.length) + open.map(t=>tkRow(r,t,"B")).join("") : "")
-      + (others.length ? tsec("others","Others",others.length) + others.map(t=>tkRow(r,t,"B")).join("") : "");
-  } else {
-    const dOpen = !!state.doneOpen[r.id];
-    body = (open.length ? tsec("open","Unclaimed",open.length) + open.map(t=>tkRow(r,t,"A")).join("") : "")
-      + (prog.length ? tsec("prog","In progress",prog.length) + prog.map(t=>tkRow(r,t,"A")).join("") : "")
-      + (done.length ? `<button class="tsec" type="button" data-doneopen aria-expanded="${dOpen}" data-row data-flip="h-done">Done<span class="ct">${done.length}</span><span class="chev" aria-hidden="true">▾</span></button>${dOpen?done.map(t=>tkRow(r,t,"A")).join(""):""}` : "");
-  }
+  const dOpen = !!state.doneOpen[r.id];
+  const body = (open.length ? tsec("open","Unclaimed",open.length) + open.map(t=>tkRow(r,t)).join("") : "")
+    + (prog.length ? tsec("prog","In progress",prog.length) + prog.map(t=>tkRow(r,t)).join("") : "")
+    + (done.length ? `<button class="tsec" type="button" data-doneopen aria-expanded="${dOpen}" data-row data-flip="h-done">Done<span class="ct">${done.length}</span><span class="chev" aria-hidden="true">▾</span></button>${dOpen?done.map(t=>tkRow(r,t)).join(""):""}` : "");
   return head + `<div class="scroll tl" data-fit="start" id="taskScroll">${body||`<div class="tnone">No tasks yet.</div>`}</div>`;
 }
 function renderTaskSheet(r){
@@ -1679,7 +1706,7 @@ function fmt(s){
     return part.startsWith("@") ? `<span class="at">${inner}</span>` : inner;
   }).join("");
 }
-const nameQ = by => { const p=P[by.person]; return `<span class="rn"><b>${fmt(p.name)}</b>${by.agent?`<span class="ag">· ${AIM}${fmt(A[by.agent].vendor)} ${esc(where(A[by.agent]))}</span>`:""}</span>`; };
+const nameQ = by => { const p=P[by.person]; return `<span class="rn"><b>${fmt(p.name)}</b>${by.agent?`<span class="ag">· ${fmt(A[by.agent].vendor)} ${esc(where(A[by.agent]))}</span>`:""}</span>`; };
 function rowHtml(r,m,showCtx){
   const t = (m._live||m.date==="Just now") ? "Now" : (m.time||"11:15");
   const c = (m.ctx && showCtx) ? `<button class="ctx" type="button" data-ctx="${m.ctx.k}|${m.ctx.ref}" aria-label="Open ${m.ctx.k==="d"?"decision":"task"}: ${esc(ctxTitle(r,m.ctx))}">${m.ctx.k==="d"?IC.dec:IC.task}<span>${fmt(ctxTitle(r,m.ctx))}</span></button>` : "";
@@ -1691,7 +1718,7 @@ function rowHtml(r,m,showCtx){
 }
 const MF_LABEL = {all:"All",people:"People",dt:"Decisions & tasks",me:"Mentions of you"};
 function feedHtml(r){
-  const {list,hidden} = msgList(r);
+  const {list} = msgList(r);
   const q = state.q.trim();
   let h = "";
   if(!list.length){
@@ -1708,7 +1735,6 @@ function feedHtml(r){
     });
     h = grp.map(g=>`<section class="dg" data-b="${bucketOf(g.m).k}"><div class="day" data-row>${esc(dayLabel(g.m))}</div>${g.items.map(x=>rowHtml(r,x.m,x.show)).join("")}</section>`).join("");
   }
-  if(hidden>0) h += `<div class="mhid"><span>${hidden} AI and system ${hidden===1?"item":"items"} hidden</span><button class="link" data-mf="all">Show all</button></div>`;
   return h;
 }
 const countText = r => { const {list}=msgList(r); return (state.q.trim()||state.mf!=="all") ? `${list.length} found` : ""; };
@@ -1889,7 +1915,7 @@ function fit(root){
     if(!wide()){ if(mode==="end") sc.scrollTop=sh; return; }     /* on phones the sheet fills the screen and scrolls normally */
     if(sh<=ch+1){ if(mode==="end") sc.scrollTop=sh; return; }
     const base = sc.getBoundingClientRect().top - sc.scrollTop;
-    const rows = [...sc.querySelectorAll("[data-row]")].filter(e=>e.getClientRects().length&&e.offsetHeight>0).map(e=>{const b=e.getBoundingClientRect();return {t:b.top-base,b:b.bottom-base}});
+    const rows = [...sc.querySelectorAll("[data-row]")].filter(e=>{ const dt = e.closest("details"); return e.getClientRects().length && e.offsetHeight>0 && !(dt && !dt.open && !e.matches("summary")); }).map(e=>{const b=e.getBoundingClientRect();return {t:b.top-base,b:b.bottom-base}});
     const pad = parseFloat(getComputedStyle(sc).paddingBottom)||0;
     if(mode==="start"){
       let best=0; rows.forEach(x=>{ if(x.b+pad<=ch) best=Math.max(best,x.b); });
@@ -1956,7 +1982,7 @@ function peopleSheet(L,ids){
   const groups = ROLE_ORDER.map(role=>({role,ps:ids.map(i=>P[i]).filter(p=>p.role===role).sort((a,b)=>a.name.localeCompare(b.name))})).filter(g=>g.ps.length);
   return `<div class="pop-head">People<span>${nPeople(ids.length)}</span></div>${groups.map(g=>`<div class="pgrp"><span>${esc(g.role)}</span></div>${g.ps.map(p=>{
     const ags = Object.values(A).filter(a=>a.person===p.id);
-    return `<div class="prow">${disc(p.id,"lg")}<div><span class="nm">${esc(p.name+" "+p.last)}${p.id==="maya"?"<i>You</i>":""}</span>${L?'':ags.map(a=>`<span class="ai">${AIM}${esc(a.vendor)} ${esc(where(a))}</span>`).join("")}</div></div>`;
+    return `<div class="prow">${disc(p.id,"lg")}<div><span class="nm">${esc(p.name+" "+p.last)}${p.id==="maya"?"<i>You</i>":""}</span>${L?'':ags.map(a=>`<span class="ai">${esc(a.vendor)} ${esc(where(a))}</span>`).join("")}</div></div>`;
   }).join("")}`).join("")}${L?"":`<div class="pop-foot">Each teammate brings their own AI.</div>`}`;
 }
 function chrome(){
@@ -2103,24 +2129,6 @@ function openCtx(k,ref){
   if(k==="d"){ state.dview[state.room] = ref; setView("dec"); }
   else { state.tsel = ref; setView("tasks"); }
 }
-function seeEvidence(){
-  const r = ROOMS[state.room]; if(!r.decisions.length) return;
-  const cur0 = r.decisions.find(d=>d.ref===state.dview[r.id]);
-  const target = cur0 && (cur0.evidence.for.length||cur0.evidence.against.length) ? cur0 : r.decisions[0];
-  state.evOpen = true;
-  if(state.dview[r.id]!==target.ref){ state.dview[r.id] = target.ref; fill(); const p = cur && cur.querySelector(".panel"); if(p) p.classList.add("in-fwd"); }
-  else { const d = cur && cur.querySelector("details.ev"); if(d) d.open = true; }
-  const go = () => {
-    const sc = $("#decScroll"), el = $("#evidence"); if(!el||!sc) return;
-    const d = el.querySelector("details.ev"); if(d && !d.open) d.open = true;
-    fit(cur);
-    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12;
-    sc.scrollTo({top, behavior:reduce.matches?"auto":"smooth"});
-    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
-    setTimeout(()=>el.classList.remove("flash"), 2000);
-  };
-  setTimeout(go, 90);
-}
 function flipAround(mutate){
   const m0 = {}; deck.querySelectorAll("[data-flip]").forEach(e=>m0[e.dataset.flip]=e.getBoundingClientRect());
   mutate();
@@ -2212,15 +2220,15 @@ function buildPicker(keep){
     d.className = "rc" + (need?" wait":"");
     d.dataset.ringIdx = i;
     d.dataset.roomId = id;
-    d.innerHTML = `<div class="rc-in" data-spring="press hover"><div class="ph" style="background-image:url(${plate(id)});background-position:${pl.pos};background-size:${pl.size}"><span class="ph-ic">${rIc(id,24)}</span>${L?`<span class="ph-lock">${ricon("lock",13)} Humans only</span>`:""}<button class="ph-change" type="button" data-change="${id}" aria-haspopup="dialog" aria-label="Change icon or photo for ${esc(NAMES[id].name)}">${CHANGE_ICO}Change</button></div>
+    d.innerHTML = `<div class="rc-in" data-spring="press hover"><div class="ph" style="background-image:url(${plate(id)});background-position:${pl.pos};background-size:${pl.size}"><span class="ph-ic">${rIc(id,24)}</span>${L?`<span class="ph-lock">Humans only</span>`:""}<button class="ph-change" type="button" data-change="${id}" aria-haspopup="dialog" aria-label="Change icon or photo for ${esc(NAMES[id].name)}">${CHANGE_ICO}Change</button></div>
       <div class="t">
         <div class="n"><span>${esc(NAMES[id].name)}</span>${need?'<i class="rd" aria-hidden="true"></i>':""}</div>
-        <div class="rmore">
+        <div class="rmore"><div class="rmi">
           ${need?'<div class="wl"><i class="rd" aria-hidden="true"></i>Waiting on you</div>':""}
           <div class="s1">${esc(roomStats(id))}</div>
           <div class="s2">${esc(roomLatest(id))}</div>
           <div class="foot">${pplHtml(roomPeople(id))}<span class="lgs" data-enter="${id}"><button class="enter-btn" type="button">Enter room →</button></span></div>
-        </div>
+        </div></div>
       </div></div><div class="rc-sh" aria-hidden="true"></div>`;
     d.onclick = e => {
       const ch = e.target.closest("[data-change]");
@@ -2239,7 +2247,7 @@ function buildPicker(keep){
     return `<button class="pl-row" role="option" data-pick-room="${id}" aria-current="${id===state.room}">
       <span class="pl-ic">${rIc(id,22)}</span>
       <span class="pl-thumb" style="background-image:url(${plate(id)});background-position:${pl.pos};background-size:${pl.size}"></span>
-      <span class="pl-tx"><b>${esc(NAMES[id].name)}${need?'<span class="wl"><i class="rd" aria-hidden="true"></i>Waiting on you</span>':""}${L?`<span class="rtag">${ricon("lock",13)}Humans only</span>`:""}</b><span>${esc(roomStats(id))}</span><span>${esc(roomLatest(id))}</span></span>
+      <span class="pl-tx"><b>${esc(NAMES[id].name)}${need?'<span class="wl"><i class="rd" aria-hidden="true"></i>Waiting on you</span>':""}${L?`<span class="rtag">Humans only</span>`:""}</b><span>${esc(roomStats(id))}</span><span>${esc(roomLatest(id))}</span></span>
       ${pplHtml(roomPeople(id))}
     </button>`;
   }).join("");
@@ -2257,19 +2265,48 @@ const rpopEl = document.createElement("div");
 rpopEl.className = "rpop"; rpopEl.id = "roomPop"; rpopEl.setAttribute("role","dialog"); rpopEl.setAttribute("aria-label","Change icon and photo");
 pickerEl.appendChild(rpopEl);
 let rpopFor = null, rpopBtn = null;
+/* About five icons suggested from the room name: the name's own match first, then close relatives. */
+const ICON_NEAR = {
+  coin:["chart","target","database","shield"], personplus:["heart","book","calendar","mail"], flag:["rocket","target","bolt","calendar"],
+  door:["heart","book","compass","key"], lock:["shield","key","book","mail"], lifebuoy:["heart","chat","shield","mail"],
+  palette:["spark","heart","book","globe"], database:["chart","box","bolt","shield"], shield:["lock","key","target","book"],
+  target:["flag","chart","compass","calendar"], calendar:["flag","target","mail","book"], book:["compass","key","chat","calendar"],
+  mail:["chat","globe","heart","spark"], heart:["chat","spark","lifebuoy","leaf"], bolt:["rocket","chart","spark","target"],
+  rocket:["flag","bolt","target","compass"], chat:["mail","heart","book","globe"], chart:["target","coin","database","bolt"],
+  leaf:["heart","globe","compass","spark"], compass:["globe","target","book","leaf"], box:["database","bolt","key","spark"],
+  spark:["palette","bolt","heart","globe"], globe:["compass","mail","leaf","chat"], key:["lock","shield","door","book"]
+};
+function suggestIcons(id){
+  const name = String((NAMES[id]||{}).name||id).toLowerCase();
+  const own = (PREFS[id]&&PREFS[id].icon) || null;
+  const hits = ICON_RULES.filter(r=>r[0].test(name)).map(r=>r[1]);
+  const first = hits.length ? hits : [autoIcon(name)];
+  const out = [];
+  const add = k => { if(k && ICON_LABEL[k] && !out.includes(k)) out.push(k); };
+  first.forEach(add);
+  first.forEach(k=>(ICON_NEAR[k]||[]).forEach(add));
+  ICON_KEYS.slice(hash(name)%ICON_KEYS.length).concat(ICON_KEYS).forEach(add);
+  const five = out.slice(0,5);
+  if(own && !five.includes(own)) five.splice(0,5,own,...five.slice(0,4));   /* a pick from outside the row stays visible; picks inside it do not move */
+  return five;
+}
 function roomPopSpec(id){
+  const cur = iconOf(id), sug = suggestIcons(id);
+  const it = k => ({value:k,label:ICON_LABEL[k],svg:RI[k],checked:k===cur});
   return {
     label:"Change icon and photo for "+NAMES[id].name,
     sections:[
-      {id:"icon", heading:"Icon", layout:"icons", role:"radiogroup", items:ICON_KEYS.map(k=>({value:k,label:ICON_LABEL[k],svg:RI[k],checked:k===iconOf(id)}))},
-      {id:"photo", heading:"Photo", layout:"photos", role:"radiogroup", items:PHOTOS.map(ph=>({value:ph.id,label:ph.label,img:plateFile(ph.f),checked:ph.id===photoId(id)}))}
+      {id:"photo", heading:"Photo", layout:"photos", role:"radiogroup", items:PHOTOS.map(ph=>({value:ph.id,label:ph.label,img:plateFile(ph.f),checked:ph.id===photoId(id)}))},
+      {id:"icon", heading:"Suggested icons", layout:"suggest", role:"radiogroup", items:sug.map(it)},
+      {id:"icon", fold:"All icons", layout:"icons", role:"radiogroup", items:ICON_KEYS.map(it)}
     ],
     onPick:(sec,val)=>applyRoomChoice(id,sec,val)
   };
 }
 function roomPopPlain(id){
   const sp = roomPopSpec(id);
-  return `<div class="cp"><h5>Icon</h5><div class="cp-icons" role="radiogroup" aria-label="Icon">${sp.sections[0].items.map(it=>`<button type="button" class="cp-i" role="radio" aria-checked="${it.checked}" aria-label="${esc(it.label)}" title="${esc(it.label)}" data-cp="icon|${it.value}">${ricon(it.value,19)}</button>`).join("")}</div><h5 style="margin-top:14px">Photo</h5><div class="cp-photos" role="radiogroup" aria-label="Photo">${sp.sections[1].items.map(it=>`<button type="button" class="cp-p" role="radio" aria-checked="${it.checked}" aria-label="${esc(it.label)}" title="${esc(it.label)}" data-cp="photo|${it.value}" style="background-image:url(${it.img})"></button>`).join("")}</div></div>`;
+  const ic = (k,cls) => `<button type="button" class="${cls}" role="radio" aria-checked="${k.checked}" aria-label="${esc(k.label)}" title="${esc(k.label)}" data-cp="icon|${k.value}">${ricon(k.value,19)}</button>`;
+  return `<div class="cp"><h5>Photo</h5><div class="cp-photos" role="radiogroup" aria-label="Photo">${sp.sections[0].items.map(it=>`<button type="button" class="cp-p" role="radio" aria-checked="${it.checked}" aria-label="${esc(it.label)}" title="${esc(it.label)}" data-cp="photo|${it.value}" style="background-image:url(${it.img})"></button>`).join("")}</div><h5 style="margin-top:12px">Suggested icons</h5><div class="cp-sug" role="radiogroup" aria-label="Suggested icons">${sp.sections[1].items.map(k=>ic(k,"cp-i")).join("")}</div><details class="cp-all"><summary>All icons</summary><div class="cp-icons" role="radiogroup" aria-label="All icons">${sp.sections[2].items.map(k=>ic(k,"cp-i")).join("")}</div></details></div>`;
 }
 function paintRoomPop(){
   const id = rpopFor; if(!id) return;
@@ -2277,14 +2314,43 @@ function paintRoomPop(){
   if(g && typeof g.renderPopover==="function"){ rpopEl.classList.remove("plain"); g.renderPopover(rpopEl, roomPopSpec(id)); }
   else { rpopEl.classList.add("plain"); rpopEl.innerHTML = roomPopPlain(id); }
 }
+/* The picker never covers the card's photo or title. Below the card if it fits; else beside it; else the ring lifts to make room below. */
+let ringLift = 0;
+function setRingLift(px){
+  if(px===ringLift) return;
+  ringLift = px;
+  [ringStageEl,$("#ringFloor")].forEach(e=>{ e.style.transition = reduce.matches ? "none" : "transform .38s var(--ease)"; e.style.transform = (e===ringStageEl?"":"translateX(-50%) ") + `translateY(${-px}px)`; });
+}
 function placeRoomPop(){
   if(!rpopFor) return;
-  const a = (rpopBtn && rpopBtn.isConnected ? rpopBtn : ringStageEl.querySelector(`.rc[data-room-id="${rpopFor}"] [data-change]`));
-  if(!a) return;
-  const b = a.getBoundingClientRect(), W = rpopEl.offsetWidth, H = rpopEl.offsetHeight, M = 12;
-  let left = Math.min(Math.max(M, b.right - W), innerWidth - W - M);
-  let top = b.bottom + 8;
-  if(top + H > innerHeight - M){ const up = b.top - 8 - H; top = up >= M ? up : Math.max(M, innerHeight - M - H); }
+  const card = ringStageEl.querySelector(`.rc[data-room-id="${rpopFor}"] .rc-in`);
+  if(!card) return;
+  const M = 12, G = 12, r0 = card.getBoundingClientRect();
+  const now = -(new DOMMatrix(getComputedStyle(ringStageEl).transform).m42 || 0);        /* the lift in force right now (it animates) */
+  const c = {left:r0.left, right:r0.right, width:r0.width, top:r0.top+now, bottom:r0.bottom+now};   /* the card with the ring at rest */
+  rpopEl.style.width = ""; rpopEl.style.maxHeight = "";
+  const W = Math.min(rpopEl.offsetWidth || 352, innerWidth - 2*M), H = Math.min(rpopEl.scrollHeight, innerHeight - 2*M);
+  const topBar = (document.querySelector(".picker-top")||{offsetHeight:70}).offsetHeight;
+  let left, top, w = W, mh = "";
+  const below = innerHeight - c.bottom - G - M;
+  const right = innerWidth - c.right - G - M, leftSp = c.left - G - M;
+  const natural = rpopEl.scrollHeight;
+  if(natural <= below){ left = Math.min(Math.max(M, c.left + (c.width-W)/2), innerWidth-W-M); top = c.bottom + G; setRingLift(0); }
+  else if(Math.max(right,leftSp) >= 300){
+    const onRight = right >= leftSp - 40; w = Math.min(W, Math.max(right,leftSp));
+    left = onRight ? c.right + G : c.left - G - w;
+    top = Math.min(Math.max(topBar + 4, c.top), innerHeight - M - Math.min(natural, innerHeight - 2*M));
+    mh = (innerHeight - M - top) + "px"; setRingLift(0);
+  } else {
+    /* lift the ring until the picker fits below the card (never past the top bar) */
+    const need = natural + G + M - (innerHeight - c.bottom);
+    const lift = Math.max(0, Math.min(need, c.top - topBar - 6));
+    setRingLift(lift);
+    const nb = c.bottom - lift;
+    left = Math.min(Math.max(M, c.left + (c.width-W)/2), innerWidth-W-M); top = nb + G;
+    mh = Math.max(180, innerHeight - M - top) + "px";
+  }
+  rpopEl.style.width = w + "px"; rpopEl.style.maxHeight = mh || (innerHeight - 2*M) + "px";
   rpopEl.style.left = left + "px"; rpopEl.style.top = top + "px";
 }
 function openRoomPop(id, btn){
@@ -2297,6 +2363,7 @@ function openRoomPop(id, btn){
 function closeRoomPop(){
   if(!rpopFor) return;
   rpopFor = null; rpopBtn = null;
+  setRingLift(0);
   rpopEl.classList.remove("open");
   const g = window.__glassIsland; if(g && typeof g.unmount==="function") try{ g.unmount(rpopEl); }catch(e){}
   rpopEl.innerHTML = "";
@@ -2350,12 +2417,21 @@ function drawRing(){
     el.dataset.front = String(isFront);
     el.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${(face+wob).toFixed(2)}deg)`;
     el.style.setProperty("--dn", String(sm(.2,.8,ad).toFixed(3)));     /* name dot shows only when the words are not */
+    const fr = 1 - sm(.12,.62,ad);                                     /* content shows on the front card only, and fades in as a card turns to the front */
+    el.style.setProperty("--fr", fr.toFixed(3));
+    const rm = el.querySelector(".rmore");
+    if(rm){
+      if(!el._mh || el._mhw !== el.offsetWidth){ rm.style.height = ""; el._mh = rm.firstElementChild.offsetHeight; el._mhw = el.offsetWidth; }
+      rm.style.height = (el._mh * fr).toFixed(1) + "px";
+      const off = fr < .5;
+      if(rm.inert !== off) rm.inert = off;
+    }
     el.style.setProperty("--sh", (1 - .55*Math.min(ad,1.2)/1.2).toFixed(3));
     const op = wide() ? (1 - sm(1.5,2.1,ad)) : (ad < .5 ? 1 : 0);
     el.style.opacity = op.toFixed(3);
     el.style.zIndex = String(Math.round(100 - ad*10));
     el.style.pointerEvents = op < 0.2 ? "none" : "auto";
-    el.style.filter = ad < .05 ? "none" : `brightness(${(1-.1*Math.min(ad,2)).toFixed(3)})`;
+    el.style.filter = ad < .05 ? "none" : `brightness(${(1-.12*Math.min(ad,1.6)).toFixed(3)})`;
   });
   const id = list[fi];
   if(id){
@@ -2405,6 +2481,7 @@ addEventListener("pointerup", ()=>{
 });
 pickerEl.addEventListener("wheel", e=>{
   if(!state.pickerOpen || state.pickerListMode) return;
+  if(e.target.closest && e.target.closest(".rpop")) return;      /* the picker scrolls on its own */
   e.preventDefault();
   if(Math.abs(e.deltaY) > 4 || Math.abs(e.deltaX) > 4){
     ringS.t += Math.sign(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);
@@ -2436,7 +2513,6 @@ deck.addEventListener("click", e=>{
   if(t.id==="post"){ post(); return; }
   const a = d.act;
   if(a==="primary"||a==="secondary") resolve(a);
-  else if(a==="link") seeEvidence();
   else if(a==="undo") undo();
 });
 deck.addEventListener("input", e=>{
@@ -2628,7 +2704,7 @@ addEventListener("resize", ()=>{
     if(swapping) return;
     if(wide()!==wasWide){ wasWide=wide(); paintCurrent(); }
     else if(cur){ fit(cur); }
-    if(state.pickerOpen){ drawRing(); placeRoomPop(); }
+    if(state.pickerOpen){ ringStageEl.querySelectorAll('.rc').forEach(c=>{ c._mh = 0; }); drawRing(); placeRoomPop(); }
   }, 80);
 });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if(cur&&!swapping) fit(cur); });
@@ -2665,24 +2741,6 @@ function tick(ts){
   requestAnimationFrame(tick);
 }
 
-/* ---------- Draft-only switch: Tasks layout A / B (lives in the option switcher; hidden with ?clean=1) ---------- */
-function setTasksLayout(v){
-  if(v!=="A" && v!=="B") return;
-  state.tl = v;
-  document.querySelectorAll("[data-tl]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.tl===v)));
-  if(cur && !swapping && state.view==="tasks") paintCurrent(false);
-}
-document.addEventListener("DOMContentLoaded", ()=>{
-  const box = document.querySelector(".rx-switch ul"); if(!box) return;
-  const st = document.createElement("style");
-  st.textContent = ".rx-switch .rx-tl{padding:6px 10px;border-top:1px solid #111;display:flex;gap:6px;align-items:center;white-space:nowrap}.rx-switch .rx-tl button{display:inline-block;padding:3px 7px;border:1px solid #111}.rx-switch .rx-tl button[aria-pressed=true]{background:#111;color:#fff}";
-  document.head.appendChild(st);
-  const li = document.createElement("li"); li.className = "rx-tl";
-  li.innerHTML = `<span>Tasks:</span><button type="button" data-tl="A" aria-pressed="${state.tl==="A"}">A list</button><span>/</span><button type="button" data-tl="B" aria-pressed="${state.tl==="B"}">B by person</button>`;
-  li.addEventListener("click", e=>{ const b = e.target.closest("[data-tl]"); if(b) setTasksLayout(b.dataset.tl); });
-  box.appendChild(li);
-});
-
 /* ---------- Boot ---------- */
 const h0 = location.hash.slice(1);
 state.room = ROOMS[h0] ? h0 : "pro-launch";
@@ -2701,7 +2759,7 @@ window.__draft = {
   picker: (open, listMode) => { if(open) openPicker(listMode); else closePicker(); },
   dec: (ref) => showDec(ref,1),
   ringAt: (x) => { ringS.x=ringS.t=x; ringS.v=0; drawRing(); },
-  state, tasksLayout: setTasksLayout
+  state
 };
 })();
 </script>
