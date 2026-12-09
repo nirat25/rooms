@@ -1,33 +1,25 @@
-# Glass room (round 6)
+# Glass room (round 6, fix pass)
 
-Open `index.html` (add `?clean=1` to hide the option switcher, `?noclaim` to skip the auto claim). Sample data only, from `../shared/room-content.js`. Plates come from `../glass-office/plates/`.
+Open `index.html` (`?clean=1` hides the option switcher, `?noclaim` skips the auto claim). Sample data only (`../shared/room-content.js`). Plates come from `../glass-office/plates/`.
 
 ## Layout (1440 x 900)
-- Backdrop: the room plate, full bleed, 4 px blur, light warm veil, damped pointer parallax (off for reduced motion).
-- Top bar: "Acme / Pro launch" room switcher on the left, the viewer's disc on the right. Nothing else.
-- Centre panel (about 677 px): decision tabs, then "Needs you" (headline 34 px, reason, signature, two buttons, "See the evidence"), then the decision (statement, options with the cut one struck through, evidence 3 for / 2 against, Lena's concern, checks C-1 and C-2), then "Also waiting on you". It scrolls inside.
-- Left panel: Messages, signed, newest first, with a composer ("as Maya · Claude"). Right panel: Tasks (Open, Claimed, Done). Both turned 12 degrees toward the centre, 70 px deeper.
-- Bottom: a glass ornament with four discs. Hover or focus shows each person's AIs and machines.
-- Every contribution uses one signature: a two-initial disc, then "Sam · Cursor on sam-mbp" ("Dev · Codex in the cloud").
-- Red is used only for the "Needs you" marker (and the same marker in the room menu).
+- Backdrop: the plate, sharp (no blur, no veil), top-aligned so the ceiling light slot, the glass wall and tree, the back-right door and the floor all stay visible. Damped pointer parallax (off for reduced motion).
+- Top left: one glass bar, "Acme" then the room tabs (Pro launch, Onboarding, EU billing, Hiring, Leads with a lock). Current room filled; rooms that need you carry the red dot. A "Back to room Esc" pill appears when a panel is focused. Top right: Maya's disc.
+- Centre column (in front of the back wall): a small "Needs you · 1" glass card (question, reason, signature, two actions, "See the evidence"), then the "Decisions" panel (header "What the team agreed, and why.", tabs, the decision, checks, waiting items).
+- Left panel "Messages" (in front of the glass wall) and right panel "Tasks" (in front of the right wall). Frames tilt 5 degrees; text stays flat. Each has a title, one plain line and a count. Side panels show a compact summary and an "Open" affordance on the header; click anywhere on them to focus.
+- Focus: Messages gets the composer; Tasks gets a detail pane. The Needs-you card and its actions also work from the side summary.
+- Dock: each person with their AIs, plus "holds T-n" from claimed tasks. No presence or online state.
+- Leads room (people only): banner "People only. No AI can read or write in this room.", "Decision log" across rooms (click a row to walk to that room and its decision), "Leads notes" signed without an AI, "Private decisions". Corridor shows a small lock plate on the last door.
+- Below 1180 px: one column, bottom switcher (Decisions, Messages, Tasks with counts), no overlap, room tabs scroll sideways.
 
 ## Glass
-Warm white tint at 66% (60% on side panels), 28 px backdrop blur with saturate 1.25, 1 px white border, inset top highlight plus a 1 px specular line, long soft shadow, 26 px radius. Refraction only at the rim: a masked 8 px ring with an SVG displacement filter (`#rimfx`, scale 9), applied in Chromium only. Other browsers get the plain glass. No glow.
+Warm white tint at 80%, 22 px backdrop blur, one 1 px white rim, one specular line on the top edge, soft contact shadow on the floor under each panel. No displacement filter.
 
 ## Motion
-- Focus: click a side panel, or press the left or right arrow. It swings to the centre and grows; the old centre panel moves to that side, turned and smaller. 600 ms, ease-out, no bounce. Esc returns.
-- Depth: side panels sit at translateZ -70 px with content at 0.92 opacity.
-- Claim: 2 s after load, T-5 Billing FAQ slides from Open to Claimed, signed "Dev · Codex in the cloud", and a message is posted.
-- Room walk: open the menu or press `[` and `]`. Panels drift back and fade, the plate dollies toward the glass door, cross-fades through the corridor plate, then into the next plate; panels drift in. About 2 s. The hash follows and Back works. Reduced motion: a 0.5 s cross-fade.
-- Hooks: `window.__draft.focus(panel)`, `walk(from, to, t)`, `room(id)`, `claim(t)`.
-
-## Phone (390)
-One column of glass cards: Needs you, The decision, Tasks, Messages. Sticky composer at the bottom. Room switcher in the top bar. No 3D.
+Focus swing 600 ms ease-out; claim of T-5 at 2 s; the room walk (room, door, corridor, next room, about 2 s, hash and Back work, reduced motion cross-fades). Hooks: `window.__draft.focus / walk / room / claim`.
 
 ## Known gaps
-- Fonts load from Google Fonts; offline they fall back to a generic sans.
-- Rim refraction shows tiny edge artefacts in places; it is subtle and Chromium only.
-- Side panels cannot be used until focused (a click focuses them first).
-- The room is calm but strongly softened; the plate is mainly a setting. The Messages list ends in a half row above the composer when scrolled (it scrolls under it).
-- Safari and Firefox, a real touch device, and screen readers were not tested.
-- Sample data only. Dates in the sample run across Dec 2026 to Feb 2027.
+- `hiring-2.jpg` does not exist yet. Hiring uses `onboarding.jpg` until it does (the page probes for it and swaps it in); it needs its own framing check.
+- Leads uses `hiring.jpg` with a lower panel top (206 px) to clear the ceiling slats.
+- Coverage is about 62% at 1440, with the room visible around and between panels.
+- Fonts load from Google Fonts. Safari, Firefox, real touch devices and screen readers were not tested.
