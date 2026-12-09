@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TokenForm } from "@/components/TokenForm";
 import { Page, Section, linkClass, quietButtonClass } from "@/components/ui";
-import { VENDOR_LABELS } from "@/lib/mcp-config";
+import { VENDOR_LABELS, createdFromId } from "@/lib/mcp-config";
 import { loadTeamAccess } from "@/server/access";
 import { revokeTokenAction } from "@/server/actions";
 
@@ -21,6 +21,13 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
         </Link>
       </p>
 
+      <p>
+        <Link href={`/t/${team.slug}/connect`} className={linkClass}>
+          Connect another AI
+        </Link>{" "}
+        walks you through the setup step by step.
+      </p>
+
       <Section title="Create a token">
         <p className="text-muted">One token per AI per machine. It acts as you, in {team.name} only.</p>
         <TokenForm team={team.slug} />
@@ -37,6 +44,7 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
                   <p className="font-medium">{a.label}</p>
                   <p className="text-sm text-muted">
                     {VENDOR_LABELS[a.vendor]} on {a.machine} · {a.revokedAt ? `revoked ${a.revokedAt.slice(0, 10)}` : "active"}
+                    {createdFromId(a.id) ? ` · created ${createdFromId(a.id)}` : ""}
                   </p>
                 </div>
                 {a.revokedAt ? null : (

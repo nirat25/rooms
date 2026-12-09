@@ -170,7 +170,15 @@ function PeopleSheet({
               {p.ais.length ? (
                 <span className="rs-ais">{p.ais.map((a) => (a.machine ? `${a.vendor} on ${a.machine}` : a.vendor)).join(", ")}</span>
               ) : (
-                <span className="rs-ais">No AI connected</span>
+                <span className="rs-ais">
+                  No AI connected
+                  {p.id === shell.viewer.id ? (
+                    <>
+                      {" "}
+                      <a href={`/t/${team.slug}/connect`}>Connect yours</a>
+                    </>
+                  ) : null}
+                </span>
               )}
             </span>
           </li>
