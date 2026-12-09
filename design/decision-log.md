@@ -245,5 +245,16 @@ Decided (orchestrator, within the owner's answers):
 - Tasks: the next pass shows two calmer layouts to choose from (A: one list in status sections; B: grouped by who holds the task). The owner picks.
 - Why the glass controls fell back: the round-8c brief asked for filter tokens inside the search field and a filter popover, which the kit's search and tabs do not do, and it described Claim and Post as plain buttons. The builder followed the brief. Next pass: extend the island instead of replacing it.
 
+### Owner answers to the round-8d critique (9 Dec 2026)
+Owner: "Yeah, agree on the first fix. No change. I don't think we should make the change quieter. It's appropriate. What does it mean, like, "24 icon grid" as generic? What would it suggest? When you say "quieter," maybe we can. If you can come up with anything better, but I don't know if "quieter" would really help. It is fine. It's not overwhelming me. I agree on the empty area below the panel. We can move the panel a little lower so it doesn't really touch the strip light, but other than that, I don't know what else we could change. For number 4, I agree on both. Let's see how we can fix it. Number 5 also, I agree. Let's fix that. Number 6, I agree with everything. Let's fix them. I like this by status view. By person might be very unorganised. Let's run one more pass."
+
+Decided (orchestrator, within the owner's answers):
+- Ring side cards: photo and room name only, dimmed. Only the front card has a button.
+- "Change" keeps its weight. The picker improves without getting quieter: it opens below the card (never over the title), the photo row leads, and icons show a "Suggested" row picked from the room name before the full library.
+- Panels sit lower so the top edge clears the ceiling light strip. Short views reach down toward the table line. Views keep their own size.
+- Decisions: the status follows your own state, one evidence entry point, no helper sentence, AI names without the sparkle.
+- Tasks: layout A (by status) only; layout B is removed.
+- Messages: all critic fixes; AI and system items show by default.
+
 ## Open
 - Round 8 follow-up: address the 9 Dec post-Pass-3 owner feedback above (see `design/round-8-status.md` §7).
