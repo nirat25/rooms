@@ -82,15 +82,15 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   await expect(sam.getByTestId("token-value")).toHaveCount(0);
   await expect(sam.locator("body")).not.toContainText(token);
   await expect(sam.getByText("Sam's Cursor")).toBeVisible();
-  await expect(sam.getByText("Cursor on sam-mbp · active")).toBeVisible();
+  await expect(sam.getByText(/Cursor on sam-mbp · created/)).toBeVisible();
 
   // Alex cannot see Sam's token; revoke it.
   await alex.goto(`/t/${team}/tokens`);
   await expect(alex.getByText("Sam's Cursor")).toHaveCount(0);
 
-  await sam.getByRole("button", { name: "Revoke Sam's Cursor" }).click();
-  await expect(sam.getByText(/Cursor on sam-mbp · revoked/)).toBeVisible();
-  await expect(sam.getByRole("button", { name: /Revoke/ })).toHaveCount(0);
+  await sam.getByRole("button", { name: "Disconnect Sam's Cursor" }).click();
+  await expect(sam.getByText(/disconnected/)).toBeVisible();
+  await expect(sam.getByRole("button", { name: /Disconnect/ })).toHaveCount(0);
 
   await samCtx.close();
   await alexCtx.close();

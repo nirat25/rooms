@@ -5,20 +5,39 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { GlassButton } from "@/ui";
 import type { FormState } from "@/server/actions";
-import type { ConnectionStatus } from "@/app/t/[team]/connect/status";
-import { CONNECT_CHOICES, VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
-import type { Vendor } from "@rooms/core";
+import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/status";
+import { CONNECT_APPS, VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
+import { VENDORS, type Vendor } from "@rooms/core";
 import { Explainer } from "./Explainer";
 
-type CreateAction = (prev: FormState, fd: FormData) => Promise<FormState>;
-type CheckAction = (team: string, vendor: string, machine: string) => Promise<ConnectionStatus>;
+export interface RoomChoice {
+  slug: string;
+  name: string;
+}
 
-function CopyButton({ value, label }: { value: string; label: string }) {
+type FormAction = (prev: FormState, fd: FormData) => Promise<FormState>;
+
+const POLL_MS = 3000;
+const POLL_LIMIT_MS = 10 * 60 * 1000;
+
+function CopyButton({
+  value,
+  label,
+  idle = "Copy",
+  variant = "quiet",
+  size = "sm",
+}: {
+  value: string;
+  label: string;
+  idle?: string;
+  variant?: "primary" | "secondary" | "quiet";
+  size?: "md" | "sm";
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <GlassButton
-      variant="quiet"
-      size="sm"
+      variant={variant}
+      size={size}
       aria-label={label}
       onClick={() => {
         void navigator.clipboard.writeText(value).then(() => {
@@ -27,75 +46,252 @@ function CopyButton({ value, label }: { value: string; label: string }) {
         });
       }}
     >
-      {copied ? "Copied" : "Copy"}
+      {copied ? "Copied" : idle}
     </GlassButton>
+  );
+}
+
+function RoomSelect({ id, rooms, value, onChange }: { id: string; rooms: RoomChoice[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <>
+      <label htmlFor={id} className="cn-label">
+        Room
+      </label>
+      <select id={id} className="cn-input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {rooms.map((r) => (
+          <option key={r.slug} value={r.slug}>
+            {r.name}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/** Fallback 1: a read link the AI can open as a web page. */
+function ReadLinkFallback({ team, rooms, action }: { team: string; rooms: RoomChoice[]; action: FormAction }) {
+  const [room, setRoom] = useState(rooms[0]?.slug ?? "");
+  const [state, formAction, pending] = useActionState(action, {} as FormState);
+  return (
+    <div className="cn-fallback">
+      <h3>Share a room link</h3>
+      <p className="cn-quiet">
+        Any AI that can open web pages can read the room from this link. It can only read, and anyone with the link can read the room until you remove
+        it.
+      </p>
+      {state.readLinkUrl ? (
+        <div className="cn-code-row">
+          <code className="cn-code" data-testid="read-link-url">
+            {state.readLinkUrl}
+          </code>
+          <CopyButton value={state.readLinkUrl} label="Copy room link" />
+        </div>
+      ) : (
+        <form action={formAction} className="cn-form">
+          <input type="hidden" name="team" value={team} />
+          <input type="hidden" name="room" value={room} />
+          <RoomSelect id="cn-link-room" rooms={rooms} value={room} onChange={setRoom} />
+          {state.error ? (
+            <p role="alert" className="cn-error">
+              {state.error}
+            </p>
+          ) : null}
+          <GlassButton type="submit" variant="secondary" disabled={pending}>
+            {pending ? "Working" : "Create room link"}
+          </GlassButton>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/** Fallback 2: a text brief to paste into any chat. */
+function BriefFallback({ team, rooms, action }: { team: string; rooms: RoomChoice[]; action: (team: string, room: string) => Promise<BriefResponse> }) {
+  const [room, setRoom] = useState(rooms[0]?.slug ?? "");
+  const [state, setState] = useState<{ copied?: boolean; error?: string }>({});
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="cn-fallback">
+      <h3>Copy the room brief</h3>
+      <p className="cn-quiet">Paste the brief into any chat with your AI. Then paste your AI&apos;s answer into the room&apos;s Messages yourself.</p>
+      <div className="cn-form">
+        <RoomSelect id="cn-brief-room" rooms={rooms} value={room} onChange={(v) => { setRoom(v); setState({}); }} />
+        <GlassButton
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void action(team, room)
+              .then(async (r) => {
+                if (r.text) {
+                  await navigator.clipboard.writeText(r.text);
+                  setState({ copied: true });
+                } else setState({ error: r.error ?? "Could not make the brief." });
+              })
+              .catch(() => setState({ error: "Could not make the brief." }))
+              .finally(() => setBusy(false));
+          }}
+        >
+          {busy ? "Working" : "Copy room brief"}
+        </GlassButton>
+        {state.copied ? (
+          <p role="status" className="cn-ok" data-testid="brief-copied">
+            Brief copied.
+          </p>
+        ) : null}
+        {state.error ? (
+          <p role="alert" className="cn-error">
+            {state.error}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** For developers: a personal key for one AI on one machine, shown once. */
+function DeveloperPath({ team, teamName, action }: { team: string; teamName: string; action: FormAction }) {
+  const [vendor, setVendor] = useState<Vendor>("claude-code");
+  const [state, formAction, pending] = useActionState(action, {} as FormState);
+  const created = state.token;
+  const config = created ? buildMcpConfig(created.vendor as Vendor, created.url, created.value) : null;
+  return (
+    <div className="cn-dev">
+      <p className="cn-quiet">
+        Use this when your app cannot sign in. Make one token for each AI on each machine. It acts as you, in {teamName} only.
+      </p>
+      {created && config ? (
+        <>
+          <p className="cn-quiet">
+            {VENDOR_LABELS[created.vendor as Vendor]} on {created.machine}. Copy the token now. It is shown once and cannot be recovered.
+          </p>
+          <div className="cn-code-row">
+            <code className="cn-code" data-testid="token-value">
+              {created.value}
+            </code>
+            <CopyButton value={created.value} label="Copy token" />
+          </div>
+          {config.limit ? (
+            <p className="cn-limit" role="note">
+              {config.limit}
+            </p>
+          ) : null}
+          <p className="cn-quiet">{config.where}</p>
+          <div className="cn-code-row">
+            <pre className="cn-code" data-testid="config-text">
+              {config.text}
+            </pre>
+            <CopyButton value={config.text} label="Copy setup" />
+          </div>
+        </>
+      ) : (
+        <form action={formAction} className="cn-form">
+          <input type="hidden" name="team" value={team} />
+          <label htmlFor="cn-dev-vendor" className="cn-label">
+            AI
+          </label>
+          <select id="cn-dev-vendor" name="vendor" className="cn-input" value={vendor} onChange={(e) => setVendor(e.target.value as Vendor)}>
+            {VENDORS.map((v) => (
+              <option key={v} value={v}>
+                {VENDOR_LABELS[v]}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="cn-machine" className="cn-label">
+            Machine name
+          </label>
+          <input id="cn-machine" name="machine" required maxLength={100} autoComplete="off" placeholder="Maya's MacBook" className="cn-input" />
+          <p className="cn-quiet">It shows next to what this AI posts.</p>
+          {state.error ? (
+            <p role="alert" className="cn-error">
+              {state.error}
+            </p>
+          ) : null}
+          <GlassButton type="submit" variant="primary" disabled={pending}>
+            {pending ? "Working" : "Create a token"}
+          </GlassButton>
+        </form>
+      )}
+    </div>
   );
 }
 
 export function ConnectFlow({
   team,
   teamName,
-  roomSlug,
+  address,
+  openedAt,
+  rooms,
   createAction,
+  readLinkAction,
   checkAction,
+  briefAction,
 }: {
   team: string;
   teamName: string;
-  roomSlug: string | null;
-  createAction: CreateAction;
-  checkAction: CheckAction;
+  address: string;
+  openedAt: string;
+  rooms: RoomChoice[];
+  createAction: FormAction;
+  readLinkAction: FormAction;
+  checkAction: (team: string, since: string) => Promise<ConnectionStatus>;
+  briefAction: (team: string, room: string) => Promise<BriefResponse>;
 }) {
-  const [vendor, setVendor] = useState<Vendor>("claude-code");
-  const [state, formAction, pending] = useActionState(createAction, {} as FormState);
+  const [vendor, setVendor] = useState<Vendor>("claude");
   const [connected, setConnected] = useState<ConnectionStatus | null>(null);
-  const created = state.token;
-  const config = created ? buildMcpConfig(created.vendor as Vendor, created.url, created.value) : null;
-  const choice = CONNECT_CHOICES.find((c) => c.vendor === vendor)!;
+  const app = CONNECT_APPS.find((c) => c.vendor === vendor)!;
+  const steps = app.steps(address);
 
-  // One-time setup check: poll until this token's AI has posted, then stop.
+  // Watch for a new AI of this person in this team: either way of connecting counts. Stop when found or after 10 minutes.
   useEffect(() => {
-    if (!created || connected) return;
+    if (connected) return;
     let live = true;
+    const started = Date.now();
     const tick = async () => {
+      if (Date.now() - started > POLL_LIMIT_MS) return clearInterval(id);
       try {
-        const r = await checkAction(team, created.vendor, created.machine);
+        const r = await checkAction(team, openedAt);
         if (live && r.connected) setConnected(r);
       } catch {
         /* keep waiting */
       }
     };
-    const id = setInterval(tick, 2000);
-    void tick();
+    const id = setInterval(tick, POLL_MS);
     return () => {
       live = false;
       clearInterval(id);
     };
-  }, [created, connected, team, checkAction]);
-
-  const waiting = created && !connected;
-  const ask = roomSlug
-    ? `Use Rooms to post a message in the room "${roomSlug}" that says: hello from my AI.`
-    : "Use Rooms to list my rooms.";
+  }, [connected, team, openedAt, checkAction]);
 
   return (
     <div className="cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
       <div className="cn-scroll">
         <article className="cn-sheet" aria-labelledby="cn-title">
           <p className="cn-back">
-            <Link href={`/t/${team}`}>Back to {teamName}</Link> <span aria-hidden>·</span> <Link href={`/t/${team}/tokens`}>Your tokens</Link>
+            <Link href={`/t/${team}`}>Back to {teamName}</Link> <span aria-hidden>·</span> <Link href={`/t/${team}/tokens`}>Your connected AIs</Link>
           </p>
-          <h1 id="cn-title">Connect your AI</h1>
-          <p className="cn-lede">Your AI stays on your machine. It reads the rooms you are in and posts back under its own name.</p>
-
-          <Explainer />
+          <h1 id="cn-title">Connect your AI in 3 steps</h1>
+          <p className="cn-lede">Your AI reads what the room needs and posts back, signed with your name.</p>
 
           <section className="cn-step" aria-labelledby="cn-s1">
             <h2 id="cn-s1">
-              <span className="cn-num">1</span> Pick your AI
+              <span className="cn-num">1</span> Copy the address
             </h2>
-            <fieldset className="cn-choices" disabled={!!created}>
-              <legend className="cn-sr">Your AI</legend>
-              {CONNECT_CHOICES.map((c) => (
+            <div className="cn-address">
+              <code className="cn-code" data-testid="address">
+                {address}
+              </code>
+              <CopyButton value={address} label="Copy address" idle="Copy address" variant="primary" size="md" />
+            </div>
+          </section>
+
+          <section className="cn-step" aria-labelledby="cn-s2">
+            <h2 id="cn-s2">
+              <span className="cn-num">2</span> Pick your app
+            </h2>
+            <fieldset className="cn-choices">
+              <legend className="cn-sr">Your app</legend>
+              {CONNECT_APPS.map((c) => (
                 <label key={c.vendor} className="cn-choice">
                   <input type="radio" name="ai" value={c.vendor} checked={vendor === c.vendor} onChange={() => setVendor(c.vendor)} />
                   <span className="cn-choice-name">{c.name}</span>
@@ -105,86 +301,59 @@ export function ConnectFlow({
             </fieldset>
           </section>
 
-          <section className="cn-step" aria-labelledby="cn-s2">
-            <h2 id="cn-s2">
-              <span className="cn-num">2</span> Name this machine
-            </h2>
-            {created ? (
-              <>
-                <p className="cn-quiet">
-                  {VENDOR_LABELS[created.vendor as Vendor]} on {created.machine}. Copy the token now. It is shown once and cannot be recovered.
-                </p>
-                <div className="cn-code-row">
-                  <code className="cn-code" data-testid="token-value">
-                    {created.value}
-                  </code>
-                  <CopyButton value={created.value} label="Copy token" />
-                </div>
-              </>
-            ) : (
-              <form action={formAction} className="cn-form">
-                <input type="hidden" name="team" value={team} />
-                <input type="hidden" name="vendor" value={vendor} />
-                <label htmlFor="cn-machine">Machine name</label>
-                <input id="cn-machine" name="machine" required maxLength={100} autoComplete="off" placeholder="Maya's MacBook" className="cn-input" />
-                <p className="cn-quiet">It shows next to what this AI posts. One token per AI per machine; it acts as you, in {teamName} only.</p>
-                {state.error ? (
-                  <p role="alert" className="cn-error">
-                    {state.error}
-                  </p>
-                ) : null}
-                <GlassButton type="submit" variant="primary" disabled={pending}>
-                  {pending ? "Working" : "Create a token"}
-                </GlassButton>
-              </form>
-            )}
-          </section>
-
           <section className="cn-step" aria-labelledby="cn-s3">
             <h2 id="cn-s3">
-              <span className="cn-num">3</span> Add it to {choice.name}
+              <span className="cn-num">3</span> Add it to {app.name}
             </h2>
-            {config ? (
-              <>
-                {config.limit ? (
-                  <p className="cn-limit" role="note">
-                    {config.limit}
-                  </p>
-                ) : null}
-                <p className="cn-quiet">{config.where}</p>
-                <div className="cn-code-row">
-                  <pre className="cn-code" data-testid="config-text">
-                    {config.text}
-                  </pre>
-                  <CopyButton value={config.text} label="Copy setup" />
-                </div>
-              </>
+            <ol className="cn-steps" data-testid="app-steps">
+              {steps.map((s, i) => (
+                <li key={i}>
+                  <span>{s.text}</span>
+                  {s.code ? (
+                    <span className="cn-code-row">
+                      <pre className="cn-code">{s.code}</pre>
+                      <CopyButton value={s.code} label={`Copy step ${i + 1}`} />
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+            <p className="cn-limit" role="note">
+              {app.limit}
+            </p>
+          </section>
+
+          <section className="cn-status" aria-label="Connection check">
+            {connected ? (
+              <div role="status" data-testid="connected">
+                <p className="cn-ok">Connected ✓ {connected.who} can now read and post in your rooms.</p>
+                <p className="cn-quiet">Try it: ask your AI &ldquo;What is waiting for me in Rooms?&rdquo;</p>
+              </div>
             ) : (
-              <p className="cn-quiet">The setup text for {choice.name} appears here after you create a token.</p>
+              <p className="cn-quiet" role="status">
+                This page watches for your AI and says Connected when it arrives.
+              </p>
             )}
           </section>
 
-          <section className="cn-step" aria-labelledby="cn-s4">
-            <h2 id="cn-s4">
-              <span className="cn-num">4</span> Test the connection
-            </h2>
-            {connected ? (
-              <p className="cn-ok" role="status" data-testid="connected">
-                Connected: {connected.who}
-              </p>
-            ) : waiting ? (
-              <div role="status">
-                <p>Waiting for your AI. Restart it if it was open, then ask:</p>
-                <div className="cn-code-row">
-                  <code className="cn-code">{ask}</code>
-                  <CopyButton value={ask} label="Copy question" />
-                </div>
-                {roomSlug ? null : <p className="cn-quiet">You have no room that allows AIs yet. Create one in the hallway for a full test.</p>}
-              </div>
+          <Explainer />
+
+          <details className="cn-fold" data-testid="fallbacks">
+            <summary>If your app has no connectors</summary>
+            {rooms.length === 0 ? (
+              <p className="cn-quiet">You are in no room that allows AIs yet. Create a room in the hallway, then come back.</p>
             ) : (
-              <p className="cn-quiet">This page waits for your AI&apos;s first post, then says Connected.</p>
+              <>
+                <ReadLinkFallback team={team} rooms={rooms} action={readLinkAction} />
+                <BriefFallback team={team} rooms={rooms} action={briefAction} />
+              </>
             )}
-          </section>
+          </details>
+
+          <details className="cn-fold" data-testid="dev-fold">
+            <summary>For developers</summary>
+            <DeveloperPath team={team} teamName={teamName} action={createAction} />
+          </details>
         </article>
       </div>
     </div>

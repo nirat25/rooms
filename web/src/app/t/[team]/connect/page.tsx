@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import { ConnectFlow } from "@/components/connect/ConnectFlow";
+import { ConnectFlow, type RoomChoice } from "@/components/connect/ConnectFlow";
+import { mcpUrl } from "@/lib/mcp-config";
 import { loadTeamAccess } from "@/server/access";
-import { createTokenAction } from "@/server/actions";
-import { checkConnectionAction } from "./status";
+import { createReadLinkAction, createTokenAction } from "@/server/actions";
+import { checkConnectionAction, roomBriefAction } from "./status";
 
 export const dynamic = "force-dynamic";
 
@@ -10,22 +11,23 @@ export default async function ConnectPage({ params }: { params: Promise<{ team: 
   const { team: teamSlug } = await params;
   const t = await loadTeamAccess(teamSlug);
   if (!t) notFound();
-  // A room the person is in that allows AIs: the setup check asks the AI to post there.
-  let roomSlug: string | null = null;
+  // Rooms this person is in and that are still open. People-only rooms have no read link and no brief for an AI.
+  const rooms: RoomChoice[] = [];
   for (const room of await t.store.listRooms(t.team.id)) {
-    if (room.peopleOnly) continue;
-    if (await t.store.isRoomMember(room.id, t.person.id)) {
-      roomSlug = room.slug;
-      break;
-    }
+    if (room.archivedAt || room.peopleOnly) continue;
+    if (await t.store.isRoomMember(room.id, t.person.id)) rooms.push({ slug: room.slug, name: room.name });
   }
   return (
     <ConnectFlow
       team={t.team.slug}
       teamName={t.team.name}
-      roomSlug={roomSlug}
+      address={mcpUrl(process.env.NEXTAUTH_URL)}
+      openedAt={new Date().toISOString()}
+      rooms={rooms}
       createAction={createTokenAction}
+      readLinkAction={createReadLinkAction}
       checkAction={checkConnectionAction}
+      briefAction={roomBriefAction}
     />
   );
 }

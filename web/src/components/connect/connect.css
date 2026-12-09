@@ -244,3 +244,85 @@ fieldset:disabled .cn-choice {
     flex-direction: column;
   }
 }
+
+.cn-address {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.cn-address .cn-code {
+  font-size: 15px;
+  padding: 14px 16px;
+}
+.cn-address > :last-child {
+  align-self: flex-start;
+}
+.cn-steps {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  list-style: decimal;
+  display: grid;
+  gap: 12px;
+  font-size: var(--t-item);
+}
+.cn-steps li > span:first-child {
+  display: block;
+}
+.cn-steps .cn-code-row {
+  display: flex;
+  margin-top: 8px;
+}
+.cn-status {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--sheet-card);
+  border: 1px solid var(--line);
+}
+.cn-status p {
+  margin: 0;
+}
+.cn-status [role="status"] .cn-quiet {
+  margin-top: 4px;
+}
+.cn-fold {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.cn-fold > summary {
+  cursor: pointer;
+  font-size: var(--t-panel);
+  font-weight: 600;
+}
+.cn-fold > summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.cn-fold[open] > summary {
+  margin-bottom: 12px;
+}
+.cn-fallback {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--sheet-card);
+  border: 1px solid var(--line);
+}
+.cn-fallback h3 {
+  margin: 0 0 4px;
+  font-size: var(--t-item);
+  font-weight: 600;
+}
+.cn-fallback .cn-form,
+.cn-dev .cn-form {
+  margin-top: 8px;
+}
+.cn-label {
+  font-size: var(--t-meta);
+  font-weight: 600;
+}
+.cn-choices {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}

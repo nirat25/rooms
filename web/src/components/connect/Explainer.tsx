@@ -18,9 +18,8 @@ export function Explainer() {
         <circle className="cn-dot cn-dot-out" cx="108" cy="48" r="3.5" fill="currentColor" />
         </svg>
       <p>
-        Your AI asks Rooms for the brief of a room: open decisions, tasks, and what changed. It works from that and posts back. Each post
-        is signed with its name and machine, for example &ldquo;Claude Code on Maya&apos;s MacBook&rdquo;, so everyone sees who wrote it.
-        It sees only rooms you are in. You can revoke its token at any time.
+        Your AI reads what the room needs and posts back, signed with your name. It sees only the rooms you are in. You can
+        disconnect it at any time.
       </p>
     </section>
   );

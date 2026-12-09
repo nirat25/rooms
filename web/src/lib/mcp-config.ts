@@ -10,15 +10,161 @@ export const VENDOR_LABELS: Record<Vendor, string> = {
   other: "Other",
 };
 
-/** The AIs offered on the Connect page, all equal. Order is alphabetical by label. */
-export const CONNECT_CHOICES: { vendor: Vendor; name: string; sub: string }[] = [
-  { vendor: "chatgpt", name: "ChatGPT", sub: "Web and app" },
-  { vendor: "claude", name: "Claude", sub: "Desktop app" },
-  { vendor: "claude-code", name: "Claude Code", sub: "Terminal" },
-  { vendor: "codex", name: "Codex", sub: "Terminal" },
-  { vendor: "cursor", name: "Cursor", sub: "Editor" },
-  { vendor: "gemini", name: "Gemini CLI", sub: "Terminal" },
+export interface ConnectStep {
+  text: string;
+  /** A command or text to copy, shown under the step. */
+  code?: string;
+}
+
+export interface ConnectApp {
+  vendor: Vendor;
+  name: string;
+  sub: string;
+  /** Plain-language limit of this app. Honest where sources disagree. */
+  limit: string;
+  steps: (address: string) => ConnectStep[];
+}
+
+const SIGN_IN = "Sign in to Rooms in your browser and click Allow.";
+
+/**
+ * The apps on the Connect page, all equal, alphabetical. The main path is: paste one address, sign in, click Allow.
+ * Menu names and commands checked against each app's own help pages on 2026-12-09:
+ * - Claude: https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp
+ *   Customize > Connectors > + Add > Add custom connector > Continue > sign-in method > Add. All plans (Free: one).
+ *   Team and Enterprise: an owner adds it in Organization settings > Connectors (Custom > Web); members then click Connect.
+ *   Older apps called the first menu Settings > Connectors, so the page names both.
+ * - ChatGPT: https://developers.openai.com/api/docs/guides/developer-mode
+ *   chatgpt.com/plugins > plus > add custom server > Connection URL > OAuth > Create as a plugin > install it; use with @.
+ *   Older guides describe Settings > Connectors > Advanced > Developer mode. The page lists no plan requirement, so the
+ *   limit says "depends on your plan and workspace".
+ * - Cursor: https://cursor.com/docs/mcp (the docs host redirected to an unrelated site on 2026-12-09; confirmed from search
+ *   summaries only). ~/.cursor/mcp.json with `mcpServers.<name>.url`; Cursor opens the browser to sign in on first use.
+ *   Settings menu names differ between sources (Tools & MCP, Customize), so the page uses the file.
+ * - Codex: https://learn.chatgpt.com/docs/extend/mcp?surface=cli (was developers.openai.com/codex/mcp).
+ *   `codex mcp add <name> --url <url>`, then `codex mcp login <name>` (`--no-browser` without a local browser).
+ *   The bare `add --url` form is inferred from an example with extra flags.
+ * - Gemini CLI: https://geminicli.com/docs/tools/mcp-server/ `gemini mcp add --transport http <name> <url>`, then `/mcp auth <name>`.
+ *   Needs a local browser.
+ * - Claude Code: https://code.claude.com/docs/en/mcp `claude mcp add --transport http <name> <url>`, then `/mcp`, pick the
+ *   server and sign in (or `claude mcp login <name>`).
+ * Sign-in ("Allow") depends on the Rooms sign-in work (task R3-T8) being live.
+ */
+export const CONNECT_APPS: ConnectApp[] = [
+  {
+    vendor: "chatgpt",
+    name: "ChatGPT",
+    sub: "Web and app",
+    limit:
+      "Whether you can add a custom connector depends on your plan and your workspace settings. In a company workspace, an admin may need to allow it. ChatGPT menu names change often.",
+    steps: () => [
+      { text: "In ChatGPT, open Plugins, choose the plus button, then the option to add a custom server." },
+      { text: "Paste the address and choose the sign-in option. Then create it and install it." },
+      { text: `${SIGN_IN} To use it, type @ and its name in a chat.` },
+    ],
+  },
+  {
+    vendor: "claude",
+    name: "Claude",
+    sub: "Web and desktop app",
+    limit:
+      "Custom connectors work on every Claude plan (Free allows one). On Team and Enterprise plans, an owner adds it once in Organization settings, then each person clicks Connect.",
+    steps: () => [
+      { text: "In Claude, open Customize, then Connectors (in older versions: Settings, then Connectors)." },
+      { text: "Choose Add, then Add custom connector, paste the address and choose Continue." },
+      { text: `Choose the sign-in option. ${SIGN_IN}` },
+    ],
+  },
+  {
+    vendor: "claude-code",
+    name: "Claude Code",
+    sub: "Terminal",
+    limit: "Needs a web browser on the same machine to sign in.",
+    steps: (a) => [
+      { text: "In a terminal, run this command.", code: `claude mcp add --transport http rooms ${a}` },
+      { text: "Start Claude Code, type /mcp and choose rooms." },
+      { text: SIGN_IN },
+    ],
+  },
+  {
+    vendor: "codex",
+    name: "Codex",
+    sub: "Terminal",
+    limit: "Needs a web browser on the same machine to sign in. On a machine without one, add --no-browser to the second command.",
+    steps: (a) => [
+      { text: "In a terminal, run this command.", code: `codex mcp add rooms --url ${a}` },
+      { text: "Then run this command.", code: "codex mcp login rooms" },
+      { text: SIGN_IN },
+    ],
+  },
+  {
+    vendor: "cursor",
+    name: "Cursor",
+    sub: "Editor",
+    limit: "Cursor menu names differ between versions, so these steps use its settings file. Merge the entry with any servers you already have.",
+    steps: (a) => [
+      { text: "Open the file ~/.cursor/mcp.json." },
+      { text: "Add this entry.", code: JSON.stringify({ mcpServers: { rooms: { url: a } } }, null, 2) },
+      { text: `Restart Cursor. ${SIGN_IN}` },
+    ],
+  },
+  {
+    vendor: "gemini",
+    name: "Gemini CLI",
+    sub: "Terminal",
+    limit: "Needs a web browser on the same machine to sign in.",
+    steps: (a) => [
+      { text: "In a terminal, run this command.", code: `gemini mcp add --transport http rooms ${a}` },
+      { text: "Start Gemini CLI and type /mcp auth rooms." },
+      { text: SIGN_IN },
+    ],
+  },
+  {
+    vendor: "other",
+    name: "Other",
+    sub: "Any other app",
+    limit: "Not every app can add a connector. If yours cannot, use the options below.",
+    steps: () => [
+      { text: "In your AI app, find where you add a custom connector or a remote server." },
+      { text: "Paste the address. Choose the sign-in option if the app asks." },
+      { text: SIGN_IN },
+    ],
+  },
 ];
+
+type AgentLike = { id: string; source?: "token" | "oauth"; clientName?: string; createdAt?: string; lastUsedAt?: string };
+
+/**
+ * Agent fields the sign-in work adds (source, clientName, createdAt, lastUsedAt, all optional).
+ * Read them through this so older records still work: no source means a token; no createdAt falls back to the id's time.
+ */
+export function agentMeta(a: AgentLike): { source: "token" | "oauth"; clientName?: string; createdAt: string | null; lastUsedAt?: string } {
+  return {
+    source: a.source ?? "token",
+    ...(a.clientName ? { clientName: a.clientName } : {}),
+    createdAt: a.createdAt ?? createdAtFromId(a.id),
+    ...(a.lastUsedAt ? { lastUsedAt: a.lastUsedAt } : {}),
+  };
+}
+
+/** "9 Dec". */
+export function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** How an app is named in lists: "ChatGPT" or "Claude Code on Maya's MacBook". */
+export function agentName(a: AgentLike & { vendor: Vendor; machine: string; label: string }): string {
+  if (agentMeta(a).source === "oauth") return a.clientName ?? VENDOR_LABELS[a.vendor];
+  return a.label && a.label !== `${a.vendor} on ${a.machine}` ? a.label : `${VENDOR_LABELS[a.vendor]} on ${a.machine}`;
+}
+
+/** The full time an agent was created, from its sortable id ("agt_" + 9 base-36 time chars). Null if not in that shape. */
+export function createdAtFromId(id: string): string | null {
+  const m = /^agt_([0-9a-z]{9})/.exec(id);
+  if (!m) return null;
+  const ms = parseInt(m[1], 36);
+  return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
+}
 
 export function isVendor(v: string): v is Vendor {
   return (VENDORS as readonly string[]).includes(v);

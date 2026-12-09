@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { createRoom, createTeam, signUp, uid } from "./helpers";
 
 const SHOTS = process.env.CONNECT_SHOTS === "1";
@@ -17,13 +17,14 @@ async function rpc(request: APIRequestContext, token: string, method: string, pa
   return { status: res.status(), body: text ? JSON.parse(text) : null };
 }
 
-const VENDORS: { name: string; value: string; label: string; contains: RegExp; limit?: RegExp }[] = [
-  { name: "ChatGPT", value: "chatgpt", label: "ChatGPT", contains: /\[mcp_servers\.rooms\]/, limit: /cannot send a token/ },
-  { name: "Claude", value: "claude", label: "Claude", contains: /mcp-remote/, limit: /Claude on the web cannot send a token/ },
-  { name: "Claude Code", value: "claude-code", label: "Claude Code", contains: /claude mcp add --transport http rooms/ },
-  { name: "Codex", value: "codex", label: "Codex", contains: /\[mcp_servers\.rooms\]/ },
-  { name: "Cursor", value: "cursor", label: "Cursor", contains: /"mcpServers"/ },
-  { name: "Gemini CLI", value: "gemini", label: "Gemini", contains: /"httpUrl"/ },
+const APPS: { name: string; value: string; steps: RegExp[] }[] = [
+  { name: "ChatGPT", value: "chatgpt", steps: [/open Plugins/, /Paste the address/, /Allow/] },
+  { name: "Claude", value: "claude", steps: [/open Customize, then Connectors/, /Add custom connector/, /Allow/] },
+  { name: "Claude Code", value: "claude-code", steps: [/claude mcp add --transport http rooms/, /type \/mcp/, /Allow/] },
+  { name: "Codex", value: "codex", steps: [/codex mcp add rooms --url/, /codex mcp login rooms/, /Allow/] },
+  { name: "Cursor", value: "cursor", steps: [/~\/\.cursor\/mcp\.json/, /"url"/, /Restart Cursor/] },
+  { name: "Gemini CLI", value: "gemini", steps: [/gemini mcp add --transport http rooms/, /\/mcp auth rooms/, /Allow/] },
+  { name: "Other", value: "other", steps: [/custom connector/, /Paste the address/, /Allow/] },
 ];
 
 async function shots(page: Page, name: string) {
@@ -38,76 +39,175 @@ async function shots(page: Page, name: string) {
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 
-test("every AI gets its setup text; the check turns Connected after a call; revoking stops calls", async ({ browser, request }) => {
-  test.setTimeout(150_000);
+async function readClipboard(page: Page): Promise<string> {
+  return page.evaluate(() => navigator.clipboard.readText());
+}
+
+async function setup(browser: import("@playwright/test").Browser) {
   const id = uid();
-  const ctx = await browser.newContext();
+  const ctx: BrowserContext = await browser.newContext();
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   const page = await ctx.newPage();
   await signUp(page, "Maya Owner", `maya-${id}@example.com`);
   const team = await createTeam(page, `Team ${id}`);
-  await createRoom(page, `Launch ${id}`);
   const roomSlug = `launch-${id}`;
+  await createRoom(page, `Launch ${id}`);
   await expect(page).toHaveURL(new RegExp(`/r/${roomSlug}$`));
+  return { id, ctx, page, team, roomSlug };
+}
 
-  // Entry points: the empty room and the team menu both lead to Connect.
-  await page.getByRole("button", { name: /Show who is in this room/ }).click();
-  await expect(page.getByRole("link", { name: "Connect yours" })).toHaveAttribute("href", `/t/${team}/connect`);
-  await page.goto(`/t/${team}`);
-  await page.getByRole("button", { name: "Team", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Team" }).getByRole("link", { name: "Connect your AI" })).toBeVisible();
+test("main path: copy the address, every app shows 3 steps, no jargon above the developer fold", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { ctx, page, team } = await setup(browser);
+  await page.goto(`/t/${team}/connect`);
+  await expect(page.getByRole("heading", { name: "Connect your AI in 3 steps" })).toBeVisible();
+
+  const address = ((await page.getByTestId("address").textContent()) ?? "").trim();
+  expect(address).toMatch(/\/api\/mcp$/);
+  await page.getByRole("button", { name: "Copy address" }).click();
+  await expect(page.getByRole("button", { name: "Copy address" })).toContainText("Copied");
+  expect(await readClipboard(page)).toBe(address);
+
+  for (const app of APPS) {
+    await page.locator(`input[name="ai"][value="${app.value}"]`).check();
+    await expect(page.getByRole("heading", { name: `Add it to ${app.name}` })).toBeVisible();
+    const items = page.getByTestId("app-steps").locator("> li");
+    await expect(items).toHaveCount(3);
+    for (let i = 0; i < 3; i++) await expect(items.nth(i)).toContainText(app.steps[i]);
+    await expect(page.getByRole("note")).not.toBeEmpty();
+    if (app.name === "Claude" || app.name === "ChatGPT") await shots(page, `main-${app.value}`);
+  }
+
+  // The address appears inside the command steps.
+  await page.locator('input[name="ai"][value="codex"]').check();
+  await expect(page.getByTestId("app-steps")).toContainText(address);
+
+  // Plain words above the developer fold.
+  const text = await page.locator("article").evaluate((el) => {
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone.querySelector('[data-testid="dev-fold"]')?.remove();
+    return clone.innerText;
+  });
+  for (const word of ["MCP", "OAuth", "token", "Token", "JSON"]) expect(text, word).not.toContain(word);
+  await ctx.close();
+});
+
+test("the Connected check turns on when an AI appears", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { ctx, page, team } = await setup(browser);
+  await page.goto(`/t/${team}/connect`);
+  await expect(page.getByTestId("connected")).toHaveCount(0);
+  await expect(page.getByText("This page watches for your AI")).toBeVisible();
+
+  // Another tab creates an agent through the developer form; the first page was open before it existed.
+  const other = await ctx.newPage();
+  await other.goto(`/t/${team}/tokens`);
+  await other.getByLabel("Vendor").selectOption("chatgpt");
+  await other.getByLabel("Machine").fill("Maya's phone");
+  await other.getByRole("button", { name: "Create token" }).click();
+  await expect(other.getByTestId("token-value")).toBeVisible();
+
+  const ok = page.getByTestId("connected");
+  await expect(ok).toContainText("Connected ✓", { timeout: 20_000 });
+  await expect(ok).toContainText("can now read and post in your rooms");
+  await expect(ok).toContainText("What is waiting for me in Rooms?");
+  await shots(page, "connected");
+  await ctx.close();
+});
+
+test("fallbacks: a room link and a room brief", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { id, ctx, page, team, roomSlug } = await setup(browser);
+
+  // A token, to put an open task in the room.
+  await page.goto(`/t/${team}/tokens`);
+  await page.getByLabel("Vendor").selectOption("claude-code");
+  await page.getByLabel("Machine").fill("maya-box");
+  await page.getByRole("button", { name: "Create token" }).click();
+  const token = ((await page.getByTestId("token-value").textContent()) ?? "").trim();
+  const title = `Draft the launch email ${id}`;
+  const init = await rpc(request, token, "initialize", {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "playwright", version: "1" },
+  });
+  expect(init.status).toBe(200);
+  const post = await rpc(request, token, "tools/call", { name: "room_post", arguments: { room: roomSlug, kind: "task", title } });
+  expect(post.body.result.isError, JSON.stringify(post.body)).toBeFalsy();
+
+  await page.goto(`/t/${team}/connect`);
+  const fold = page.getByTestId("fallbacks");
+  await expect(fold.getByText("Share a room link")).toBeHidden();
+  await fold.getByText("If your app has no connectors").click();
+
+  // Room link: created for the picked room, shown, copied; it opens the read-only page.
+  await expect(fold.getByLabel("Room").first()).toHaveValue(roomSlug);
+  await fold.getByRole("button", { name: "Create room link" }).click();
+  const link = ((await page.getByTestId("read-link-url").textContent()) ?? "").trim();
+  expect(link).toMatch(/\/r\/rooms_read_|\/r\//);
+  await page.getByRole("button", { name: "Copy room link" }).click();
+  expect(await readClipboard(page)).toBe(link);
+  const read = await request.get(new URL(link).pathname + "?format=md");
+  expect(read.status()).toBe(200);
+  expect(await read.text()).toContain(title);
+
+  // Room brief: copied, with the room's open items.
+  await fold.getByRole("button", { name: "Copy room brief" }).click();
+  await expect(page.getByTestId("brief-copied")).toBeVisible();
+  const brief = await readClipboard(page);
+  expect(brief).toContain(`Launch ${id}`);
+  expect(brief).toContain(title);
+  await shots(page, "fallbacks");
+  await ctx.close();
+});
+
+test("developer path: token shown once with config; listed with Disconnect; disconnecting stops calls", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { ctx, page, team, roomSlug } = await setup(browser);
+  await page.goto(`/t/${team}/connect`);
+  await page.getByTestId("dev-fold").getByText("For developers").click();
 
   const tokens: Record<string, string> = {};
-  for (const v of VENDORS) {
+  for (const v of [
+    { label: "Claude Code", value: "claude-code", contains: /claude mcp add --transport http rooms/ },
+    { label: "Codex", value: "codex", contains: /\[mcp_servers\.rooms\]/ },
+    { label: "Cursor", value: "cursor", contains: /"mcpServers"/ },
+    { label: "Gemini", value: "gemini", contains: /"httpUrl"/ },
+    { label: "Claude", value: "claude", contains: /mcp-remote/ },
+  ]) {
     await page.goto(`/t/${team}/connect`);
-    await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
-    await page.locator(`input[name="ai"][value="${v.value}"]`).check();
-    const machine = `Maya's ${v.name} box`;
-    await page.getByLabel("Machine name").fill(machine);
-    if (v.name === "Claude Code") await shots(page, "1-2-pick-and-name");
+    await page.getByTestId("dev-fold").getByText("For developers").click();
+    await page.getByLabel("AI", { exact: true }).selectOption(v.value);
+    await page.getByLabel("Machine name").fill(`Maya's ${v.label} box`);
     await page.getByRole("button", { name: "Create a token" }).click();
     const token = ((await page.getByTestId("token-value").textContent()) ?? "").trim();
     expect(token).toMatch(/^rooms_agent_/);
-    tokens[v.name] = token;
+    tokens[v.label] = token;
     const config = (await page.getByTestId("config-text").textContent()) ?? "";
     expect(config).toContain("/api/mcp");
     expect(config).toContain(token);
     expect(config).toMatch(v.contains);
-    if (v.limit) await expect(page.getByRole("note")).toContainText(v.limit);
-    else await expect(page.getByRole("note")).toHaveCount(0);
-    if (v.name === "ChatGPT" || v.name === "Claude Code") await shots(page, `3-config-${v.name.replace(" ", "-").toLowerCase()}`);
-    // Step 4 waits until the AI makes a call.
-    await expect(page.getByText("Waiting for your AI")).toBeVisible();
-    await expect(page.getByTestId("connected")).toHaveCount(0);
-
-    if (v.name === "Claude Code") {
-      const init = await rpc(request, token, "initialize", {
-        protocolVersion: "2025-06-18",
-        capabilities: {},
-        clientInfo: { name: "playwright", version: "1" },
-      });
-      expect(init.status).toBe(200);
-      const post = await rpc(request, token, "tools/call", {
-        name: "room_message",
-        arguments: { room: roomSlug, body: "hello from my AI" },
-      });
-      expect(post.status).toBe(200);
-      expect(post.body.result.isError, JSON.stringify(post.body)).toBeFalsy();
-      await expect(page.getByTestId("connected")).toHaveText(`Connected: Claude Code on ${machine}`, { timeout: 15_000 });
-      await shots(page, "4-connected");
-    }
+    if (v.label === "Claude Code") await shots(page, "developer");
   }
 
-  // The tokens page lists AI, machine and created date, and links back to Connect.
+  const init = await rpc(request, tokens["Claude Code"], "initialize", {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "playwright", version: "1" },
+  });
+  expect(init.status).toBe(200);
+  const post = await rpc(request, tokens["Claude Code"], "tools/call", { name: "room_message", arguments: { room: roomSlug, body: "hello" } });
+  expect(post.body.result.isError, JSON.stringify(post.body)).toBeFalsy();
+
   await page.goto(`/t/${team}/tokens`);
   await expect(page.getByRole("link", { name: "Connect another AI" })).toHaveAttribute("href", `/t/${team}/connect`);
-  const row = page.locator("li", { hasText: "Maya's Claude Code box" });
-  await expect(row).toContainText(/created \d{4}-\d{2}-\d{2}/);
+  const row = page.locator("li", { hasText: "Claude Code on Maya's Claude Code box" });
+  await expect(row).toContainText(/created \d{1,2} [A-Z][a-z]{2}/);
+  await expect(row).toContainText(/Not used yet|Used/);
 
-  // Revoking the token stops MCP calls.
-  const ok = await rpc(request, tokens["Claude Code"], "tools/list");
-  expect(ok.status).toBe(200);
-  await row.getByRole("button", { name: /Revoke/ }).click();
-  await expect(row).toContainText("revoked");
-  const after = await rpc(request, tokens["Claude Code"], "tools/list");
-  expect(after.status).toBe(401);
+  expect((await rpc(request, tokens["Claude Code"], "tools/list")).status).toBe(200);
+  await row.getByRole("button", { name: /Disconnect/ }).click();
+  await expect(row).toContainText("disconnected");
+  expect((await rpc(request, tokens["Claude Code"], "tools/list")).status).toBe(401);
+  await ctx.close();
 });
