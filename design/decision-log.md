@@ -121,5 +121,16 @@ Rules:
 5. The hallway walk between rooms is part of this round: an office corridor with doors; each door has a name plate, and a small red light over the door of a room that needs a look.
 6. The top navigation keeps only the room name and the views; the people strip leaves it (it lives on the in/out board).
 
+## Round 5 revised: a near-future office with live glass displays (9 Dec 2026)
+Owner: "Why don't you, in the image generation, instruct the Codex CLI to generate images with either a blank screen (what we did for the Elefo website) or blank spaces where you introduce actual 3D objects which can be easily controlled and animated? A more polished and refined view, like a futuristic office with glass screens and stuff in our skills repository, there are many skills that have liquid glass display. Especially the ones we recently added, those could be very well suited to display all of this in a futuristic office. Still keeping the look very clean, polished, and easy to understand"
+
+Rules (replace the brick-office plates; the place map from round 5 stands):
+1. Plates are a calm, refined near-future office with empty, evenly lit wall and desk areas. No screens, boards or objects are drawn where content goes.
+2. Every display is a real 3D glass panel (Three.js), placed in the empty areas with a camera matched to the plate. Panels refract the room behind them. Their content is crisp HTML mapped to the panel's projected corners (CSS3D), never a texture.
+3. Panels are objects you can control: they lift on hover, a task tile slides between columns, and pushing in flies the panel forward until it becomes the full-screen reading view. No plate upscaling.
+4. Plates are shot in one-point perspective (back wall frontal, verticals vertical) so the 3D camera can be matched exactly.
+5. Glass in the prototype uses Three.js transmission over the plate. In the React app, the pinned liquid-glass-ui kit (skills repository, animation-graph-designer) is the candidate for 2D chrome: tabs, cards and dialogs.
+6. Clean, polished and easy to understand: one place per kind of item, one attention colour, generous empty space.
+
 ## Open
 - Round 5: office plates, then a draft with the fixed layout, two rooms and the corridor walk.
