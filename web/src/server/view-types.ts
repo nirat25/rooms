@@ -71,7 +71,7 @@ export interface DecisionCard {
   /** Where the card belongs: "open" (open or reopened), "reopen" (decided and challenged), "decided". */
   group: "open" | "reopen" | "decided";
   status: "open" | "decided" | "reopened";
-  /** Words for the status: "Open question", "Settled", "Rethink proposed". */
+  /** Words for the status: "Open question", "Reopened", "Settled", "Rethink proposed". */
   statusLabel: string;
   proposedBy: Actor;
   createdAt: string;

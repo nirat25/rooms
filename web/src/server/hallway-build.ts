@@ -2,10 +2,12 @@
 // so tests can run them on the memory store. `hallway.ts` adds the signed-in person.
 import {
   canManageTeam,
+  decisions as decisionRules,
   isPeopleOnly,
   type Agent,
   type DecisionItem,
   type Item,
+  type Link,
   type MessageItem,
   type Person,
   type Room,
@@ -97,6 +99,14 @@ const isOpenDecision = (i: Item): i is DecisionItem => i.kind === "decision" && 
 export const waitingDecisions = (items: readonly Item[], personId: string): number =>
   items.filter((i) => isOpenDecision(i) && !i.agreement.some((a) => a.personId === personId)).length;
 
+/** Challenged decisions where the person is a room member and has not answered (and did not raise the challenge). */
+export const waitingReopen = (items: readonly Item[], links: readonly Link[], memberIds: readonly string[], personId: string): number =>
+  items.filter((i) => {
+    if (i.kind !== "decision") return false;
+    const req = decisionRules.reopenRequest(i, links, memberIds);
+    return !!req && req.open && req.waitingOn.includes(personId);
+  }).length;
+
 /** Messages addressed to the person that the person has not answered. Never about anyone else's activity. */
 const waitingMessages = (items: readonly Item[], personId: string): number => {
   const answered = new Set(
@@ -145,7 +155,7 @@ async function makeRoom(c: Ctx, room: Room, items: Item[]): Promise<HallwayRoom>
     peopleOnly: isPeopleOnly(room),
     openDecisions: items.filter(isOpenDecision).length,
     openTasks: items.filter((i) => i.kind === "task" && i.status !== "done").length,
-    waitingOnYou: waitingDecisions(items, c.viewer.id),
+    waitingOnYou: waitingDecisions(items, c.viewer.id) + waitingReopen(items, await c.store.listLinks(room.id), [...memberIds], c.viewer.id),
     latest: latestOf(items, c.dir),
     people,
     canManage: c.canManage,

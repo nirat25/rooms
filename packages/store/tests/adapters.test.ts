@@ -167,7 +167,7 @@ for (const backend of backends) {
       expect(stored).toEqual(decided.value.item);
       expect(stored?.kind === "decision" && stored.status).toBe("decided");
       expect(stored?.kind === "decision" && stored.options.find((o) => o.id === "o2")?.cut?.reason).toBe("Too costly up front");
-      expect(stored?.kind === "decision" && stored.agreement).toEqual([{ personId: s.dev.id, stance: "agrees", note: "Fine by me" }]);
+      expect(stored?.kind === "decision" && stored.agreement).toEqual([{ personId: s.dev.id, stance: "agrees", note: "Fine by me", agentId: s.devAgent.id }]);
       const last = (await b.timeline({ roomId: s.launch.id, order: "desc", limit: 1 }))[0];
       expect(last?.type).toBe("decision.decided");
     });

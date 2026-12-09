@@ -22,6 +22,7 @@ import { slugify } from "@/lib/slug";
 import { isVendor, mcpUrl } from "@/lib/mcp-config";
 import { ROOM_ICON_KEYS, ROOM_PLATES } from "@/ui/room-identity";
 import { hashPassword } from "./auth/password";
+import * as view from "./view-commands";
 import { loadRoomAccess, loadTeamAccess, requirePerson } from "./access";
 import { assignIdentities, inCreationOrder } from "./hallway-build";
 import { getStore } from "./store";
@@ -256,4 +257,48 @@ export async function revokeReadLinkAction(fd: FormData): Promise<void> {
   if (!link) notFound();
   await r.store.putReadLink(revokeReadLink(link, new Date().toISOString()));
   revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
+}
+
+// ---------- room views: stances, reopen requests, tasks, messages ----------
+// Each action needs the fields `team` and `room` plus `item` (and the ones named). A person who may not
+// see the room gets "not found"; an archived room gives a plain error.
+
+async function viewWrite(fd: FormData, run: (w: view.RoomWrite) => Promise<view.Outcome>): Promise<FormState> {
+  const person = await requirePerson();
+  const store = await getStore();
+  const opened = await view.openForWrite(store, text(fd, "team"), text(fd, "room"), person);
+  if (opened.kind === "none") notFound();
+  if (opened.kind === "archived") return { error: "This room is archived and read-only." };
+  const out = await run(opened);
+  if (!out.error) revalidatePath(`/t/${opened.team.slug}/r/${opened.room.slug}`);
+  return out;
+}
+
+/** `stance`: "agrees", "concern" or "clear" ("Not yet"). */
+export async function setStanceAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  return viewWrite(fd, (w) => view.setStance(w, text(fd, "item"), text(fd, "stance")));
+}
+
+/** `answer`: "reopen" or "keep". */
+export async function respondToReopenAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  return viewWrite(fd, (w) => view.respondToReopen(w, text(fd, "item"), text(fd, "answer")));
+}
+
+export async function claimTaskAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  return viewWrite(fd, (w) => view.claimTask(w, text(fd, "item")));
+}
+
+export async function releaseTaskAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  return viewWrite(fd, (w) => view.releaseTask(w, text(fd, "item")));
+}
+
+export async function completeTaskAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  return viewWrite(fd, (w) => view.completeTask(w, text(fd, "item")));
+}
+
+/** `body`, optional `on` (an item id to reply to) and `to` (a person id). */
+export async function postMessageAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  return viewWrite(fd, (w) =>
+    view.postMessage(w, { body: String(fd.get("body") ?? ""), ...(text(fd, "on") ? { on: text(fd, "on") } : {}), ...(text(fd, "to") ? { to: text(fd, "to") } : {}) }),
+  );
 }
