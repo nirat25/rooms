@@ -130,6 +130,7 @@ button{cursor:pointer}
 .stack .more-n{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;display:inline-grid;place-items:center;font:600 12.5px/1 var(--sans);background:rgba(40,32,20,.09);margin-left:3px;box-shadow:0 0 0 2px rgba(252,249,242,1)}
 .stack .pc{font-size:13.5px;font-weight:600;color:var(--muted);padding:0 5px 0 7px;white-space:nowrap}
 .stack .disc-wrap+.disc-wrap{margin-left:3px}
+.stack .more-n.ph{display:none}
 .stack .disc-wrap .disc{box-shadow:0 0 0 2px rgba(252,249,242,1),inset 0 0 0 1px rgba(40,32,20,.14)}
 
 .pop{
@@ -224,7 +225,6 @@ button{cursor:pointer}
 .phead-l{display:flex;align-items:center;gap:12px;min-width:0}
 .phead h2{margin:0;font-size:var(--t-panel);font-weight:700;letter-spacing:-.015em;white-space:nowrap}
 .phead .cap{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-meta);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.phead .cap svg{flex:none;color:var(--muted)}
 .scroll{
   overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;
   scrollbar-width:thin;scrollbar-color:rgba(40,32,20,.22) transparent;overscroll-behavior:contain;
@@ -240,7 +240,15 @@ button{cursor:pointer}
   transform-origin:50% 0%;
   transition:padding .34s var(--ease),opacity .3s var(--ease);
 }
-.needs-band.compressing{padding-top:12px;padding-bottom:12px;background:#faf7f0}
+.reopen-bar{flex:none;display:flex;align-items:center;gap:14px;padding:9px 24px;background:#f6efe6;border-top:1px solid var(--line);border-bottom:1px solid rgba(40,32,20,.12);overflow:hidden;transition:max-height .3s var(--ease),opacity .25s var(--ease),padding .3s var(--ease);max-height:80px}
+.reopen-bar.fold{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-width:0}
+.reopen-bar .rq-m{display:inline-flex;align-items:center;gap:7px;flex:none;font-size:13px;font-weight:700;color:var(--attn);white-space:nowrap}
+.reopen-bar .rq-m .rd{margin:0 3px 0 0}
+.reopen-bar .rq-t{flex:1;min-width:0;font-size:14.5px;color:#4a4236;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reopen-bar .rq-t b{color:var(--ink);font-weight:650}
+.reopen-bar .rq-b{display:flex;gap:8px;flex:none}
+.needs-band.compressing.fold{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-width:0;transition:max-height .3s var(--ease),opacity .25s var(--ease),padding .3s var(--ease)}
+.needs-band.compressing{max-height:120px;padding-top:12px;padding-bottom:12px;background:#faf7f0}
 .needs-band .mark{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-meta);font-weight:700;color:var(--attn)}
 .needs-band .mark .rd{margin:0 3px 0 0}
 .needs-band h1{margin:5px 0 6px;font-size:calc(var(--t-panel)*1.5);line-height:1.14;font-weight:700;letter-spacing:-.022em}
@@ -266,6 +274,7 @@ button{cursor:pointer}
   display:inline-flex;align-items:center;gap:4px;
 }
 .link:hover{color:#453d33}
+.btn.sm{min-height:34px;padding:0 14px;font-size:14px}
 .btn{
   all:unset;box-sizing:border-box;cursor:pointer;
   display:inline-flex;align-items:center;justify-content:center;
@@ -283,8 +292,8 @@ button{cursor:pointer}
 /* ---------- decision detail (solid ivory sheet) ---------- */
 .det{padding:18px 24px 20px;background:var(--sheet)}
 .dpad{padding:0;background:var(--sheet)}
-.dh-title{margin:0;display:flex;gap:10px;align-items:flex-start;font-size:var(--t-panel);line-height:1.22;font-weight:700;letter-spacing:-.015em}
-.dh-title svg{flex:none;margin-top:5px;color:var(--muted)}
+.dh-title{margin:0;display:flex;gap:10px;align-items:flex-start;font-size:calc(var(--t-panel)*1.3);line-height:1.2;font-weight:700;letter-spacing:-.015em}
+.dh-title svg{flex:none;margin-top:8px;color:var(--muted)}
 .stmt{margin:6px 0 0;font-size:15.5px;line-height:1.42;color:#332d25}
 .dmeta{margin:4px 0 0;font-size:var(--t-meta);color:var(--muted)}
 .resolved{
@@ -301,7 +310,7 @@ button{cursor:pointer}
 .opt .ti{font-weight:650;display:block;font-size:16px;line-height:1.3}
 .opt .ch{font-size:13px;font-weight:700;color:var(--ink);padding-top:2px}
 .opt.cutrow .ch{color:var(--muted);font-weight:600}
-.opt.cutrow .ti{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(88,81,63,.45)}
+.opt.cutrow .ti{color:var(--muted);font-weight:600}
 .opt .de{grid-column:2/4;display:block;font-size:var(--t-meta);color:var(--muted);line-height:1.38}
 
 /* where people stand: words beside each person; nothing is chosen until you choose */
@@ -371,8 +380,7 @@ details.ev[open] summary .chev{transform:rotate(180deg)}
 .dr-p.bad{color:var(--ink);font-weight:600}
 .pill-s{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(40,32,20,.07);font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
 .pill-s .rd{margin:0 2px 0 0;width:8px;height:8px}
-.pill-s.on{background:var(--ink);color:#fbf7ee}
-.pill-s.on .rd{box-shadow:0 0 0 2px var(--ink),0 0 0 3px rgba(194,55,31,.5)}
+.pill-s.wait{background:none;color:var(--ink);font-weight:600;padding-right:0}
 .pill-s.off{background:none;color:var(--muted);font-weight:500;padding-right:0}
 .rtag.dim{opacity:.45}
 .lgs{display:inline-flex;vertical-align:middle}
@@ -497,7 +505,6 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
 /* ---------- messages: built for humans over 30 days (search, filters, date jump, sticky days; one row pattern) ---------- */
 .mh{flex-wrap:nowrap}
 .mh .phead-l{flex:none}
-.mh.q .cap{display:none}
 .msb{flex:1 1 auto;min-width:0;max-width:470px;display:flex}
 .msb .sbar{flex:1 1 auto;max-width:none}
 .msb .lg-search{height:42px}
@@ -546,13 +553,10 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .fjump .fopt.on{background:rgba(40,32,20,.08);font-weight:700}
 .feed{padding:0 0 8px;background:var(--sheet)}
 .dg .day{
-  position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;
-  padding:10px 22px 6px;background:var(--sheet);font-size:var(--t-meta);font-weight:700;color:var(--muted);
-  box-shadow:0 -1px 0 var(--sheet);
+  position:sticky;top:0;z-index:3;display:flex;align-items:center;
+  padding:9px 22px 8px;background:var(--sheet);font-size:var(--t-meta);font-weight:700;color:var(--muted);
+  border-bottom:1px solid var(--line);
 }
-.dg .day::after{content:"";flex:1;height:1px;background:var(--line)}
-/* rows slide under the date label through a short fade, so no avatar is ever cut by a hard edge */
-.dg .day::before{content:"";position:absolute;left:0;right:0;top:100%;height:20px;background:linear-gradient(var(--sheet) 0,var(--sheet) 40%,rgba(248,245,239,0));pointer-events:none}
 .row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 11px;padding:8px 22px}
 .row .av{padding-top:1px;display:flex;justify-content:center}
 .rb{min-width:0}
@@ -560,11 +564,11 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .rn{min-width:0;display:flex;gap:6px;font-size:15px;white-space:nowrap;overflow:hidden;align-items:center}
 .rn b{font-weight:600;flex:none}
 .rn .ag{overflow:hidden;text-overflow:ellipsis}
-.rh{margin:2px 0 0;font-size:16px;font-weight:600;line-height:1.38}
+.rh{margin:2px 0 0;font-size:16px;font-weight:400;line-height:1.38}
 .rs{margin:2px 0 0;font-size:15px;line-height:1.4;color:#4a4436}
 .rp{margin:7px 0 0;padding:1px 0 1px 12px;border-left:2px solid var(--line)}
 .rp .rn{font-size:14.5px}
-.rp .rh{font-weight:500;font-size:15px}
+.rp .rh{font-weight:400;font-size:15px}
 .row.new{animation:pop .9s var(--ease)}
 @keyframes pop{from{background:#fff}to{background:transparent}}
 .row.sysr{padding-top:5px;padding-bottom:5px;align-items:center}
@@ -581,7 +585,7 @@ button.tsec[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .sysr .ctx{margin:0 0 0 6px;vertical-align:middle}
 .ctx:hover{background:rgba(40,32,20,.13)}
 mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-radius:3px;padding:0 1px;box-shadow:none}
-.at{font-weight:700;background:rgba(40,32,20,.08);border-radius:5px;padding:0 3px}
+.at{font-weight:600;color:var(--ink)}
 .mnone{padding:34px 22px;text-align:center;color:var(--muted);font-size:15px}
 
 .composer{
@@ -672,6 +676,7 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
 .picker-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .picker-btn[aria-pressed="true"]{background:rgba(var(--tint),.88)}
 
+.picker-fbtn{display:none;width:40px;padding:0;justify-content:center}
 .ring-floor{
   position:absolute;left:50%;bottom:calc(var(--fl) - 54px);width:min(1500px,118vw);height:150px;transform:translateX(-50%);
   border-radius:50%;
@@ -728,15 +733,14 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
 .rc .wl .rd{margin:0 3px 0 0}
 .rc .s1{font-size:15px;font-weight:600;color:var(--ink);margin-top:2px}
 .rc .s2{font-size:var(--t-meta);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc .foot{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:10px}
+.rc .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;margin-top:10px}
 .rc .foot .ppl{min-width:0}
-.rc [data-enter]{display:block;width:100%}
-.rc [data-enter]>*{width:100%}
+.rc [data-enter]{display:inline-flex;flex:none}
 .enter-btn{
-  all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:42px;padding:0 18px;border-radius:21px;
-  background:var(--ink);color:#fbf7ee;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  all:unset;box-sizing:border-box;cursor:pointer;height:34px;padding:0 15px;border-radius:17px;
+  background:rgba(40,32,20,.09);color:var(--ink);font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
 }
-.enter-btn:hover{background:#34302a}
+.enter-btn:hover{background:rgba(40,32,20,.15)}
 .enter-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 .ring-cap{
@@ -747,10 +751,13 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
 /* Change icon and photo: a glass popover next to the front card */
 .rpop{position:fixed;z-index:70;display:none;width:min(352px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:22px}
 .rpop.open{display:block}
+.rpop.more::after{content:"";position:sticky;bottom:0;display:block;height:30px;margin-top:-30px;background:linear-gradient(rgba(252,249,242,0),#fcf9f2 85%);pointer-events:none;border-radius:0 0 22px 22px}
+.rpop-arrow{position:fixed;z-index:69;display:none;width:16px;height:16px;border-radius:3px;background:#fcf9f2;transform:rotate(45deg);box-shadow:0 0 0 1px rgba(40,32,20,.08);pointer-events:none}
+.rpop-arrow.on{display:block}
 .rpop.plain{background:var(--sheet);padding:12px;box-shadow:0 24px 44px -16px rgba(35,24,12,.55)}
 .cp h5{margin:4px 4px 8px;font-size:13px;font-weight:700;color:var(--muted)}
 .cp-icons{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
-.cp-photos{display:flex;gap:8px;overflow-x:auto;padding:3px 4px 8px;margin:0 -4px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.cp-photos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:3px 3px 6px}
 .cp-sug{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .cp-sug .cp-i{height:46px;box-shadow:inset 0 0 0 1px rgba(40,32,20,.14)}
 .cp-sug .cp-i[aria-checked="true"]{box-shadow:none}
@@ -760,7 +767,7 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
 .cp-i{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;height:38px;border-radius:11px;color:var(--ink)}
 .cp-i:hover{background:rgba(40,32,20,.08)}
 .cp-i[aria-checked="true"]{background:var(--ink);color:#fbf7ee}
-.cp-p{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:112px;height:76px;scroll-snap-align:start;border-radius:12px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(40,32,20,.16)}
+.cp-p{all:unset;box-sizing:border-box;cursor:pointer;width:100%;aspect-ratio:3/2;border-radius:10px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(40,32,20,.16)}
 .cp-p[aria-checked="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 .cp-i:focus-visible,.cp-p:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
@@ -792,14 +799,16 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   .room-bg{display:block}
   .bg{background-size:auto 760px;background-position:var(--mpos,0% -120px)}
   .topbar{top:10px;left:12px;right:12px}
-  .roombtn{height:40px;padding:0 12px;font-size:14.5px;max-width:calc(100vw - 150px);overflow:hidden}
+  .roombtn{height:40px;padding:0 12px;font-size:14.5px;max-width:calc(100vw - 130px);overflow:hidden}
   .roombtn .acme2{display:none}
   .roombtn .hint{padding-left:8px;font-size:12.5px}
-  .roombtn .hint .ht{display:none}
+  .roombtn .hint .ht{display:inline}
   .roombtn .room-lock{padding:2px 7px;font-size:11.5px}
   .stack{height:40px;padding:0 8px;gap:3px}
   .stack .disc{width:27px;height:27px;font-size:11px}
   .stack .pc{display:none}
+  .stack .disc-wrap:nth-of-type(3),.stack .more-n.wd{display:none}
+  .stack .more-n.ph{display:inline-grid}
   .stack .disc-wrap+.disc-wrap{margin-left:2px}
   .sbar .cnt{display:none}
   .stage{left:0;right:0;align-items:stretch}
@@ -809,6 +818,10 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   .unit{flex:1 1 auto}
   .phead{padding:14px 16px 11px}
   .phead .cap{display:none}
+  .reopen-bar{flex-wrap:wrap;gap:8px 10px;padding:10px 16px 12px;max-height:130px}
+  .reopen-bar .rq-t{flex:1 1 0}
+  .reopen-bar .rq-b{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr}
+  .reopen-bar .rq-b .lgs,.reopen-bar .rq-b .lgs>*{display:flex;width:100%}
   .needs-band{grid-template-columns:1fr;gap:10px;padding:16px 16px 16px 20px}
   .needs-band .acts{min-width:0}
   .needs-band .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -822,7 +835,6 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   .dnav .dn-frac{display:none}
   .mh{flex-wrap:wrap}
   .mh .msb{flex-basis:100%;max-width:none;order:3}
-  .mh.q .cap{display:none}
   .fpop{right:12px;left:12px;width:auto}
   .rpop{max-width:calc(100vw - 24px)}
   .dg .day{padding-left:16px;padding-right:16px}
@@ -840,16 +852,19 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   .lrow{padding-left:16px;padding-right:16px}
   .sw{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 20px)}
   .gtoast{bottom:76px;max-width:calc(100vw - 24px);white-space:normal}
-  .picker{--rcw:min(340px,calc(100vw - 52px))}
-  .picker{--fl:14vh}
-  .rc .ph{height:clamp(130px,22vh,210px)}
+  .picker{--rcw:min(300px,calc(100vw - 90px))}
+  .picker{--fl:9vh}
+  .rc .ph{height:clamp(130px,38vh,340px)}
+  .rc .ph{background-size:auto 128%!important}
   .rc .t{padding:12px 16px 14px}
-  .picker-top{padding:12px 14px}
-  .picker-search{width:130px}
-  .picker-title{height:36px;padding:0 14px}
+  .picker-top{padding:12px 14px;flex-wrap:nowrap}
+  .picker-title{height:40px;padding:0 14px;flex:none}
   .picker-title span{display:none}
-  .picker-tools{width:100%}
-  .picker-search{flex:1}
+  .picker-tools{flex:1;justify-content:flex-end;flex-wrap:nowrap;min-width:0}
+  .picker-fbtn{display:inline-flex}
+  .picker-search{display:none;flex:1;min-width:0;width:auto}
+  .picker-top.sx .picker-title,.picker-top.sx #pickerModeBtn{display:none}
+  .picker-top.sx .picker-search{display:block}
   .ring-cap{font-size:13px;bottom:18px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -889,6 +904,7 @@ mark{background:rgba(255,189,58,.42);color:inherit;font-weight:inherit;border-ra
   <div class="picker-top">
     <div class="picker-title">Hallway <span>Pick a room</span></div>
     <div class="picker-tools">
+      <button class="picker-btn picker-fbtn" id="pickerFilterBtn" type="button" aria-label="Filter rooms" aria-expanded="false"><svg viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.2"/><path d="m12 12 3.6 3.6"/></svg></button>
       <input class="picker-search" id="pickerSearch" type="search" placeholder="Filter rooms" aria-label="Filter rooms">
       <button class="picker-btn" id="pickerModeBtn" aria-pressed="false">List view</button>
       <button class="picker-btn" id="pickerCloseBtn" aria-label="Close room picker">Close</button>
@@ -1493,6 +1509,14 @@ function renderNeedsBand(r, inDetail){
     const t = res==="primary" ? a.ok : a.no;
     return `<div class="needs-band compressing" data-needs data-row role="status"><div class="ok-inline"><span class="okmark" aria-hidden="true">✓</span><span class="ok-text">${esc(t[0])}<span class="ok-sub">${esc(t[1])} Signed ${esc(who(ME))}.</span></span><button class="link" data-act="undo">Undo</button></div></div>`;
   }
+  if(inDetail){
+    const sm = o => `<span class="lgs" data-lg-btn="${o[0]}" data-size="sm" data-label="${esc(o[1])}" data-act="${o[0]}"><button class="btn ${o[0]==="primary"?"p":"s"} sm" type="button">${esc(o[1])}</button></span>`;
+    return `<div class="reopen-bar" data-needs role="group" aria-label="${esc(a.headline)}">
+      <span class="rq-m"><i class="rd" aria-hidden="true"></i><span class="rq-w">Waiting on you</span></span>
+      <span class="rq-t" title="${esc(a.reason)}"><b>${esc(a.headline)}</b> ${esc(a.reason.split(" (")[0])}</span>
+      <span class="rq-b">${sm(["primary",a.primary])}${sm(["secondary",a.secondary])}</span>
+    </div>`;
+  }
   const open = (!inDetail && a.kind==="reopen") ? `<button class="link" data-dec="${r.decisions[0].ref}">Open decision</button>` : "";
   return `<div class="needs-band" data-needs data-row aria-labelledby="nh">
     <div class="tx">
@@ -1591,16 +1615,17 @@ function allDecisions(){
   ["pro-launch","onboarding","eu-billing","hiring"].forEach(id=>ROOMS[id].decisions.forEach(d=>out.push({room:id,d})));
   return out;
 }
-const capH = (r,txt) => `<span class="cap">${r.leads?"":rIc(r.id,15)}${esc(txt)}</span>`;
+const capH = (r,txt) => txt ? `<span class="cap">${esc(txt)}</span>` : "";
 
 function renderDecisions(r){
   if(r.leads){
     const rows = allDecisions();
-    /* one status on every row: "Waiting on you" or "Open question" carry the weight; "Settled" recedes */
+    /* open is the default and unmarked; only the exceptions carry a mark. "Waiting on you" keeps its red marker */
     const lstat = (room,d) => {
       const rr = ROOMS[room], st = dstate(rr,d);
-      if(st==="needs") return `<span class="pill-s on"><i class="rd" aria-hidden="true"></i>Waiting on you</span>`;
-      return st==="agreed" ? `<span class="pill-s off">Settled</span>` : `<span class="pill-s on">Open question</span>`;
+      if(st==="needs") return `<span class="pill-s wait"><i class="rd" aria-hidden="true"></i>Waiting on you</span>`;
+      if(st==="agreed") return `<span class="pill-s off">Settled</span>`;
+      return d.status==="reopen" ? `<span class="pill-s off">Rethink proposed</span>` : "";
     };
     let prevRoom = null;
     const logRows = rows.map(({room,d})=>{
@@ -1631,7 +1656,7 @@ function renderDecisions(r){
   /* Overview: Waiting on you band first, then Open questions, then Agreed (plain rows with dividers) */
   const ord = decOrder(r);
   const grp = (label,k) => { const ds = ord.filter(d=>dstate(r,d)===k); return ds.length ? `<div class="dgrp" data-row>${label}<span class="ct">${ds.length}</span></div>${ds.map(d=>dcard(r,d)).join("")}` : ""; };
-  return `<div class="phead"><div class="phead-l"><h2>All decisions</h2>${capH(r,r.decisions.length+" in "+NAMES[r.id].name)}</div></div><div class="scroll ovw" data-fit="start" id="decScroll">${renderNeedsBand(r,false)}${grp("Open questions","open")}${grp("Agreed","agreed")}</div>`;
+  return `<div class="phead"><div class="phead-l"><h2>All decisions</h2></div></div><div class="scroll ovw" data-fit="start" id="decScroll">${renderNeedsBand(r,false)}${grp("Open questions","open")}${grp("Agreed","agreed")}</div>`;
 }
 
 /* ---------- Tasks: one list in status sections. The heading carries the status; a row carries title, a real note, holder and date ---------- */
@@ -1652,7 +1677,7 @@ function tkRow(r,t){
 const tsec = (k,label,n) => `<div class="tsec" data-row data-flip="h-${k}">${label}<span class="ct">${n}</span></div>`;
 function renderTasks(r){
   const open = r.tasks.filter(t=>t.status==="open"), prog = r.tasks.filter(t=>t.status==="claimed"), done = r.tasks.filter(t=>t.status==="done");
-  const head = `<div class="phead"><div class="phead-l"><h2>Tasks</h2>${capH(r,NAMES[r.id].name)}</div></div>`;
+  const head = `<div class="phead"><div class="phead-l"><h2>Tasks</h2></div></div>`;
   const dOpen = !!state.doneOpen[r.id];
   const body = (open.length ? tsec("open","Unclaimed",open.length) + open.map(t=>tkRow(r,t)).join("") : "")
     + (prog.length ? tsec("prog","In progress",prog.length) + prog.map(t=>tkRow(r,t)).join("") : "")
@@ -1780,7 +1805,7 @@ function searchOpts(r){
 function renderMessages(r){
   const L = r.leads, big = isBig(r);
   const active = !!state.q.trim() || state.mf!=="all";
-  return `<div class="phead mh ${active?"q":""}"><div class="phead-l"><h2>${L?"Notes":"Messages"}</h2>${capH(r,L?"Leads":NAMES[r.id].name)}</div>
+  return `<div class="phead mh ${active?"srch":""}"><div class="phead-l"><h2>${L?"Notes":"Messages"}</h2>${capH(r,L?"Humans only":r.messages.length+" messages")}</div>
     <div class="msb" data-lg-search>${plainSearch(r)}</div></div>
   ${state.fpop&&big?fpopHtml(r):""}
   <div class="scroll feed" id="msgScroll">${feedHtml(r)}</div>
@@ -1811,7 +1836,7 @@ function syncSearch(){
   const u = cur; if(!u) return;
   const slot = u.querySelector("[data-lg-search]"); if(!slot) return;
   const r = ROOMS[state.room];
-  const head = u.querySelector(".phead.mh"); if(head) head.classList.toggle("q", !!state.q.trim() || state.mf!=="all");
+  const head = u.querySelector(".phead.mh"); if(head) head.classList.toggle("srch", !!state.q.trim() || state.mf!=="all");
   if(slot.dataset.lgOn){ const g = gi(); if(g) g.renderSearch(slot, searchOpts(r)); return; }
   const c = u.querySelector("#mcount"); if(c) c.textContent = countText(r);
   const tk = u.querySelector("#mtoks"); if(tk) tk.innerHTML = tokensHtml();
@@ -2008,7 +2033,7 @@ function chrome(){
   $("#roomBtn").setAttribute("aria-label", `Open all rooms. Now in ${NAMES[state.room].name}`);
 
   const ids = roomPeople(state.room), shown = ids.slice(0,3), rest = ids.length - shown.length;
-  $("#stackBtn").innerHTML = shown.map(id=>`<span class="disc-wrap" title="${esc(P[id].name+" "+P[id].last)}">${disc(id)}</span>`).join("") + (rest>0?`<i class="more-n" aria-hidden="true">+${rest}</i>`:"") + `<span class="pc">${nPeople(ids.length)}</span>`;
+  $("#stackBtn").innerHTML = shown.map(id=>`<span class="disc-wrap" title="${esc(P[id].name+" "+P[id].last)}">${disc(id)}</span>`).join("") + (rest>0?`<i class="more-n wd" aria-hidden="true">+${rest}</i>`:"") + (ids.length>2?`<i class="more-n ph" aria-hidden="true">+${ids.length-2}</i>`:"") + `<span class="pc">${nPeople(ids.length)}</span>`;
   $("#stackBtn").setAttribute("aria-label", `${nPeople(ids.length)} in this room. Show everyone and their AIs`);
   $("#people").innerHTML = peopleSheet(L, ids);
 
@@ -2096,7 +2121,11 @@ function resolve(kind){
   fill();
   showToast(esc(kind==="primary"?a.okRes:a.noRes), true);
   setTimeout(()=>{
-    if(state.room===r.id && state.confirm[r.id]){ state.confirm[r.id] = false; fill(); }
+    if(state.room===r.id && state.confirm[r.id]){
+      const bd = cur && cur.querySelector(".needs-band.compressing");
+      if(bd && !reduce.matches){ bd.classList.add("fold"); setTimeout(()=>{ if(state.confirm[r.id]){ state.confirm[r.id] = false; fill(); } }, 320); }
+      else { state.confirm[r.id] = false; fill(); }
+    }
   }, reduce.matches ? 200 : 1500);
 }
 function undo(){
@@ -2204,7 +2233,7 @@ function syncEnter(){
   clearEnter();
   if(!id) return;
   const slot = ringStageEl.querySelector(`[data-enter="${id}"]`); if(!slot) return;
-  g.renderButton(slot,{label:"Enter room →", variant:"primary", size:"md", onClick:()=>{ closePicker(); go(id); }});
+  g.renderButton(slot,{label:"Enter room →", variant:"secondary", size:"sm", onClick:()=>{ closePicker(); go(id); }});
   enterOn = id;
 }
 const CHANGE_ICO = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.6 2.8 2.6 2.6M2.6 13.4l.6-3 7.4-7.4 2.4 2.4-7.4 7.4Z"/></svg>`;
@@ -2264,6 +2293,9 @@ function buildPicker(keep){
 const rpopEl = document.createElement("div");
 rpopEl.className = "rpop"; rpopEl.id = "roomPop"; rpopEl.setAttribute("role","dialog"); rpopEl.setAttribute("aria-label","Change icon and photo");
 pickerEl.appendChild(rpopEl);
+const rarrEl = document.createElement("i");
+rarrEl.className = "rpop-arrow"; rarrEl.setAttribute("aria-hidden","true");
+pickerEl.appendChild(rarrEl);
 let rpopFor = null, rpopBtn = null;
 /* About five icons suggested from the room name: the name's own match first, then close relatives. */
 const ICON_NEAR = {
@@ -2298,7 +2330,7 @@ function roomPopSpec(id){
     sections:[
       {id:"photo", heading:"Photo", layout:"photos", role:"radiogroup", items:PHOTOS.map(ph=>({value:ph.id,label:ph.label,img:plateFile(ph.f),checked:ph.id===photoId(id)}))},
       {id:"icon", heading:"Suggested icons", layout:"suggest", role:"radiogroup", items:sug.map(it)},
-      {id:"icon", fold:"All icons", layout:"icons", role:"radiogroup", items:ICON_KEYS.map(it)}
+      {id:"icon", fold:"More icons", layout:"icons", role:"radiogroup", items:ICON_KEYS.filter(k=>!sug.includes(k)).map(it)}
     ],
     onPick:(sec,val)=>applyRoomChoice(id,sec,val)
   };
@@ -2306,7 +2338,7 @@ function roomPopSpec(id){
 function roomPopPlain(id){
   const sp = roomPopSpec(id);
   const ic = (k,cls) => `<button type="button" class="${cls}" role="radio" aria-checked="${k.checked}" aria-label="${esc(k.label)}" title="${esc(k.label)}" data-cp="icon|${k.value}">${ricon(k.value,19)}</button>`;
-  return `<div class="cp"><h5>Photo</h5><div class="cp-photos" role="radiogroup" aria-label="Photo">${sp.sections[0].items.map(it=>`<button type="button" class="cp-p" role="radio" aria-checked="${it.checked}" aria-label="${esc(it.label)}" title="${esc(it.label)}" data-cp="photo|${it.value}" style="background-image:url(${it.img})"></button>`).join("")}</div><h5 style="margin-top:12px">Suggested icons</h5><div class="cp-sug" role="radiogroup" aria-label="Suggested icons">${sp.sections[1].items.map(k=>ic(k,"cp-i")).join("")}</div><details class="cp-all"><summary>All icons</summary><div class="cp-icons" role="radiogroup" aria-label="All icons">${sp.sections[2].items.map(k=>ic(k,"cp-i")).join("")}</div></details></div>`;
+  return `<div class="cp"><h5>Photo</h5><div class="cp-photos" role="radiogroup" aria-label="Photo">${sp.sections[0].items.map(it=>`<button type="button" class="cp-p" role="radio" aria-checked="${it.checked}" aria-label="${esc(it.label)}" title="${esc(it.label)}" data-cp="photo|${it.value}" style="background-image:url(${it.img})"></button>`).join("")}</div><h5 style="margin-top:12px">Suggested icons</h5><div class="cp-sug" role="radiogroup" aria-label="Suggested icons">${sp.sections[1].items.map(k=>ic(k,"cp-i")).join("")}</div><details class="cp-all"><summary>More icons</summary><div class="cp-icons" role="radiogroup" aria-label="More icons">${sp.sections[2].items.map(k=>ic(k,"cp-i")).join("")}</div></details></div>`;
 }
 function paintRoomPop(){
   const id = rpopFor; if(!id) return;
@@ -2329,29 +2361,39 @@ function placeRoomPop(){
   const now = -(new DOMMatrix(getComputedStyle(ringStageEl).transform).m42 || 0);        /* the lift in force right now (it animates) */
   const c = {left:r0.left, right:r0.right, width:r0.width, top:r0.top+now, bottom:r0.bottom+now};   /* the card with the ring at rest */
   rpopEl.style.width = ""; rpopEl.style.maxHeight = "";
-  const W = Math.min(rpopEl.offsetWidth || 352, innerWidth - 2*M), H = Math.min(rpopEl.scrollHeight, innerHeight - 2*M);
+  const W = Math.min(rpopEl.offsetWidth || 352, innerWidth - 2*M);
   const topBar = (document.querySelector(".picker-top")||{offsetHeight:70}).offsetHeight;
-  let left, top, w = W, mh = "";
+  const bb = (rpopBtn && rpopBtn.isConnected) ? rpopBtn.getBoundingClientRect() : null;
+  const bx = bb ? bb.left + bb.width/2 : c.right - 40, by = bb ? bb.top + now + bb.height/2 : c.bottom - 40;   /* the trigger, with the ring at rest */
+  let left, top, w = W, mh = "", side = "below";
   const below = innerHeight - c.bottom - G - M;
   const right = innerWidth - c.right - G - M, leftSp = c.left - G - M;
   const natural = rpopEl.scrollHeight;
-  if(natural <= below){ left = Math.min(Math.max(M, c.left + (c.width-W)/2), innerWidth-W-M); top = c.bottom + G; setRingLift(0); }
-  else if(Math.max(right,leftSp) >= 300){
+  const edgeLeft = () => Math.min(Math.max(M, c.right - W), innerWidth - W - M);      /* the picker's right edge lines up with the card's, under the trigger */
+  if(Math.max(right,leftSp) >= 300){
     const onRight = right >= leftSp - 40; w = Math.min(W, Math.max(right,leftSp));
-    left = onRight ? c.right + G : c.left - G - w;
-    top = Math.min(Math.max(topBar + 4, c.top), innerHeight - M - Math.min(natural, innerHeight - 2*M));
+    left = onRight ? c.right + G : c.left - G - w; side = onRight ? "right" : "left";
+    const H = Math.min(natural, innerHeight - 2*M);
+    top = Math.min(Math.max(topBar + 4, by - 34), innerHeight - M - H);
     mh = (innerHeight - M - top) + "px"; setRingLift(0);
-  } else {
+  } else if(natural <= below){ left = edgeLeft(); top = c.bottom + G; setRingLift(0); }
+  else {
     /* lift the ring until the picker fits below the card (never past the top bar) */
     const need = natural + G + M - (innerHeight - c.bottom);
     const lift = Math.max(0, Math.min(need, c.top - topBar - 6));
     setRingLift(lift);
     const nb = c.bottom - lift;
-    left = Math.min(Math.max(M, c.left + (c.width-W)/2), innerWidth-W-M); top = nb + G;
+    left = edgeLeft(); top = nb + G;
     mh = Math.max(180, innerHeight - M - top) + "px";
   }
   rpopEl.style.width = w + "px"; rpopEl.style.maxHeight = mh || (innerHeight - 2*M) + "px";
   rpopEl.style.left = left + "px"; rpopEl.style.top = top + "px";
+  rpopCue();
+  /* a small pointer on the edge nearest the trigger */
+  const lf = ringLift, H2 = Math.min(natural, parseFloat(rpopEl.style.maxHeight) || natural);
+  rarrEl.classList.add("on");
+  if(side==="below"){ rarrEl.style.left = Math.min(Math.max(left+24, bx), left+w-24) - 8 + "px"; rarrEl.style.top = top - 7 + "px"; }
+  else { rarrEl.style.top = Math.min(Math.max(top+26, by), top+H2-26) - 8 + "px"; rarrEl.style.left = (side==="right" ? left - 7 : left + w - 9) + "px"; }
 }
 function openRoomPop(id, btn){
   rpopFor = id; rpopBtn = btn || null;
@@ -2364,7 +2406,7 @@ function closeRoomPop(){
   if(!rpopFor) return;
   rpopFor = null; rpopBtn = null;
   setRingLift(0);
-  rpopEl.classList.remove("open");
+  rpopEl.classList.remove("open"); rarrEl.classList.remove("on");
   const g = window.__glassIsland; if(g && typeof g.unmount==="function") try{ g.unmount(rpopEl); }catch(e){}
   rpopEl.innerHTML = "";
 }
@@ -2385,6 +2427,8 @@ function applyRoomChoice(id, sec, val){
   requestAnimationFrame(placeRoomPop);
   if(ROOMS[state.room]){ setPlate(bgA, state.room); chrome(); if(!swapping) paintCurrent(); }
 }
+function rpopCue(){ rpopEl.classList.toggle("more", rpopEl.scrollHeight > rpopEl.clientHeight + 2 && rpopEl.scrollTop + rpopEl.clientHeight < rpopEl.scrollHeight - 6); }
+rpopEl.addEventListener("scroll", rpopCue);
 rpopEl.addEventListener("click", e=>{
   const b = e.target.closest("[data-cp]"); if(!b) return;
   const [sec,val] = b.dataset.cp.split("|"); applyRoomChoice(rpopFor, sec, val);
@@ -2403,15 +2447,26 @@ function drawRing(){
   const list = filteredRooms();
   const fi = N ? ((Math.round(ringS.x) % N) + N) % N : 0;
   if(!N){ ringCapEl.textContent = "No matching rooms"; return; }
-  const STEP = 360 / N;
-  const R = wide() ? Math.min(660, innerWidth * 0.47) : Math.min(235, innerWidth * 0.56);
+  const P = 1000, WW = wide();
+  const R = WW ? Math.min(660, innerWidth * 0.47) : 0, k = WW ? Math.max(.5, R/660) : 1;
+  /* a turned carousel: each step back sits further out, further away, turned toward the middle (real perspective on the stage) */
+  const T = WW ? {xs:[0,.26,.41,.52], z:[90*k,-263*k,-560*k,-800*k], ang:[0,26,34,38]}
+               : {xs:[0,.86,1.15,1.3], z:[40,-170,-300,-400], ang:[0,24,30,34]};
+  const lerp = (arr,ad) => { const i = Math.min(2, Math.floor(ad)), f = Math.min(1, ad - i); return arr[i] + (arr[i+1]-arr[i]) * f; };
+  /* the vanishing point sits at the height of a side card's middle, so side cards turn instead of leaning */
+  const ref = cards[fi];
+  if(ref){
+    const t = ref.querySelector(".t"), cs = getComputedStyle(t), ph = ref.querySelector(".ph"), nm = ref.querySelector(".n");
+    const hSide = ph.offsetHeight + nm.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const oy = ref.offsetTop + ref.offsetHeight - hSide/2;
+    if(Math.abs((ringStageEl._oy||0)-oy)>1){ ringStageEl._oy = oy; ringStageEl.style.perspectiveOrigin = `50% ${oy.toFixed(0)}px`; }
+  }
   cards.forEach((el,i)=>{
     let dd = (((i - ringS.x) % N) + N) % N; if(dd > N/2) dd -= N;      /* signed distance in cards, front = 0 */
-    const ad = Math.abs(dd), th = dd * STEP * Math.PI / 180;
-    const x = R * Math.sin(th);
-    /* real depth: the ring curves away, side cards sit further back, and the front card steps forward */
-    const z = R * Math.cos(th) - R - (wide() ? 70 : 30) * Math.min(ad,2) + (wide() ? 90 : 40) * (1 - Math.min(ad,1));
-    const face = Math.max(-70, Math.min(70, dd * STEP)) * 0.38;      /* turn toward the middle */
+    const ad = Math.abs(dd), sg = dd<0 ? -1 : 1;
+    const z = lerp(T.z, ad), sc = P / (P - z);
+    const x = sg * lerp(T.xs, ad) * (WW ? innerWidth : el.offsetWidth) / sc;
+    const face = -sg * lerp(T.ang, ad);
     const wob = Math.max(-3, Math.min(3, ringS.v * 1.2));
     const isFront = i === fi;
     el.dataset.front = String(isFront);
@@ -2427,11 +2482,11 @@ function drawRing(){
       if(rm.inert !== off) rm.inert = off;
     }
     el.style.setProperty("--sh", (1 - .55*Math.min(ad,1.2)/1.2).toFixed(3));
-    const op = wide() ? (1 - sm(1.5,2.1,ad)) : (ad < .5 ? 1 : 0);
+    const op = wide() ? (1 - sm(2.2,2.9,ad)) : (1 - sm(1.25,1.9,ad));
     el.style.opacity = op.toFixed(3);
     el.style.zIndex = String(Math.round(100 - ad*10));
     el.style.pointerEvents = op < 0.2 ? "none" : "auto";
-    el.style.filter = ad < .05 ? "none" : `brightness(${(1-.12*Math.min(ad,1.6)).toFixed(3)})`;
+    el.style.filter = ad < .05 ? "none" : `brightness(${(1 - .13*Math.min(ad,1) - .15*Math.max(0,Math.min(ad-1,1))).toFixed(3)})`;
   });
   const id = list[fi];
   if(id){
@@ -2562,6 +2617,11 @@ sbtn.addEventListener("click", e=>{
 rbtn.addEventListener("click", e=>{ e.stopPropagation(); openPicker(); });
 $("#pickerCloseBtn").addEventListener("click", closePicker);
 $("#pickerModeBtn").addEventListener("click", ()=>{ state.pickerListMode=!state.pickerListMode; updatePickerModeUI(); drawRing(); });
+$("#pickerFilterBtn").addEventListener("click", ()=>{
+  const top = $(".picker-top"), on = !top.classList.contains("sx");
+  top.classList.toggle("sx", on); $("#pickerFilterBtn").setAttribute("aria-expanded", String(on));
+  if(on) $("#pickerSearch").focus();
+});
 $("#pickerSearch").addEventListener("input", e=>{ state.pickerFilter=e.target.value; buildPicker(); });
 $("#pickerList").addEventListener("click", e=>{ const b=e.target.closest("[data-pick-room]"); if(b){ closePicker(); go(b.dataset.pickRoom); } });
 document.addEventListener("click", e=>{

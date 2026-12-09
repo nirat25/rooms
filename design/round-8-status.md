@@ -100,6 +100,18 @@ Checked with real clicks in Chrome at 1440, 1024, 800 and 390: ring cards (every
 Not verified: critic pass on 8d, touch, Safari/Firefox, screen readers, reduced-motion capture, drag to turn the ring with the Change popover open, the glass popover over a busy backdrop on a real GPU (headless uses SwiftShader), a thirteenth room (second floor is a rule in the README, not built), phone ring depth (the phone shows one card, so it stays flat by design). The Messages header wraps to two rows below 900 px by design (title row, then the search row).
 Review shots: `design/review/round-8/` (10 JPEG, 1.9 MB); PNG originals in `directions/glass-room/shots/` (gitignored).
 
+## Round 8f (9 Dec 2026, last short design pass)
+Changed: the six items of the 8f brief in `directions/glass-room/index.html` and the island CSS (`lab/src/island.css`, bundle rebuilt; see README "Round 8f").
+1. Decision: slim reopen banner above the decision that folds after you act; title is the largest type; "Cut" only.
+2. Leads: open unmarked; "Settled" and "Rethink proposed" muted; "Waiting on you" keeps the red dot; no solid pills.
+3. Messages: opaque date header with hard edge; regular body, bold names; @mentions plain ink; header stable while searching (a class name clash, `q`, shifted it; now `srch`). The header tag is the message count ("54 messages"), not the room name, to follow item 6.
+4. Change picker: all 12 photos in a 4-column grid; "More icons" excludes the suggested five; pointer on the popover edge nearest "Change".
+5. Ring: real perspective turn, two cards visible on each side, "Enter room" a light auto-width pill.
+6. 390: one-row ring header with filter icon, taller card, neighbour slivers, 2 discs plus count, "All rooms" label, no room name in panel headers (Decisions and Tasks headers carry no tag; Leads shows "Humans only").
+Checked with real clicks in Chrome (headless) at 1440, 1024, 800 and 390: decision before and after acting, Leads, Messages scrolled and searching, Tasks, Change picker, ring turn (mid-turn frame) and phone ring and decision. Console and horizontal overflow at each width with the island bundle on and blocked: no errors beyond the two blocked requests; no overflow.
+Not verified: critic pass on 8f, touch, Safari, Firefox, screen readers, real GPU rendering, portrait tablets, the Change picker while dragging the ring, the fold animation under reduced motion. On phones the Change picker still scrolls inside (a fade shows it). The first four room photos still look alike.
+Review shots: `design/review/round-8/` (10 JPEG `r8f-*`, 1.9 MB); PNG originals in `directions/glass-room/shots/` (gitignored).
+
 ## 8. How to run
 - Rebuild the liquid-glass React island (when editing `design/directions/glass-room/lab/src/`):
   ```bash

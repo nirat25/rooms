@@ -4,6 +4,14 @@ Open `index.html` (`?clean=1` hides the option switcher, `?noclaim` skips the au
 
 Thesis: Rooms helps a teammate see what a room needs from them and act on it in plain words, keeping reading text on solid ivory sheets framed inside calm architectural rooms while using liquid-glass refraction and spring physics on navigation and controls.
 
+## Round 8f (last short design pass)
+- Decision: the reopen request is a slim banner above the decision (marker, one line, two buttons) and folds away after you act. The decision title is the largest type. A cut option shows "Cut" only (no strikethrough).
+- Leads: open is unmarked; only "Settled", "Rethink proposed" (muted) and "Waiting on you" (red dot) are marked. No solid pills.
+- Messages: opaque date header with a hard bottom edge; regular-weight body text, bold names only; @mentions in ink, no box; the header keeps its layout while searching (the search class was `q`, which collided with the evidence-quote style; renamed `srch`).
+- Change picker: all 12 photos in a grid; "More icons" lists only icons not already suggested; a small pointer sits on the popover edge nearest the trigger; on phones a fade shows the popover scrolls.
+- Ring: a turned carousel with real perspective (rotateY, vanishing point at a side card's middle); two cards show on each side, smaller and dimmer; "Enter room" is a light auto-width pill beside the people.
+- 390: one-row ring header (filter icon expands), taller card with less ceiling and a sliver of each neighbour, 2 discs plus count, "All rooms" label, no room name repeated in panel headers.
+
 ## Round 8e (owner answers to the 8d critique)
 - **Ring side cards.** Side cards show the photo, the room icon and the room name, slightly dimmed (the "Waiting on you" dot stays beside the name). Only the front card shows its words, discs and "Enter room". The content block (`.rmore`) grows and fades with the card's distance from the front (`--fr` in `drawRing`), so it fades in as a card turns to the front. Content on side cards is `inert`.
 - **Change picker.** "Change" is unchanged. The popover never covers the card's photo or title: below the card if it fits; else beside it (right, then left) at 1440 and 1024; else the ring lifts (`setRingLift`) and the picker docks below, at 800 and 390. It leads with the photo row (112 x 76 thumbnails, scrolls sideways), then "Suggested icons" (five, from the room name through `ICON_RULES` and `ICON_NEAR`), then "All icons" behind one link. The island's `renderPopover` gained `suggest` and `photos` layouts and a `fold` link.
