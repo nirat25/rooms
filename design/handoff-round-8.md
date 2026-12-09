@@ -187,7 +187,33 @@ The owner asked where it fits ("Don't let me bias you"). He also asked for liqui
    - Commit as `design: Glass room round 8`.
    - End commit messages with your co-author line if your tool adds one.
 
-## 6. Done when
+## 6. Checkpoints and handing back
+
+The orchestrator (Claude Opus, in the owner's main session) will pick this work up again later, possibly on another machine. Work so that a cold reader can continue from git alone.
+
+**Where to work**
+- Work on the branch `design/round-8`.
+- At every checkpoint, commit it and push only that branch: `git push origin design/round-8`.
+- Never push `main`, and never merge into it.
+
+**At every checkpoint** (after each critic pass, before a long break, or when the owner says "checkpoint"), update one file: `design/round-8-status.md`. Write it in plain language with these sections:
+1. **Where it stands:** one paragraph.
+2. **Checklist:** every item in section 3 and section 7, each marked Done, Partly or Not started, with one line of evidence for each (what you saw or tested).
+3. **Decisions made:** each choice you made where the handoff gave you room, with the reason. For example: elevator lobby or hall, first-row band or floating card, the real liquid-glass kit or the CSS approximation, and the words chosen for promises.
+4. **Owner feedback received:** his words quoted exactly, with the date, and what you did with each point. Also append them to `design/decision-log.md`.
+5. **Critic scores:** one line per pass (date and score), plus the top three open gaps from the latest pass.
+6. **Not verified:** browsers, devices, reduced motion, accessibility, and anything else.
+7. **Next steps:** an ordered list, each step small enough to start cold.
+8. **How to run:** the exact preview command and URLs, and any new build step (for example, a React island).
+9. **Commits:** the list of hashes and titles since the branch started.
+
+**Screenshots:** the `shots/` folders are gitignored. Copy the 6–10 most useful current screenshots to `design/review/round-8/`, which is committed. Keep the total under 3 MB (compress to JPEG if needed) and replace older ones instead of piling them up.
+
+**Before each push**, check that nothing secret or local is staged: no `.env*`, no `.claude/settings.local.json`, no `CLAUDE.md`, nothing from `docs/frontend-design-skill/` or `docs/rooms-proposal.html`.
+
+**Leave the tree clean:** no uncommitted changes and no stray scratch files in the repo. If something is half-done, commit it behind a clear note in the status file rather than leaving it uncommitted.
+
+## 7. Done when
 
 - Every owner point and critic gap above is fixed, or reported with a reason.
 - A newcomer can tell in five seconds what needs them and what to press.
