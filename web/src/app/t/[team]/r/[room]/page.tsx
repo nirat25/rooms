@@ -9,6 +9,7 @@ import { loadRoomShell, setPeopleOnlyAction } from "@/lib/shell-api";
 import { loadRoomAccess } from "@/server/access";
 import { addRoomMemberAction, revokeReadLinkAction } from "@/server/actions";
 import { loadRoomSnapshot } from "@/server/room-data";
+import { loadTasks } from "@/server/views";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export default async function RoomPage({ params }: { params: Promise<{ team: str
   if (!r) notFound();
   const shell = await loadRoomShell(teamSlug, roomSlug);
   if (!shell) notFound();
+  const tasks = await loadTasks(teamSlug, roomSlug);
+  if (!tasks) notFound();
   const view = buildRoomView(await loadRoomSnapshot(r.store, r.room));
 
   return (
@@ -27,7 +30,7 @@ export default async function RoomPage({ params }: { params: Promise<{ team: str
         shell={shell}
         views={{
           decisions: <DecisionsView view={view} />,
-          tasks: <TasksView view={view} />,
+          tasks: <TasksView data={tasks} />,
           messages: <MessagesView view={view} />,
         }}
         addMemberAction={addRoomMemberAction}

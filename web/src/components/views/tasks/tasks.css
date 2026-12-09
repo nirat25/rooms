@@ -1,0 +1,167 @@
+/* Tasks view: one list in status sections. Reading text sits on the solid sheet; glass only on the buttons. */
+.tk {
+  padding: 0 0 12px;
+}
+.tk-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 22px 6px;
+  font-size: var(--t-meta);
+  font-weight: 700;
+  color: var(--muted);
+}
+.tk-sec .tk-ct {
+  font-weight: 500;
+}
+.tk-fold {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  border-radius: 6px;
+}
+.tk-fold:hover {
+  color: var(--ink);
+}
+.tk-fold:focus-visible,
+.tk-row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.tk-chev {
+  font-size: 12px;
+  transition: transform 0.2s var(--ease);
+}
+.tk-fold[aria-expanded="true"] .tk-chev {
+  transform: rotate(180deg);
+}
+.tk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px 88px;
+  gap: 2px 16px;
+  align-items: center;
+  padding: 11px 22px;
+  border-top: 1px solid var(--line);
+}
+.tk-list > .tk-row:first-child {
+  border-top: 0;
+}
+.tk-main {
+  min-width: 0;
+}
+.tk-title {
+  display: block;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tk-note {
+  display: block;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tk-stale {
+  display: block;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  font-style: italic;
+}
+.tk-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tk-who {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.tk-who > span:not(.rm-disc) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tk-when {
+  font-size: 13.5px;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+.tk-row[data-done="true"] .tk-title {
+  color: var(--muted);
+  font-weight: 500;
+}
+.tk-row[data-done="true"] .tk-who {
+  color: var(--muted);
+}
+.tk-row[data-done="true"] .rm-disc {
+  opacity: 0.7;
+}
+.tk-none {
+  margin: 0;
+  padding: 6px 22px 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.tk-msg {
+  margin: 12px 22px 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--sheet-card);
+  border: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.tk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .tk-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 11px 16px;
+  }
+  .tk-main {
+    grid-column: 1 / -1;
+  }
+  .tk-who {
+    justify-content: flex-start;
+    grid-column: 1;
+    margin-top: 4px;
+  }
+  .tk-when {
+    grid-column: 2;
+    margin-top: 4px;
+  }
+  .tk-sec,
+  .tk-none {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .tk-msg {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}
