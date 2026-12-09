@@ -72,6 +72,12 @@ The initial Round 8 revision (`1833781`) is committed and verified on `design/ro
    - Extend `lab/src/island.tsx` to provide compact `GlassTabs` (for Messages filter pills / Decisions group filter), `GlassLayer` on `Claim`, `Post`, `All decisions` back pill, Task detail action button, and springy hover/press/open micro-animations on decision cards and evidence accordions. Rebuild with `cd design/directions/glass-room/lab && npm run build`.
 7. **Re-test at `1440`, `1024`, `800`, `390` in Chrome, run a fresh `design-critic` pass, update `design/review/round-8/` and this file, and push `design/round-8`.**
 
+## Update: round 8b (9 Dec 2026, orchestrator)
+- `2d8716c` glass island API: `renderButton` (quiet, sm, icons), `renderFilter`, `renderSearch`, `springy`; demo at `design/directions/glass-room/lab/demo.html`; bundle 135 KB gzip.
+- `2f68d03` page: tasks no longer clip (2-line titles, Claim in the card footer, lanes stack below 900 px); "See the evidence" opens and scrolls to the evidence; Decisions is one model in every room (All decisions grouped into Needs you, Open questions, Agreed; each card says "Decision"; detail with "← All decisions" and previous/next); Messages has 30 days of sample history, search, filters (All, People, Decisions & tasks, Mentions of you), a date jump strip and links to decisions and tasks; the room trigger reads "All rooms" with a rooms glyph; ring cards are bigger with counts, latest update, people and "Enter room →"; glass controls and springs wired with plain fallbacks.
+- Review shots refreshed in `design/review/round-8/` (r8b-*).
+- Not verified: spring feel by eye, touch, Safari/Firefox, reduced motion, screen readers; 30-day messages exist for Pro launch only; at 390 the filter row scrolls without a visible hint. No critic pass yet on 8b.
+
 ## 8. How to run
 - Rebuild the liquid-glass React island (when editing `design/directions/glass-room/lab/src/`):
   ```bash
