@@ -28,4 +28,6 @@ export interface McpHandlerDeps {
   ask?: AskFn;
   /** Public origin of the web app, for room links in `room_list`. For example "https://rooms.example.com". */
   baseUrl?: string;
+  /** Canonical URL of this endpoint, the OAuth audience. Default: `<origin of baseUrl or request>/api/mcp`. */
+  resourceUrl?: string;
 }

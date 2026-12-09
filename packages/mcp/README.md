@@ -21,7 +21,11 @@ export const DELETE = POST;
 ## Transport and auth
 
 - Stateless Streamable HTTP. Each request builds a new `Server` and the SDK's `WebStandardStreamableHTTPServerTransport` (`@modelcontextprotocol/sdk` 1.32). No session ids, JSON replies only (no SSE). `GET` and `DELETE` get `405`.
-- `Authorization: Bearer <agent token>`. The token goes through `authenticateAgentToken`. A missing, unknown or revoked token gets `401`, a `WWW-Authenticate: Bearer realm="rooms"` header and a JSON body `{"error": {"code": "unauthorized", "message": "..."}}`.
+- `Authorization: Bearer <token>`. Two kinds are accepted:
+  - A static **agent token** (`rooms_agent_...`), through `authenticateAgentToken`.
+  - An **OAuth access token** (`rooms_oat_...`) from "Sign in with Rooms", through `authenticateOAuthAccessToken`. It checks: known access token, not expired (1 hour), grant not revoked, audience equals this endpoint (`<origin>/api/mcp`, origin from `baseUrl`), agent not revoked, person still in the team. The OAuth endpoints themselves live in the web app (`web/src/app/oauth`, `web/src/app/.well-known`); the logic is in `@rooms/core` (`oauth.ts`).
+- A missing token gets `401` with `WWW-Authenticate: Bearer realm="rooms", resource_metadata="<origin>/.well-known/oauth-protected-resource", scope="rooms"`. A bad, expired, revoked or wrong-audience token gets the same header plus `error="invalid_token"`. The JSON body is `{"error": {"code": "unauthorized", "message": "..."}}`.
+- Each authenticated call updates the agent's `lastUsedAt` at most once a minute (a setup check only, never presence).
 - Every tool call looks up the room by slug in the token's team and re-checks access with core's `authorizeRoom`. Nothing is cached between calls, so revoking a token or removing a room member takes effect on the next call.
 - The agent acts as its person. Writes are signed `{personId, agentId}`.
 - **People-only rooms** (`room.peopleOnly`): no agent token can reach them. Every room tool, and `room_list`, treats such a room exactly like a slug that does not exist: `not_found` with the same text, nothing written, and no brief, list or count mentions it. The rule lives in core (`isHiddenFrom`, `evaluateRoomAccess`, `authorizeRoom`) and `useRoom` applies it before any lookup. `tests/people-only.test.ts` loops over every registered tool and fails if a new tool is not covered.
