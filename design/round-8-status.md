@@ -135,3 +135,14 @@ Real defects to fix next:
 - Search, filter, Claim and Post fell back to plain controls in 8c and should use the glass kit again.
 
 Kept against the critic (owner decisions): a panel size per view, now with a smooth morph; room icons instead of a new photo per room.
+
+## Critic on round 8d (9 Dec 2026)
+Score: 7/10 (up from 6.5). Gaps, biggest first:
+1. Ring side cards show full content skewed in perspective, so small text looks sheared. Side cards: photo plus room name only, dimmed; only the front card has a button.
+2. "Change" competes with "Enter room", and its popover covers the card. The 24-icon grid reads generic. Move editing to a quiet overflow item; show photos as larger swatches below the card.
+3. Room view: panels float with empty room below (Tasks), and the ceiling light strip grazes the panel's top edge. Align the panel to the photo's architecture.
+4. Decision: "Waiting on you" stays after "You agreed"; "See the evidence" duplicates the evidence expander; the helper sentence about AI stances can go; the sparkle glyph for agents reads machine-made.
+5. Tasks: rows repeat their group's status; Done rows are struck through and labelled; an empty "Yours" takes the top slot; the assignee column floats. Right-align assignee and due date.
+6. Messages: a half-cut avatar under the sticky date divider (clipping bug); the search focus outline is heavier than other controls; disabled Post looks broken; "36 AI and system items hidden" hides the product's core by default.
+7. Leads shows the lock three times; repeated room chips; open and settled pills have equal weight. At 390: an orphan "4%).", the ring loses its title, the tab bar crowds the right edge.
+Owner decisions kept against the critic: icon library with a Change control (the owner asked for it), a panel size per view.
