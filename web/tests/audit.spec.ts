@@ -127,7 +127,7 @@ test("consent: one short heading, the app's home host, where you go back to, and
   const url = await consentUrl(x.page);
   await x.page.goto(url);
   await expect(x.page.getByRole("heading", { level: 1 })).toHaveText(/^Let Claude use your rooms at Acme .+\?$/);
-  await expect(x.page.getByText("from claude.ai")).toBeVisible();
+  await expect(x.page.getByText("Claude · claude.ai")).toBeVisible();
   await expect(x.page.getByText("Then you go back to claude.ai")).toBeVisible();
   await expect(x.page.getByRole("link", { name: "Connected apps" })).toHaveAttribute("href", `/t/${x.team}/tokens`);
   await expect(x.page.getByText("Agent tokens")).toHaveCount(0);
@@ -137,7 +137,7 @@ test("consent: one short heading, the app's home host, where you go back to, and
   const page = await anon.newPage();
   await page.goto(url);
   await expect(page.getByRole("heading", { name: "Sign in to Rooms to continue" })).toBeVisible();
-  await expect(page.getByText("from claude.ai")).toBeVisible();
+  await expect(page.getByText("Claude · claude.ai")).toBeVisible();
   await page.getByRole("link", { name: "Create one" }).click();
   await expect(page).toHaveURL(/\/signup\?next=%2Foauth%2Fauthorize/);
   await page.getByLabel("Name").fill("Pat Newcomer");

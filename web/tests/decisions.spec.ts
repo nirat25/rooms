@@ -200,8 +200,8 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await expect(rows.filter({ hasText: "How should Pro be priced?" })).toContainText("Settled");
   await expect(rows.filter({ hasText: "How should Pro be priced?" })).not.toContainText("Rethink proposed");
   await expect(rows.filter({ hasText: "Offer an annual plan?" })).not.toContainText("Rethink proposed");
-  // Every row keeps the same room chip, repeated or not.
-  await expect(rows.nth(1).locator(".dv-tag")).not.toHaveAttribute("data-dim", /.*/);
+  // Every row names its room as quiet text, repeated or not.
+  await expect(rows.nth(1)).toContainText(`Pricing ${id}`);
   await shot(sam, "leads-1440");
   await sam.setViewportSize({ width: 390, height: 844 });
   await shot(sam, "leads-390");

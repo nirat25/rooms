@@ -60,13 +60,13 @@
 }
 .oc-who {
   margin: 0 0 16px;
-  font-size: var(--t-meta);
+  font-size: var(--t-item);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 .oc-who b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 .oc-after {
   margin: 22px 0 0;
@@ -77,6 +77,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0 0 12px;
+  text-wrap: balance;
 }
 .oc-list {
   margin: 0 0 18px;
@@ -87,15 +88,20 @@
   font-size: var(--t-item);
   line-height: 1.4;
 }
+/* A hanging indent: wrapped lines line up under the first word, not under the dot. */
+.oc-list li {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
 .oc-list li::before {
   content: "";
-  display: inline-block;
   width: 6px;
   height: 6px;
+  margin-top: 0.55em;
   border-radius: 50%;
   background: var(--muted);
-  margin-right: 10px;
-  vertical-align: middle;
 }
 .oc-meta {
   font-size: var(--t-meta);
@@ -130,6 +136,40 @@
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+/* Flat buttons: no glass, no sheen. */
+.oc-btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  min-width: 96px;
+  padding: 0 22px;
+  border-radius: 22px;
+  font-family: var(--font-sans);
+  font-size: var(--t-item);
+  font-weight: 600;
+}
+.oc-allow {
+  background: var(--ink);
+  color: #fbf7ee;
+}
+.oc-allow:hover {
+  background: #34302a;
+}
+.oc-cancel {
+  border: 1.5px solid rgba(40, 32, 20, 0.4);
+  color: var(--ink);
+}
+.oc-cancel:hover {
+  background: rgba(40, 32, 20, 0.06);
+}
+.oc-btn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 .oc-field {
   display: grid;

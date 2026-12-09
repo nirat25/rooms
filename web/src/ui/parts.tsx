@@ -89,7 +89,7 @@ export function DiscStack({ people, max = 3, size = "md", showCount = false, rin
 
 export type StatusMarkProps = {
   /** "waiting" (default) shows the red marker and "Waiting on you". "quiet" shows plain muted words. */
-  kind?: "waiting" | "quiet";
+  kind?: "waiting" | "quiet" | "words";
   /** Override the words. The marker still follows `kind`. */
   children?: ReactNode;
   /** Larger red heading style, for a band's first line. */
@@ -98,6 +98,12 @@ export type StatusMarkProps = {
 };
 
 export function StatusMark({ kind = "waiting", children, large = false, className = "" }: StatusMarkProps) {
+  if (kind === "words") {
+    // The same message without a dot, for screens that already show one red dot where the person must act.
+    return (
+      <span className={`rm-status rm-status-words ${className}`}>{children ?? "Waiting on you"}</span>
+    );
+  }
   if (kind === "quiet") {
     return (
       <span className={`rm-status ${className}`} data-tone="quiet">

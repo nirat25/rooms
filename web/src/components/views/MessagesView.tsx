@@ -8,7 +8,7 @@ import { fetchMessagesAction } from "./messages/fetch";
 import { dayKey, dayLabel, groupByDay, jumpChoices, localMidnight, searchTerms, splitHits, timeLabel } from "./messages/format";
 import { postMessageAction } from "@/server/actions";
 import type { ItemRef, MessageEntry, MessageFilter, MessagesData } from "@/server/view-types";
-import { DecisionGlyph, Disc, GlassButton, GlassPopover, GlassSearch, PopoverSections, type PopSection } from "@/ui";
+import { DecisionGlyph, Disc, GlassPopover, GlassSearch, PopoverSections, type PopSection } from "@/ui";
 
 type Page = Pick<MessagesData, "entries" | "nextBefore" | "nextAfter" | "total" | "counts">;
 type Loaded = { q: string; filter: MessageFilter; jump: string | null };
@@ -189,7 +189,12 @@ function Feed({ data }: { data: MessagesData }) {
   useEffect(() => {
     const sc = scroller();
     if (!sc) return;
+    let calm = 0;
     const on = () => {
+      // The fade under the day header shows only while the reader scrolls, so the list never rests on a faded line.
+      root.current?.setAttribute("data-scrolling", "");
+      window.clearTimeout(calm);
+      calm = window.setTimeout(() => root.current?.removeAttribute("data-scrolling"), 220);
       nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
       if (nearBottom.current) remember(roomKey, { anchor: null });
       else {
@@ -201,7 +206,10 @@ function Feed({ data }: { data: MessagesData }) {
       if (nearBottom.current) newer.current();
     };
     sc.addEventListener("scroll", on, { passive: true });
-    return () => sc.removeEventListener("scroll", on);
+    return () => {
+      window.clearTimeout(calm);
+      sc.removeEventListener("scroll", on);
+    };
   }, [scroller, roomKey]);
 
   const reset = () => {
@@ -452,6 +460,7 @@ function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolea
   const [body, setBody] = useState("");
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const label = notes ? "Write a note" : "Write to the room";
   const placeholder = notes ? "Write a note. This room is for people only." : "Write to the room";
@@ -466,7 +475,12 @@ function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolea
   };
   const post = async () => {
     const text = body.trim();
-    if (!text || posting) return;
+    if (!text) {
+      setHint(true);
+      field.current?.focus();
+      return;
+    }
+    if (posting) return;
     setPosting(true);
     setError(null);
     try {
@@ -498,6 +512,7 @@ function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolea
           aria-label={label}
           onChange={(e) => {
             setBody(e.target.value);
+            setHint(false);
             grow();
           }}
           onKeyDown={(e) => {
@@ -507,10 +522,13 @@ function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolea
             }
           }}
         />
-        <GlassButton variant="primary" size="sm" disabled={!body.trim() || posting} onClick={() => void post()}>
+        <button type="button" className="mv-post" aria-disabled={!body.trim() || posting || undefined} aria-describedby="mv-post-hint" onClick={() => void post()}>
           Post
-        </GlassButton>
+        </button>
       </div>
+      <p id="mv-post-hint" className={hint ? "mv-hint" : "mv-hint mv-hint-sr"} role={hint ? "status" : undefined}>
+        {hint ? `Write ${notes ? "a note" : "a message"} first.` : `Post is available once you write ${notes ? "a note" : "a message"}.`}
+      </p>
       {error ? (
         <p role="alert" className="mv-err">
           {error}

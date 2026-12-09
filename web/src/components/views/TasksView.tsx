@@ -18,6 +18,7 @@ const dm = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "nu
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 function whenText(t: TaskCard): string {
+  if (t.stale) return `${days(t.ageDays)}, no update`;
   if (t.status === "done") return t.doneAt ? dm(t.doneAt) : "";
   if (t.status === "claimed") return t.claimedAt ? `Since ${dm(t.claimedAt)}` : "";
   return t.ageDays === 0 ? "Open today" : `Open ${days(t.ageDays)}`;
@@ -125,9 +126,9 @@ export function TasksView({ data }: { data: TasksData }) {
                 <button type="button" className="tk-fold" data-fold="" aria-expanded={!folded} onClick={() => setDoneOpen((o) => !o)}>
                   {s.title}
                   <span className="tk-ct">{s.count}</span>
-                  <span className="tk-chev" aria-hidden="true">
-                    ▾
-                  </span>
+                  <svg className="tk-chev" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m5 7.5 5 5 5-5" />
+                  </svg>
                 </button>
               ) : (
                 <>
@@ -144,7 +145,10 @@ export function TasksView({ data }: { data: TasksData }) {
                     <div className="tk-main">
                       <span className="tk-title">{t.title}</span>
                       {t.note ? <span className="tk-note">{t.note}</span> : null}
-                      {t.stale ? <span className="tk-stale">No update for {days(t.ageDays)}</span> : null}
+                    </div>
+                    <div className="tk-who">{t.holder ? <Who a={t.holder} /> : null}</div>
+                    <div className="tk-when" data-stale={t.stale || undefined}>
+                      {whenText(t)}
                     </div>
                     <div className="tk-acts">
                       {t.status === "open" && t.can.claim ? (
@@ -153,8 +157,6 @@ export function TasksView({ data }: { data: TasksData }) {
                       {t.status === "claimed" && t.can.complete ? <Act label="Mark done" task={t} pending={pending} onRun={() => run("complete", t)} /> : null}
                       {t.status === "claimed" && t.can.release ? <Act label="Release" task={t} pending={pending} onRun={() => run("release", t)} /> : null}
                     </div>
-                    <div className="tk-who">{t.holder ? <Who a={t.holder} /> : null}</div>
-                    <div className="tk-when">{whenText(t)}</div>
                   </li>
                 ))}
               </ul>

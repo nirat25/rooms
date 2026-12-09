@@ -33,7 +33,8 @@
   outline-offset: 2px;
 }
 .tk-chev {
-  font-size: 12px;
+  flex: none;
+  align-self: center;
   transition: transform 0.2s var(--ease);
 }
 .tk-fold[aria-expanded="true"] .tk-chev {
@@ -51,8 +52,8 @@
 }
 .tk-row {
   display: grid;
-  /* One layout for every state: title, action, owner, age. The right-hand columns share x positions and baselines. */
-  grid-template-columns: minmax(0, 1fr) 156px 176px 84px;
+  /* One layout for every state: title, owner, age, action. The columns keep their width when a slot is empty. */
+  grid-template-columns: minmax(0, 1fr) 172px 136px 188px;
   gap: 2px 14px;
   align-items: center;
   padding: 11px 22px;
@@ -80,18 +81,6 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.tk-stale {
-  display: inline-block;
-  margin: 5px 0 0;
-  padding: 2px 9px;
-  border-radius: 6px;
-  /* The warm sand of the person discs, with ink text: a warning people notice, not red. */
-  background: var(--disc-1);
-  box-shadow: inset 0 0 0 1px rgba(122, 90, 40, 0.35);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-}
 .tk-acts {
   display: flex;
   justify-content: flex-end;
@@ -101,7 +90,7 @@
 .tk-who {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
   min-width: 0;
   font-size: 14px;
@@ -115,8 +104,12 @@
 .tk-when {
   font-size: 13.5px;
   color: var(--muted);
-  text-align: right;
   white-space: nowrap;
+}
+/* Staleness lives here, in warm ink, not in a badge. */
+.tk-when[data-stale] {
+  color: #7a4f12;
+  font-weight: 600;
 }
 .tk-row[data-done="true"] .tk-title {
   color: var(--muted);
@@ -150,7 +143,7 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-@media (max-width: 640px) {
+@media (max-width: 920px) {
   .tk-row {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 11px 16px;
@@ -175,6 +168,7 @@
   .tk-when {
     grid-column: 2;
     margin-top: 4px;
+    text-align: right;
   }
   .tk-sec,
   .tk-none {

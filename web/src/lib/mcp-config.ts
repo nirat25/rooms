@@ -66,7 +66,7 @@ export const CONNECT_APPS: ConnectApp[] = [
   {
     vendor: "claude",
     name: "Claude",
-    sub: "Web and desktop app",
+    sub: "Web and desktop",
     limit:
       "Custom connectors work on every Claude plan (Free allows one). On Team and Enterprise plans, an owner adds it once in Organization settings, then each person clicks Connect.",
     steps: () => [

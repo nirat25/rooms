@@ -71,7 +71,7 @@ export function RoomShell({
   );
 
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
-  const items = VIEWS.map((v) => ({ value: v.key, label: v.label, count: shell.counts[v.key], waitingOnYou: v.key !== "tasks" && shell.waiting[v.key] > 0 })); // red dot: someone waits on you. Held tasks show a plain count
+  const items = VIEWS.map((v) => ({ value: v.key, label: v.label, count: shell.counts[v.key], waitingOnYou: v.key !== "tasks" && shell.waiting[v.key] > 0, hideMarker: v.key === view })); // red dot: someone waits on you. Held tasks show a plain count
   const capFor = (k: ViewKey) =>
     room.peopleOnly && k === "decisions" ? "All rooms, newest first" : k === "messages" ? `${shell.counts.messages} in all` : `${shell.counts[k]} open`;
   // A people-only room names its panels for what they hold: the log across rooms, and notes.
@@ -86,7 +86,7 @@ export function RoomShell({
         <div className="rs-left">
           <h1 className="rs-crumb">
             <span className="rs-crumb-ic">
-              <RoomIcon name={room.icon} size={20} />
+              {room.peopleOnly ? <LockGlyph size={20} /> : <RoomIcon name={room.icon} size={20} />}
             </span>
             <span className="rs-crumb-t">
               <span className="rs-crumb-team">{team.name}</span>
@@ -95,11 +95,7 @@ export function RoomShell({
               </span>
               <span className="rs-crumb-room">{room.name}</span>
             </span>
-            {room.peopleOnly ? (
-              <span className="rs-humans">
-                <LockGlyph /> <span className="rs-humans-t">Humans only</span>
-              </span>
-            ) : null}
+            {room.peopleOnly ? <span className="rs-humans-t">Humans only</span> : null}
           </h1>
           <GlassButton variant="quiet" icon="rooms" aria-label="All rooms" className="rs-allrooms" onClick={() => router.push(`/t/${team.slug}`)}>
             All rooms

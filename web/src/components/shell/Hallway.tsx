@@ -97,7 +97,11 @@ export function Hallway({
     <main className="hw-root" data-ready={ready || undefined} style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
       <header className="hw-top">
         <h1 className="hw-title">
-          Hallway <span>Pick a room</span>
+          <span className="hw-title-team">{hall.team.name}</span>
+          <span className="hw-title-sl" aria-hidden="true">
+            /
+          </span>
+          Hallway
         </h1>
         <div className="hw-tools">
           {narrow ? (
@@ -168,7 +172,7 @@ export function Hallway({
                     <span className="hw-row-tx">
                       <span className="hw-row-n">
                         {r.name}
-                        {r.waitingOnYou > 0 ? <StatusMark>Waiting on you</StatusMark> : null}
+                        {r.waitingOnYou > 0 ? <StatusMark kind="words" /> : null}
                         {r.peopleOnly ? <span className="hw-tag">Humans only</span> : null}
                       </span>
                       <span className="hw-row-s">{roomStats(r)}</span>

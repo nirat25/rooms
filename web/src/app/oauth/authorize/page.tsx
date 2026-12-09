@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { currentPerson } from "@/server/access";
 import { checkAuthorizeRequest, consentToken, redirectBack } from "@/server/oauth";
 import { getStore } from "@/server/store";
-import { GlassButton } from "@/ui";
 import { SignOutButton } from "@/components/AuthForms";
 import { OAuthSignIn } from "./OAuthSignIn";
 import "../consent.css";
@@ -58,7 +57,7 @@ function homeHost(client: { id: string; method: "dcr" | "cimd"; redirectUris: st
 function Who({ name, host }: { name: string; host: string | null }) {
   return (
     <p className="oc-who">
-      <b>{name}</b> <span>{host ? `from ${host}` : "runs on this computer"}</span>
+      <b>{name}</b> <span aria-hidden="true">·</span> <span>{host ?? "runs on this computer"}</span>
     </p>
   );
 }
@@ -187,12 +186,12 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           <input type="hidden" name="team" value={teams[0]!.id} />
         )}
         <div className="oc-actions">
-          <GlassButton type="submit" name="decision" value="allow" variant="primary">
+          <button type="submit" name="decision" value="allow" className="oc-btn oc-allow">
             Allow
-          </GlassButton>
-          <GlassButton type="submit" name="decision" value="deny" variant="secondary" formNoValidate>
+          </button>
+          <button type="submit" name="decision" value="deny" className="oc-btn oc-cancel" formNoValidate>
             Cancel
-          </GlassButton>
+          </button>
         </div>
       </form>
     </Sheet>

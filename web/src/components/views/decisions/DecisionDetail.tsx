@@ -257,7 +257,7 @@ export function DecisionDetail({
           {decidedLine ? (
             <>
               {chosen.title}
-              {d.decidedBy ? <> · decided by {d.decidedBy.text}</> : null}
+              {d.decidedBy ? <> · Decided by {d.decidedBy.text}</> : null}
               {d.decidedAt ? <> · {shortDate(d.decidedAt)}</> : null}
             </>
           ) : (

@@ -18,6 +18,49 @@ export type Seeded = {
 };
 
 const DAY = 864e5;
+const LINES = [
+  "Pushed the new pricing table to staging, take a look when you can.",
+  "Can someone check the invoice totals for EU customers? The VAT line looks off.",
+  "The Q4 export is in the shared drive now.",
+  "Talked to two customers about annual billing today. Both asked for a discount.",
+  "Webhook retries look fine after the change.",
+  "Let's keep the launch date unless churn moves.",
+  "I'll take the onboarding emails, send me the copy deck.",
+  "Checkout failed twice for a Dublin test card. Logs attached in the thread.",
+  "Design review moved to Thursday, 10:30.",
+  "Our biggest customer wants SSO before they renew.",
+  "Updated the roadmap doc. The EU billing work now sits before the app.",
+  "The invoice template renders badly in Outlook. Fixing it now.",
+  "Anyone have the contact at the Frankfurt data centre?",
+  "Support ticket volume is down 12% since the help centre update.",
+  "I think we are underpricing the team plan. Numbers in the sheet.",
+  "Quick sync tomorrow? Fifteen minutes is enough.",
+  "Reran the churn query with trial users removed. It drops to 3.1%.",
+  "Heads up: the staging database resets at midnight.",
+  "Pricing page copy v2 is ready for review.",
+  "Finance confirmed that annual invoices go out on the 1st.",
+  "Two of the interview slots fell through. I'm rebooking them.",
+  "The new onboarding checklist cut setup time in half in the test.",
+  "I would not announce before the EU region is live.",
+  "Merged the fix for duplicate invoice emails.",
+  "Pen test report arrived. Nothing critical, three mediums.",
+  "Can we pin the launch checklist somewhere everyone sees it?",
+  "Dublin is cheaper but latency from Berlin is worse by about 20 ms.",
+  "Customer from Lyon asked for euro invoices. Adding it to the list.",
+  "I wrote up what we learned from the beta. It is short.",
+  "Sorry, missed this. Looking now.",
+  "The launch email draft is in the doc. Comments welcome.",
+  "Latency graph looks flat after the cache change.",
+  "We should decide on annual plans before the pricing page ships.",
+  "Reminder: freeze starts Friday evening.",
+  "Moved the demo to the afternoon so Ana can join.",
+  "The sandbox keys expire on the 20th. Rotating them this week.",
+  "I'll draft the FAQ from the support tickets.",
+  "Is the Frankfurt quote still valid? It expires at the end of the month.",
+  "Great call today. Notes are in the room.",
+  "Rolled back the pricing experiment for new signups.",
+];
+
 const ROOMS: Array<{ name: string; plate: string; icon: string }> = [
   { name: "Pro launch", plate: "/rooms/plates/pro-launch.jpg", icon: "rocket" },
   { name: "Customer onboarding", plate: "/rooms/plates/onboarding.jpg", icon: "door" },
@@ -90,7 +133,7 @@ export async function seedTeam(teamSlug: string, ownerEmail: string): Promise<Se
     return r.value as T;
   };
 
-  day(18, 0);
+  day(19, 0);
   const post = async (room: Room, a: Author, draft: Record<string, unknown>) => ok(await commands.postItem(ctx, room.id, a, draft), String(draft.kind)).item;
 
   // Decisions: one decided with evidence and a revisit, one open with stances, one decided and challenged.
@@ -102,61 +145,69 @@ export async function seedTeam(teamSlug: string, ownerEmail: string): Promise<Se
       { id: "flat", title: "Flat $29", summary: "Simple to explain." },
     ],
   });
+  day(13, 20);
   const annual = await post(main, ais[1]!, { kind: "decision", title: "Offer an annual plan?", options: [{ id: "yes", title: "Yes", summary: "Two months free." }, { id: "no", title: "No", summary: "Keep monthly only." }] });
+  day(9, 40);
   const region = await post(main, human(2), { kind: "decision", title: "Which cloud region for EU data?", options: [{ id: "fra", title: "Frankfurt", summary: "Closest to most customers." }, { id: "dub", title: "Dublin", summary: "Cheaper, slightly farther." }] });
+  day(8, 15);
   const ev1 = await post(main, ais[2]!, { kind: "evidence", subtype: "quote", body: "Teams want to pay for who uses it.", quote: "We only want to pay for active seats.", source: { label: "Customer call 3 Dec" } });
   const ev2 = await post(main, ais[1]!, { kind: "evidence", subtype: "claim", body: "Usage pricing is easy to compare with rivals." });
   const ev3 = await post(main, human(3), { kind: "evidence", subtype: "risk", body: "Heavy teams could cost more than we plan for." });
   for (const [ev, dec, kind] of [[ev1, price, "supports"], [ev2, price, "supports"], [ev3, price, "contradicts"], [ev2, annual, "supports"]] as const) {
     ok(await commands.linkItems(ctx, main.id, human(1), ev.id, dec.id, kind), "link");
   }
+  day(6, 30);
   ok(await commands.decide(ctx, price.id, ais[0]!, "usage"), "decide");
   ok(await commands.cutOption(ctx, price.id, ais[0]!, "flat", "Hides the cost of heavy teams."), "cut");
   ok(await commands.postItem(ctx, main.id, ais[0]!, { kind: "check", decisionId: price.id, condition: "churn passes 4%", ownerPersonId: owner.id, dueOn: "2027-02-26" }), "check");
   ok(await commands.setAgreement(ctx, annual.id, human(0), "agrees"), "stance");
   ok(await commands.setAgreement(ctx, annual.id, human(1), "concern", "Support load doubles for finance questions."), "stance");
   ok(await commands.setAgreement(ctx, annual.id, ais[2]!, "agrees"), "stance");
+  day(5, 10);
   ok(await commands.decide(ctx, region.id, human(2), "fra"), "decide");
+  day(2, 45);
   const challenge = await post(main, human(3), { kind: "evidence", subtype: "claim", body: "Frankfurt capacity is sold out until March.", quote: "No new tenants before March." });
   ok(await commands.linkItems(ctx, main.id, human(3), challenge.id, region.id, "contradicts"), "challenge");
 
   // A decision in another room, so the Leads log has rows from several rooms.
+  day(11, 5);
   const hire = await post(rooms[3]!, human(1), { kind: "decision", title: "Hire a second designer?", options: [{ id: "yes", title: "Yes, in Q1", summary: "Opens the role in January." }, { id: "wait", title: "Wait", summary: "Revisit after the launch." }] });
+  day(4, 25);
   ok(await commands.decide(ctx, hire.id, human(1), "wait"), "decide");
+  day(1, 50);
   const lead = await post(leads, human(0), { kind: "decision", title: "Share the Q1 budget with the whole team?", options: [{ id: "yes", title: "Yes", summary: "Full numbers." }, { id: "no", title: "No", summary: "Headlines only." }] });
   void lead;
 
   // Tasks in every state: open, claimed by a person, claimed by an AI, done.
   const t = async (title: string, body?: string) => post(main, human(0), { kind: "task", title, ...(body ? { body } : {}) });
+  day(17, 10);
   await t("Draft the pricing page copy");
+  day(6, 35);
   await t("Export Q4 churn by plan", "Needed for the 4% check.");
+  day(16, 20);
   const claimed = await t("Set up the EU billing webhook");
+  day(15, 0);
   ok(await commands.claimTask(ctx, claimed.id, ais[1]!), "claim");
+  day(8, 40);
   const mine = await t("Write the launch email");
+  day(2, 15);
   ok(await commands.claimTask(ctx, mine.id, human(0)), "claim");
+  day(14, 30);
   const done = await t("Book the customer interviews");
   ok(await commands.claimTask(ctx, done.id, human(2)), "claim");
+  day(10, 15);
   ok(await commands.completeTask(ctx, done.id, human(2)), "done");
+  day(12, 5);
   const done2 = await t("Pick the invoice template");
   ok(await commands.claimTask(ctx, done2.id, ais[3]!), "claim");
+  day(7, 50);
   ok(await commands.completeTask(ctx, done2.id, ais[3]!), "done");
 
   // 120 messages across three weeks, from people and AIs, some replying to the decision.
   for (let i = 1; i <= 120; i++) {
     day(20 - Math.floor((i - 1) / 6), ((i - 1) % 6) * 7);
     const who = i % 3 === 0 ? ais[i % 4]! : human(i % 4);
-    const parts = [
-      [
-        "Pushed the new pricing table to staging.",
-        "Can someone check the invoice totals for EU customers?",
-        "The Q4 export is in the shared drive now.",
-        "I talked to two customers about annual billing today.",
-        "Webhook retries look fine after the change.",
-        "Let's keep the launch date unless churn moves.",
-      ][i % 6]!,
-      `(note ${i})`,
-    ];
-    if (i % 10 === 0) parts.push("about the invoice");
+    const parts = [LINES[(i * 7 + (i >> 3)) % LINES.length]!];
     if (i % 15 === 0) parts.push(`cc @${people[0]!.name.split(" ")[0]}`);
     const draft: { kind: "message"; body: string; parentId?: string } = { kind: "message", body: parts.join(" ") };
     if (i % 8 === 0) draft.parentId = price.id;

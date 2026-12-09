@@ -24,6 +24,20 @@ export const roomStats = (r: HallwayRoom) => {
 
 export const toDisc = (p: { id: string; name: string; initials: string; colorIndex: number }) => ({ id: p.id, name: p.name, initials: p.initials, tone: p.colorIndex });
 
+/** The room that opens in front: the one with the most going on (waiting on you, then open decisions and tasks). Ties keep list order. */
+export function mostActive(rooms: readonly HallwayRoom[]): number {
+  let best = 0;
+  let score = -1;
+  rooms.forEach((r, i) => {
+    const s = r.waitingOnYou * 1000 + r.openDecisions * 10 + r.openTasks;
+    if (s > score) {
+      score = s;
+      best = i;
+    }
+  });
+  return best;
+}
+
 const latestLine = (r: HallwayRoom) => (r.latest ? `${r.latest.who}: ${r.latest.text}` : "No messages yet");
 
 function EnterPill({ name, onEnter }: { name: string; onEnter: () => void }) {
@@ -66,13 +80,14 @@ export function Ring({
   const reduced = useReducedMotion();
   const stage = useRef<HTMLDivElement>(null);
   const cards = useRef<Array<HTMLDivElement | null>>([]);
-  const x = useRef(0); // the drawn position, in cards (a float while turning)
+  const start = useMemo(() => mostActive(rooms), [rooms]);
+  const x = useRef(start); // the drawn position, in cards (a float while turning)
   const v = useRef(0);
   const raf = useRef(0);
-  const shown = useRef(0); // the card last drawn, so a reduced-motion fade runs only on a change
+  const shown = useRef(start); // the card last drawn, so a reduced-motion fade runs only on a change
   const drag = useRef<{ id: number; startX: number; from: number; moved: boolean } | null>(null);
   const wheel = useRef({ acc: 0, locked: false });
-  const [target, setTarget] = useState(0); // the card the ring is turning to (unbounded integer)
+  const [target, setTarget] = useState(start); // the card the ring is turning to (unbounded integer)
   const front = N ? ((target % N) + N) % N : 0;
 
   const draw = useCallback(() => {
@@ -104,7 +119,8 @@ export function Ring({
       const wob = Math.max(-3, Math.min(3, v.current * 1.2));
       c.style.transform = `translateX(${px.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${(face + wob).toFixed(2)}deg)`;
       // Only the front card and its two neighbours stay: cards further out would show a clipped name.
-      const op = wide ? 1 - smooth(1.55, 2.0, ad) : 1 - smooth(1.25, 1.9, ad);
+      // On a phone the front card stands alone: neighbours fade out before they can show a clipped edge.
+      const op = wide ? 1 - smooth(1.55, 2.0, ad) : 1 - smooth(0.2, 0.7, ad);
       const side = ad < 0.05 ? "" : sg < 0 ? "l" : "r";
       if (c.dataset.side !== side) c.dataset.side = side;
       c.style.opacity = op.toFixed(3);
@@ -165,10 +181,10 @@ export function Ring({
   useEffect(() => {
     if (idsRef.current === ids) return;
     idsRef.current = ids;
-    x.current = 0;
+    x.current = start;
     v.current = 0;
-    setTarget(0);
-  }, [ids]);
+    setTarget(start);
+  }, [ids, start]);
 
   const turn = (by: number) => setTarget((t) => t + by);
   const nearest = (i: number) => {
@@ -302,9 +318,6 @@ export function Ring({
                   className="hw-ph"
                   style={{ backgroundImage: `url(${r.plate})`, backgroundPosition: plate?.pos, backgroundSize: plate?.size }}
                 >
-                  <span className="hw-ic">
-                    <RoomIcon name={r.icon} size={24} />
-                  </span>
                   {r.peopleOnly ? (
                     <span className="hw-lock">
                       <LockGlyph /> Humans only
@@ -314,8 +327,10 @@ export function Ring({
                 <div className="hw-t">
                   <div className="hw-head">
                     <h2 className="hw-n">
+                      <span className="hw-n-ic" aria-hidden="true">
+                        <RoomIcon name={r.icon} size={22} />
+                      </span>
                       <span>{r.name}</span>
-                      {r.waitingOnYou > 0 ? <i className="rm-dot hw-n-dot" aria-hidden="true" /> : null}
                     </h2>
                     {isFront && canManageIdentity && r.canManage ? (
                       <button

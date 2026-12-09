@@ -30,6 +30,9 @@
   color: var(--muted);
   font-weight: 500;
 }
+.rm-status-words {
+  color: var(--attn);
+}
 .rm-status-lg {
   font-size: var(--t-meta);
   font-weight: 700;

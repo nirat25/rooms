@@ -9,6 +9,8 @@ export type SwitcherItem = {
   count: number;
   /** A "waiting on you" marker: a red dot, with the words for screen readers. */
   waitingOnYou?: boolean;
+  /** Keep the words for screen readers but draw no dot. Used on the selected tab: the dot belongs where the person must act. */
+  hideMarker?: boolean;
 };
 
 export type GlassSwitcherProps = {
@@ -30,7 +32,7 @@ export function GlassSwitcher({ items, value, onChange, className = "", ...aria 
     "aria-label": `${it.label} (${it.count})${it.waitingOnYou ? ", waiting on you" : ""}`,
     label: (
       <span className="lg-tab-label">
-        {it.waitingOnYou ? <i className="rm-dot" aria-hidden="true" /> : null}
+        {it.waitingOnYou && !it.hideMarker ? <i className="rm-dot" aria-hidden="true" /> : null}
         <span>{it.label}</span>
         <span className="lg-tab-count">{it.count}</span>
       </span>

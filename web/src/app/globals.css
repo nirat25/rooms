@@ -45,7 +45,7 @@
 
   /* Panel width per view (the panel keeps a size per view and morphs between them) */
   --pw-decisions: min(840px, calc(100vw - 48px));
-  --pw-tasks: min(800px, calc(100vw - 48px));
+  --pw-tasks: min(860px, calc(100vw - 48px));
   --pw-messages: min(680px, calc(100vw - 48px));
   --pw-leads: min(760px, calc(100vw - 48px));
 

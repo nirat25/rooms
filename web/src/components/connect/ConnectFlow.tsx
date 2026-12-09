@@ -1,9 +1,10 @@
 "use client";
 
+import "../shell/shell.css";
 import "./connect.css";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { GlassButton } from "@/ui";
+import { GlassButton, Panel } from "@/ui";
 import type { FormState } from "@/server/actions";
 import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/status";
 import { CONNECT_APPS, VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
@@ -20,24 +21,13 @@ type FormAction = (prev: FormState, fd: FormData) => Promise<FormState>;
 const POLL_MS = 3000;
 const POLL_LIMIT_MS = 10 * 60 * 1000;
 
-function CopyButton({
-  value,
-  label,
-  idle = "Copy",
-  variant = "quiet",
-  size = "sm",
-}: {
-  value: string;
-  label: string;
-  idle?: string;
-  variant?: "primary" | "secondary" | "quiet";
-  size?: "md" | "sm";
-}) {
+/** One quiet outline button that sits inside the field it copies from. */
+function CopyButton({ value, label, idle = "Copy" }: { value: string; label: string; idle?: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <GlassButton
-      variant={variant}
-      size={size}
+    <button
+      type="button"
+      className="rm-act cn-copy"
       aria-label={label}
       onClick={() => {
         void navigator.clipboard.writeText(value).then(() => {
@@ -47,7 +37,7 @@ function CopyButton({
       }}
     >
       {copied ? "Copied" : idle}
-    </GlassButton>
+    </button>
   );
 }
 
@@ -264,24 +254,47 @@ export function ConnectFlow({
   }, [connected, team, openedAt, checkAction]);
 
   return (
-    <main className="cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
-      <div className="cn-scroll">
-        <article className="cn-sheet" aria-labelledby="cn-title">
-          <p className="cn-back">
-            <Link href={`/t/${team}`}>Back to {teamName}</Link> <span aria-hidden>·</span> <Link href={`/t/${team}/tokens`}>Your connected AIs</Link>
-          </p>
-          <h1 id="cn-title">Connect your AI in 3 steps</h1>
+    <main className="rs-root cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
+      <header className="rs-top">
+        <div className="rs-left">
+          <h1 className="rs-crumb">
+            <span className="rs-crumb-t">
+              <Link href={`/t/${team}`} className="rs-crumb-team rs-crumb-link">
+                {teamName}
+              </Link>
+              <span className="rs-crumb-sl" aria-hidden="true">
+                /
+              </span>
+              <span className="rs-crumb-room">Connect your AI</span>
+            </span>
+          </h1>
+        </div>
+      </header>
+
+      <div className="rs-stage">
+        <Panel
+          viewKey="connect"
+          width="var(--pw-connect)"
+          minHeight="62%"
+          title="Connect your AI in 3 steps"
+          actions={
+            <Link href={`/t/${team}/tokens`} className="rm-act">
+              Your connected AIs
+            </Link>
+          }
+        >
+        <article className="cn-sheet" aria-label="Connect your AI">
           <p className="cn-lede">Your AI reads what the room needs and posts back, signed with your name.</p>
 
           <section className="cn-step" aria-labelledby="cn-s1">
             <h2 id="cn-s1">
               <span className="cn-num">1</span> Copy the address
             </h2>
-            <div className="cn-address">
+            <div className="cn-code-row cn-address">
               <code className="cn-code" data-testid="address">
                 {address}
               </code>
-              <CopyButton value={address} label="Copy address" idle="Copy address" variant="primary" size="md" />
+              <CopyButton value={address} label="Copy address" />
             </div>
           </section>
 
@@ -355,6 +368,7 @@ export function ConnectFlow({
             <DeveloperPath team={team} teamName={teamName} action={createAction} />
           </details>
         </article>
+        </Panel>
       </div>
     </main>
   );

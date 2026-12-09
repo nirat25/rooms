@@ -45,6 +45,8 @@
 /* Lines that scroll under the day header fade out instead of being cut mid-letter. */
 .mv-dayh::after {
   content: "";
+  opacity: 0;
+  transition: opacity 120ms linear;
   position: absolute;
   left: 0;
   right: 0;
@@ -52,6 +54,9 @@
   height: 16px;
   background: linear-gradient(var(--sheet), rgba(248, 245, 239, 0));
   pointer-events: none;
+}
+.mv[data-scrolling] .mv-dayh::after {
+  opacity: 1;
 }
 .mv-row {
   display: grid;
@@ -112,10 +117,8 @@
   color: var(--ink);
 }
 .mv-rp {
-  margin: 4px 0 2px;
-  padding: 3px 10px;
-  border-radius: 8px;
-  background: rgba(40, 32, 20, 0.05);
+  margin: 2px 0 1px;
+  padding: 0;
   font-size: 13.5px;
   line-height: 1.35;
   color: var(--muted);
@@ -131,6 +134,9 @@
 .mv-rp a:hover {
   color: var(--ink);
   text-decoration: underline;
+}
+.mv-rp a {
+  text-underline-offset: 2px;
 }
 .mv-rp a:focus-visible {
   outline: 2px solid var(--ink);
@@ -273,8 +279,53 @@
 .mv-cbox textarea::placeholder {
   color: #6a634d;
 }
-.mv-cbox .lg-btn-sm {
-  margin-bottom: 2px;
+/* Post: an outline at rest (empty), solid ink once there is text. Never hidden. */
+.mv-post {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-width: 64px;
+  margin-bottom: 3px;
+  padding: 0 18px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(40, 32, 20, 0.5);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  transition: background-color 160ms linear, color 160ms linear;
+}
+.mv-post:not([aria-disabled]) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fbf7ee;
+}
+.mv-post[aria-disabled] {
+  cursor: default;
+}
+.mv-post:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.mv-hint {
+  margin: 6px 4px 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.mv-hint-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
 }
 .mv-err {
   margin: 6px 4px 0;
