@@ -106,3 +106,191 @@
   border-radius: 22px !important;
   pointer-events: none !important;
 }
+
+/* Quiet variant: a light glass pill. */
+.lg-btn-quiet {
+  font-family: "Figtree", ui-sans-serif, sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: #1b1915 !important;
+  min-height: 42px !important;
+  padding-inline: 20px !important;
+  border-radius: 9999px !important;
+  background: rgba(252, 249, 242, 0.62) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+}
+
+.lg-btn-ink,
+.lg-btn-clear,
+.lg-btn-quiet {
+  gap: 8px;
+}
+
+.lg-btn-sm {
+  min-height: 34px !important;
+  padding-inline: 14px !important;
+  font-size: 14px !important;
+}
+
+.lg-glyph {
+  flex: none;
+  position: relative;
+}
+
+/* Filter pills: same lens as the switcher, compact and content-sized. */
+.lg-filter-host {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.lg-filter-host [role="radiogroup"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 40px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: rgba(252, 249, 242, 0.86);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 22px -16px rgba(45, 32, 16, 0.4);
+}
+
+.lg-filter-host [role="radio"] {
+  height: 32px;
+  padding-inline: 12px;
+  font-family: "Figtree", ui-sans-serif, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #58513f;
+  border: 0;
+  background: transparent;
+}
+
+.lg-filter-host [role="radio"]:hover {
+  color: #1b1915;
+}
+
+.lg-filter-host [role="radio"][aria-checked="true"] {
+  color: #fbf7ee;
+  font-weight: 600;
+}
+
+.lg-filter-host [data-glass-traveling] [role="radio"][aria-checked="true"] {
+  color: #58513f;
+}
+
+.lg-filter-host .lg-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.lg-filter-host .lg-tab-count {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+/* Search field: glass pill that swells on focus. */
+.lg-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 42px;
+  padding-inline: 14px 8px;
+  gap: 8px;
+  border-radius: 9999px;
+  color: #58513f;
+  background: rgba(252, 249, 242, 0.86);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 22px -16px rgba(45, 32, 16, 0.4);
+  transform-origin: 50% 50%;
+  transition: transform 340ms cubic-bezier(0.34, 1.45, 0.64, 1), box-shadow 200ms ease;
+}
+
+.lg-search:focus-within {
+  transform: scale(1.025, 1.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 2px #1b1915, 0 14px 28px -16px rgba(45, 32, 16, 0.5);
+}
+
+.lg-search-icon {
+  flex: none;
+}
+
+.lg-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #1b1915;
+  font-family: "Figtree", ui-sans-serif, sans-serif;
+  font-size: 15px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.lg-search-input::placeholder {
+  color: #7a725c;
+}
+
+.lg-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.lg-search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(27, 25, 21, 0.09);
+  color: #1b1915;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background 150ms ease;
+  animation: lg-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lg-search-clear:hover {
+  background: rgba(27, 25, 21, 0.16);
+  transform: scale(1.08);
+}
+
+.lg-search-clear:active {
+  transform: scale(0.92);
+}
+
+.lg-search-clear:focus-visible {
+  outline: 2px solid #1b1915;
+  outline-offset: 1px;
+}
+
+@keyframes lg-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-search,
+  .lg-search-clear {
+    transition: none;
+    animation: none;
+  }
+  .lg-search:focus-within {
+    transform: none;
+  }
+}
+
+.lg-filter-host [role="radio"]:focus-visible {
+  box-shadow: 0 0 0 2px #fbf7ee, 0 0 0 4px #1b1915;
+}

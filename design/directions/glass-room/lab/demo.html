@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass island demo</title>
+<link rel="stylesheet" href="bundle/glass-island.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font: 15px/1.5 "Figtree", ui-sans-serif, system-ui, sans-serif; color: #1b1915;
+    background: #cfc6b4 url("../../glass-office/plates/pro-launch.jpg") center / cover fixed; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; display: grid; gap: 28px; }
+  h1 { margin: 0; font-size: 22px; }
+  section { display: grid; gap: 12px; }
+  h2 { margin: 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #fbf7ee; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .sheet { background: #fbf7ee; border-radius: 18px; padding: 18px 20px; box-shadow: 0 18px 40px -24px rgba(45,32,16,.5); }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: #fbf7ee; border-radius: 18px; padding: 18px 20px; min-height: 96px; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 14px 30px -20px rgba(45,32,16,.55); user-select: none; }
+  .card b { display: block; }
+  .card span { color: #58513f; font-size: 14px; }
+  details.card summary { cursor: pointer; font-weight: 600; list-style: none; }
+  details.card p { margin: 8px 0 0; color: #58513f; }
+  #out { color: #fbf7ee; text-shadow: 0 1px 8px rgba(0,0,0,.5); font-size: 14px; min-height: 21px; }
+  .search { max-width: 420px; }
+  .plain { padding: 8px 14px; }
+</style>
+<script>
+  // ?nogl forces the kit's WebGL-off path (the engine asks for a webgl2 context).
+  if (location.search.includes('nogl')) {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' || t === 'webgl' ? null : orig.call(this, t, ...a); };
+  }
+</script>
+</head>
+<body>
+<main>
+  <h1>Glass island demo</h1>
+  <div id="out" role="status">Ready.</div>
+
+  <section>
+    <h2>Buttons</h2>
+    <div class="row" id="buttons"></div>
+  </section>
+
+  <section>
+    <h2>Filter pills</h2>
+    <div class="row"><div id="filter"></div><div id="filter2"></div></div>
+  </section>
+
+  <section>
+    <h2>Search</h2>
+    <div class="search" id="search"></div>
+  </section>
+
+  <section>
+    <h2>Springy: press, hover, open</h2>
+    <div class="cards">
+      <div class="card" id="c1" tabindex="0"><b>Press and hover</b><span>Squash 5 percent, lift 2 px.</span></div>
+      <div class="card" id="c2" tabindex="0"><b>Press only</b><span>No hover lift.</span></div>
+      <details class="card" id="c3" open><summary>Open and close</summary><p>Springs out from the top edge when toggled.</p></details>
+    </div>
+  </section>
+</main>
+
+<script src="bundle/glass-island.js"></script>
+<script>
+  const G = window.__glassIsland;
+  const out = document.getElementById('out');
+  const say = (t) => { out.textContent = t; };
+  const mk = (id) => { const d = document.createElement('div'); document.getElementById('buttons').appendChild(d); return d; };
+
+  const variants = ['primary', 'secondary', 'quiet'];
+  for (const v of variants) for (const size of ['md', 'sm']) {
+    const d = mk(); G.renderButton(d, { label: `${v} ${size}`, variant: v, size, onClick: () => say(`Clicked ${v} ${size}`) });
+  }
+  for (const [icon, label, v] of [['back', 'All decisions', 'quiet'], ['forward', 'Enter room', 'primary'], ['rooms', 'Rooms', 'secondary']]) {
+    const d = mk(); G.renderButton(d, { label, variant: v, icon, onClick: () => say(`Clicked ${label}`) });
+  }
+  { const d = mk(); G.renderButton(d, { label: 'Claim', variant: 'primary', size: 'sm', icon: 'forward', onClick: () => say('Claimed') }); }
+
+  let f1 = 'all', f2 = 'open';
+  const draw1 = () => G.renderFilter(document.getElementById('filter'), {
+    items: [{ value: 'all', label: 'All', count: 12 }, { value: 'you', label: 'For you', count: 3 }, { value: 'agents', label: 'Agents', count: 5 }],
+    value: f1, size: 'sm', onChange: (v) => { f1 = v; say('Filter: ' + v); draw1(); } });
+  const draw2 = () => G.renderFilter(document.getElementById('filter2'), {
+    items: [{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }],
+    value: f2, onChange: (v) => { f2 = v; say('Filter: ' + v); draw2(); } });
+  draw1(); draw2();
+
+  let q = '';
+  const drawS = () => G.renderSearch(document.getElementById('search'), {
+    placeholder: 'Search the room', value: q,
+    onInput: (v) => { q = v; say('Input: ' + v); }, onClear: () => { q = ''; say('Cleared'); drawS(); },
+    onSubmit: (v) => say('Submit: ' + v) });
+  drawS();
+
+  G.springy(document.getElementById('c1'), { press: true, hover: true });
+  G.springy(document.getElementById('c2'), { press: true });
+  G.springy(document.getElementById('c3'), { open: true, press: true });
+</script>
+</body>
+</html>
