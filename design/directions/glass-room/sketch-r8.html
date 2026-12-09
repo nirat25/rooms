@@ -171,8 +171,8 @@ dec.forEach((d,i)=>{ const el=document.createElement('div'); el.className='dc gl
   el.onclick=()=>{ arcS.t=i; }; as.appendChild(el); d.el=el; pips.appendChild(document.createElement('i')); });
 const arcS = new Spring(0, 140, 17); springs.add(arcS);
 function drawArc(){ dec.forEach((d,i)=>{ const o = i - arcS.x, a = Math.abs(o);
-  const x = Math.sign(o)*Math.min(a,1)*330 + Math.sign(o)*Math.max(0,a-1)*170;
-  d.el.style.transform = `translateX(${x}px) translateZ(${-a*190}px) rotateY(${-Math.max(-1,Math.min(1,o))*34}deg)`;
+  const x = Math.sign(o)*Math.min(a,1)*480 + Math.sign(o)*Math.max(0,a-1)*170;
+  d.el.style.transform = `translateX(${x}px) translateZ(${-a*260}px) rotateY(${-Math.max(-1,Math.min(1,o))*34}deg)`;
   d.el.style.opacity = Math.max(0, 1 - a*.32).toFixed(3); d.el.style.zIndex = 100 - Math.round(a*10);
   d.el.style.pointerEvents = a>2.5?'none':'auto'; });
   [...pips.children].forEach((p,i)=>p.className = i===Math.round(arcS.x)?'on':''); }
