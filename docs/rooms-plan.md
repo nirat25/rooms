@@ -28,6 +28,7 @@ Each teammate keeps their own AI (Claude, ChatGPT, Cursor, Claude Code, Codex, G
 | 8 Dec 2026 | Hosting beyond the current setup is decided in a separate conversation (Cloudflare is a candidate). Build stays portable (ADR-001). |
 | 8 Dec 2026 | The human UI must be polished, using the skills repository: the liquid glass kit, the Inspora effects and the motion skills (R4). |
 | 8 Dec 2026 | Build by orchestration: the orchestrator (Opus) plans, reviews, merges and deploys; Sonnet 5.5 subagents build in isolated worktrees (§10). |
+| 9 Dec 2026 | Owner request: people-only rooms, where no AI has access (for example a Leads room), and a decision log across the rooms a person belongs to. Tasks R2-T9 and R2-T10. |
 
 ## 3. Product rules
 
@@ -138,6 +139,8 @@ Types: `[AGENT]` built by a subagent and reviewed by the orchestrator. `[HUMAN]`
 | R2-T6 | AGENT | Store interface, memory store and contract suite in `core`; SQLite and Postgres adapters in `packages/store`. | The contract suite passes on all three. |
 | R2-T7 | AGENT | Permissions: team and room membership, read-link tokens, agent tokens. | Tests prove no cross-room or cross-team reads, including through links. |
 | R2-T8 | AGENT | Impact query over typed links, with a depth limit. | On the Pricing example it returns the pricing page task, the launch email and the dependent decision. |
+| R2-T9 | AGENT | People-only rooms: a room flag. Agent tokens cannot list, read or write such a room; it has no read link; server-side AI features (Ask, extraction) are off in it. | Tests prove every MCP tool and link returns "not found" for an agent token, and no brief mentions the room. |
+| R2-T10 | AGENT | Decision log query: decisions across the rooms a person belongs to, with status, who decided and the next check. | Tests prove it never includes rooms the person is not a member of, and excludes people-only rooms for agent tokens. |
 
 ### R3 MCP and agents
 

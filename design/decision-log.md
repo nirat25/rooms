@@ -167,5 +167,14 @@ Rules (they override the round-5 place map and the physical-object ideas):
 Owner on the first Glass room draft: "This is good, and I like it overall, but why have we not used the previously generated images? This doesn't feel like a room now anymore, which is okay if that's the best we can do." (He meant the calm birch-and-beige plates; they were used, but blur and a veil hid them.)
 Rule: the room plate shows sharp (no blur, no general veil). The room's geometry frames the panels: centre panel in front of the back wall, side panels along the side walls at gentle angles, contact shadows on the floor. Coverage about 62 to 70 percent; text stays large and flat.
 
+Owner on the Glass room fix: "Yeah, overall, I like it, except I'm at a loss on how to navigate this. What are messages? Then decision starts without the title. Tasks start without the title, so that has to be clear. Each panel belongs to something, right? Then where is this whole idea of CEO or a small group of leaders (humans, I mean) seeing a different space where there are decisions that are logged, etc.? Can there be a locker room where agents don't have access, and that information stays within the human team?"
+
+Rules:
+- Every panel has a title and one plain line saying what it holds: Decisions ("What the team agreed, and why."), Messages ("What people and their AIs posted, newest first."), Tasks ("Who is doing what.").
+- "Needs you" is its own card above the Decisions panel.
+- Navigation is visible: the rooms show as tabs in the top bar, with the red dot on rooms waiting on you and a lock on people-only rooms.
+- No presence states for people (plan rule 3). The people strip shows each person with their AIs, and what they hold from claimed tasks.
+- Leads room: a people-only room (no AI can list, read or write it; no read link; no server-side AI features in it). It holds the decision log across the rooms its members belong to, leads' notes, and private decisions.
+
 ## Open
 - Round 6: one draft: glass panels in front of the birch room.
