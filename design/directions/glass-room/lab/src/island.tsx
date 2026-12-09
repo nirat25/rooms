@@ -44,11 +44,11 @@ function getRoot(el: HTMLElement): Root {
 function SwitcherView({ items, value, onChange }: SwitcherMountOpts) {
   const options: GlassTabOption<string>[] = items.map((it) => ({
     value: it.value,
-    'aria-label': `${it.label} (${it.count})${it.needsDot ? ', needs you' : ''}`,
+    'aria-label': `${it.label} (${it.count})${it.needsDot ? ', waiting on you' : ''}`,
     label: (
       <span className="lg-tab-label">
         <span>{it.label}</span>
-        {it.needsDot ? <i className="lg-tab-dot" role="img" aria-label="Needs you" /> : null}
+        {it.needsDot ? <i className="lg-tab-dot" role="img" aria-label="Waiting on you" /> : null}
         <span className="lg-tab-count">{it.count}</span>
       </span>
     ),

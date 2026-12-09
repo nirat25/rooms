@@ -1,8 +1,21 @@
-# Glass room (round 8b: room carousel, decisions overview, human-ready messages, liquid-glass kit)
+# Glass room (round 8c fix pass on round 8b: room carousel, decisions overview, human-ready messages, liquid-glass kit)
 
 Open `index.html` (`?clean=1` hides the option switcher, `?noclaim` skips the auto claim). Sample data only (`../shared/room-content.js`, extended in `index.html` to 8 rooms and 5 decisions in EU billing). Plates come from `../glass-office/plates/`. Review JPEGs are in `../../review/round-8/`.
 
 Thesis: Rooms helps a teammate see what a room needs from them and act on it in plain words, keeping reading text on solid ivory sheets framed inside calm architectural rooms while using liquid-glass refraction and spring physics on navigation and controls.
+
+## Round 8c (owner answers to the 8b critique)
+- **One frame, one top edge.** All panels sit in `#frame` on the back wall (shared top edge under the ceiling line, shared centre axis). A view change springs the frame from the old width and height to the new one in 420 ms (about 2% overshoot); content cross-fades inside. Reduced motion: cross-fade only. Dec overview to detail also eases the height.
+- **Room icons.** 12 line glyphs (`RI`), 1.5 px stroke, one per room (`ROOM_ICON`; Leads gets the lock). They show on ring cards, the room trigger, list rows, panel headers and the room tags in the Leads log.
+- **Ring.** Taller cards, a bigger photo, icon chip on the photo. Side cards turn a shallow 16 to 20 degrees, are slightly dimmed and show only icon and name. Ghost cards are gone. One quiet caption line. Filter, List view and Close share one height and style.
+- **Many people.** `pplHtml` shows at most 3 discs, "+N" and "12 people". The people sheet groups by role and lists each person's AIs. Onboarding has 12 people. One neutral mark (`AIM`) precedes every AI name.
+- **Waiting on you** replaces "Needs you" everywhere: ring-dot marker with a white ring, a red corner flag on the band, and the words. The question is 1.5 times the panel title.
+- **Decisions.** Diamond on each row, no "Decision" word, plain rows with dividers, one quiet status pill, numbered options marked Chosen or Cut, one question-form title everywhere, disabled arrows at 40%.
+- **Where people stand.** "Evidence: 3 for, 1 against" is evidence. Open decisions show each person's stance (Agree, Have a concern, Not yet) as a mark on the disc, with the word on hover or focus; you set yours with a three-way control (Concern opens a one-line note). An AI can record a stance for its person, shown as "Sam's stance recorded by Cursor".
+- **Messages.** One search bar with removable filter tokens and one Filter popover (Show, Jump to). 1 px focus ring, warm highlighter for hits, links once per run, solid sticky day header, Post is 40% text until you type.
+- **Tasks.** No status line in cards, solid outlined Claim, lanes end with their cards, lanes read Unclaimed, In progress, Done at every width.
+- **Phone.** A 170 px photo band under the header; the panel slides up over it and fills to the bottom. Links stay on one line; the two buttons are equal and full width.
+- **Leads.** Urgency once (marker plus one red line); all room tags share one style; type scale 21 / 17 / 14 px in every panel.
 
 ## Round 8b (owner feedback after Pass 3)
 - **Tasks never clip.** Cards are `.tk-in` blocks: the title wraps to at most 2 lines, and Claim sits in the card footer row, never over text. Lanes use `minmax(250px,1fr)` and scroll sideways instead of squeezing; below 900 px they become stacked groups. The task sheet scrolls inside the panel. Checked by script at 1440, 1024, 900, 800 and 390 for clipped titles, Claim overlap and overflow.

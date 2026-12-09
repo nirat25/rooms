@@ -63,13 +63,14 @@
 }
 
 .lg-switcher-host .lg-tab-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: #c2371f;
   display: inline-block;
   flex: none;
-  box-shadow: 0 0 0 2px rgba(252, 249, 242, 0.95);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(194, 55, 31, 0.4);
+  margin: 0 2px;
 }
 
 .lg-switcher-host [role="radio"][aria-checked="true"] .lg-tab-dot {

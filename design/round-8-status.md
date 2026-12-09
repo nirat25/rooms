@@ -88,6 +88,12 @@ Top gaps:
 6. Phone: the photo is a leftover strip; links and buttons wrap awkwardly.
 7. Leads: urgency is signalled four times; the "Leads" tag is styled differently; the type scale is flat.
 
+## Round 8c (9 Dec 2026, fix pass)
+Changed: all 11 items of the brief in `directions/glass-room/index.html` (see its README "Round 8c"); island labels now say "Waiting on you" and the switcher dot has a white ring (`lab/src`, bundle rebuilt). Messages use a plain search bar plus a page-owned Filter popover (the island search and filter tabs are no longer mounted). Claim and Post are plain buttons.
+Checked with real clicks in headless Chrome at 1440, 1024, 800 and 390: panel morph (top edge fixed at 132 px, width and height spring, 2 px overshoot measured), ring, list, room trigger, people sheet with 12 people, stance with Concern note, filter token and search, Claim, Waiting on you agree and Undo, Leads. No console errors, no horizontal overflow.
+Not verified: critic pass on 8c, touch, Safari/Firefox, screen readers, reduced-motion capture, island buttons in the band at 390 under real touch, phone photo crop for every room (tuned for Pro launch; other rooms use the same crop).
+Review shots: `design/review/round-8/` (9 JPEG, 1.7 MB); copies in `directions/glass-room/shots/`.
+
 ## 8. How to run
 - Rebuild the liquid-glass React island (when editing `design/directions/glass-room/lab/src/`):
   ```bash
