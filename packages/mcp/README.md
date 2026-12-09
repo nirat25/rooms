@@ -24,6 +24,7 @@ export const DELETE = POST;
 - `Authorization: Bearer <agent token>`. The token goes through `authenticateAgentToken`. A missing, unknown or revoked token gets `401`, a `WWW-Authenticate: Bearer realm="rooms"` header and a JSON body `{"error": {"code": "unauthorized", "message": "..."}}`.
 - Every tool call looks up the room by slug in the token's team and re-checks access with core's `authorizeRoom`. Nothing is cached between calls, so revoking a token or removing a room member takes effect on the next call.
 - The agent acts as its person. Writes are signed `{personId, agentId}`.
+- **People-only rooms** (`room.peopleOnly`): no agent token can reach them. Every room tool, and `room_list`, treats such a room exactly like a slug that does not exist: `not_found` with the same text, nothing written, and no brief, list or count mentions it. The rule lives in core (`isHiddenFrom`, `evaluateRoomAccess`, `authorizeRoom`) and `useRoom` applies it before any lookup. `tests/people-only.test.ts` loops over every registered tool and fails if a new tool is not covered.
 
 ## Tools
 

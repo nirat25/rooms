@@ -97,6 +97,8 @@ export const RoomSchema = z.strictObject({
   name: nonBlank(MAX_TITLE),
   slug,
   archivedAt: isoTime.optional(),
+  /** People-only room: no agent token or read link can reach it, and server-side AI is off. Absent means false. */
+  peopleOnly: z.boolean().optional(),
 });
 export const RoomMemberSchema = z.strictObject({ roomId: id, personId: id });
 export const AgentSchema = z.strictObject({

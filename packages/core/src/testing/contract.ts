@@ -9,7 +9,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import * as commands from "../commands";
 import { replay } from "../events";
-import type { Item, TaskItem } from "../schemas";
+import { aiEnabled, authorizeItem, authorizeRoom, isPeopleOnly, issueReadLink, readLinkedItems, setPeopleOnly, visibleRooms, type Principal } from "../permissions";
+import { decisionLog } from "../decision-log";
+import { createReadLink } from "../tokens";
+import type { Author, DecisionItem, Item, Room, TaskItem } from "../schemas";
 import type { Store } from "../store";
 import { StoreError, isStoreError } from "../store";
 import { seed, type Seed } from "./fixtures";
@@ -444,6 +447,200 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         const fail = await commands.claimTask(s.ctx, t.id, s.devAuthor);
         expect(fail.ok).toBe(false);
         expect(await count()).toBe(2);
+      });
+    });
+
+    describe("people-only rooms", () => {
+      async function withLeads() {
+        const f = await fresh();
+        const leads: Room = { id: "room_leads", teamId: f.s.team.id, name: "Leads", slug: "leads", peopleOnly: true };
+        await f.store.putRoom(leads);
+        await f.store.addRoomMember({ roomId: leads.id, personId: f.s.sam.id });
+        await f.store.addRoomMember({ roomId: leads.id, personId: f.s.dev.id });
+        return { ...f, leads };
+      }
+
+      it("stores the flag, and rooms without it read as not people-only", async () => {
+        const { store, s, leads } = await withLeads();
+        expect(await store.getRoom(leads.id)).toEqual(leads);
+        expect((await store.getRoom(leads.id))?.peopleOnly).toBe(true);
+        expect((await store.getRoom(s.launch.id))?.peopleOnly).toBeUndefined();
+        expect(isPeopleOnly((await store.getRoom(s.launch.id))!)).toBe(false);
+        await store.putRoom({ ...leads, peopleOnly: undefined } as Room);
+        expect(isPeopleOnly((await store.getRoom(leads.id))!)).toBe(false);
+      });
+
+      it("an agent resolves a people-only room exactly like a missing room; its person still can", async () => {
+        const { store, s, leads } = await withLeads();
+        const asAgent = { type: "agent", agent: s.samAgent } as const;
+        const hidden = await authorizeRoom(store, asAgent, leads.id, "read");
+        const missing = await authorizeRoom(store, asAgent, "room_nope", "read");
+        expect(hidden).toEqual(missing);
+        expect(hidden.ok).toBe(false);
+        expect((await authorizeRoom(store, asAgent, leads.id, "write")).ok).toBe(false);
+        expect((await authorizeRoom(store, { type: "person", personId: s.sam.id }, leads.id, "write")).ok).toBe(true);
+        const item = await commands.postItem(s.ctx, leads.id, { personId: s.sam.id, agentId: null }, { kind: "task", title: "Call Acme" });
+        if (!item.ok) throw new Error("post");
+        expect((await authorizeItem(store, asAgent, item.value.item.id, "read")).ok).toBe(false);
+        expect((await readLinkedItems(store, asAgent, item.value.item.id)).ok).toBe(false);
+      });
+
+      it("a read link cannot be issued for a people-only room, and one that exists stops working when the flag is set", async () => {
+        const { store, s, leads } = await withLeads();
+        const me: Principal = { type: "person", personId: s.sam.id };
+        const refused = await issueReadLink(store, me, leads.id, "2026-12-09T10:00:00.000Z");
+        expect(refused.ok).toBe(false);
+        expect((await store.listReadLinks(leads.id)).length).toBe(0);
+
+        const made = await issueReadLink(store, me, s.launch.id, "2026-12-09T10:00:00.000Z");
+        if (!made.ok) throw new Error("link");
+        await store.putReadLink(made.value.readLink);
+        const principal = { type: "readlink", link: made.value.readLink } as const;
+        expect((await authorizeRoom(store, principal, s.launch.id, "read")).ok).toBe(true);
+
+        const flagged = await setPeopleOnly(store, s.launch.id, true, "2026-12-09T11:00:00.000Z");
+        expect(flagged.ok && flagged.value.peopleOnly).toBe(true);
+        const stored = (await store.listReadLinks(s.launch.id))[0]!;
+        expect(stored.revokedAt).toBe("2026-12-09T11:00:00.000Z");
+        expect((await authorizeRoom(store, { type: "readlink", link: { ...stored, revokedAt: undefined } }, s.launch.id, "read")).ok).toBe(false);
+        expect((await issueReadLink(store, me, s.launch.id, "2026-12-09T12:00:00.000Z")).ok).toBe(false);
+        const off = await setPeopleOnly(store, s.launch.id, false, "2026-12-09T13:00:00.000Z");
+        expect(off.ok && off.value.peopleOnly).toBeUndefined();
+        expect((await issueReadLink(store, me, s.launch.id, "2026-12-09T14:00:00.000Z")).ok).toBe(true);
+      });
+
+      it("visibleRooms and aiEnabled follow the flag", async () => {
+        const { store, s, leads } = await withLeads();
+        const rooms = await store.listRooms(s.team.id);
+        expect(visibleRooms(rooms, { type: "agent", agent: s.samAgent }).map((r) => r.slug).sort()).toEqual(["launch", "site"]);
+        expect(visibleRooms(rooms, { type: "person", personId: s.sam.id }).map((r) => r.slug).sort()).toEqual(["launch", "leads", "site"]);
+        expect(aiEnabled(leads)).toBe(false);
+        expect(aiEnabled(s.launch)).toBe(true);
+      });
+    });
+
+    describe("decision log", () => {
+      async function decisionIn(s: Seed, roomId: string, author: Author, title: string, opts: { decide?: Author } = {}) {
+        const r = await commands.postItem(s.ctx, roomId, author, { kind: "decision", title, options: [{ title: "A", summary: "a" }, { title: "B", summary: "b" }] });
+        if (!r.ok) throw new Error(r.errors.join("; "));
+        if (opts.decide) {
+          const d = await commands.decide(s.ctx, r.value.item.id, opts.decide, "o1");
+          if (!d.ok) throw new Error(d.errors.join("; "));
+        }
+        return r.value.item as DecisionItem;
+      }
+
+      async function world() {
+        const f = await fresh();
+        const { store, s } = f;
+        const leads: Room = { id: "room_leads", teamId: s.team.id, name: "Leads", slug: "leads", peopleOnly: true };
+        await store.putRoom(leads);
+        await store.addRoomMember({ roomId: leads.id, personId: s.sam.id });
+        await store.addRoomMember({ roomId: leads.id, personId: s.dev.id });
+        const sam = { type: "person", personId: s.sam.id } as const;
+        return { ...f, leads, sam };
+      }
+
+      it("lists decisions across the person's rooms with status, decider and next revisit, newest change first", async () => {
+        const { store, s, leads, sam } = await world();
+        const d1 = await decisionIn(s, s.launch.id, s.samAuthor, "Pricing", { decide: s.devAuthor });
+        const d2 = await decisionIn(s, s.site.id, s.samAuthor, "Hosting");
+        const d3 = await decisionIn(s, leads.id, s.samAuthor, "Hire a lead", { decide: s.samAuthor });
+        await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "check", decisionId: d1.id, condition: "Churn under 5%", ownerPersonId: s.dev.id, dueOn: "2027-03-01" });
+        await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "check", decisionId: d1.id, condition: "Check signups", ownerPersonId: s.sam.id, dueOn: "2027-01-15" });
+
+        const r = await decisionLog(store, sam);
+        if (!r.ok) throw new Error(r.errors.join("; "));
+        expect(r.value.map((e) => e.title)).toEqual(["Hire a lead", "Hosting", "Pricing"]); // newest change first
+        const pricing = r.value.find((e) => e.decisionId === d1.id)!;
+        expect(pricing).toMatchObject({
+          ref: "D-1",
+          status: "decided",
+          decidedBy: s.devAuthor,
+          chosenOption: { id: "o1", title: "A" },
+          room: { slug: "launch", name: "Launch", archived: false },
+          nextRevisit: { condition: "Check signups", dueOn: "2027-01-15", ownerPersonId: s.sam.id },
+        });
+        expect(r.value.find((e) => e.decisionId === d2.id)).toMatchObject({ status: "open", decidedBy: null, decidedAt: null, chosenOption: null, nextRevisit: null });
+        expect(r.value.find((e) => e.decisionId === d3.id)?.room.slug).toBe("leads");
+      });
+
+      it("reports reopened, rethink proposed, and the latest decider; a posted result clears the revisit", async () => {
+        const { store, s, sam } = await world();
+        const d = await decisionIn(s, s.launch.id, s.samAuthor, "Pricing", { decide: s.samAuthor });
+        const check = await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "check", decisionId: d.id, condition: "Churn", ownerPersonId: s.sam.id, dueOn: "2027-02-01" });
+        if (!check.ok) throw new Error("check");
+        const log = async () => {
+          const r = await decisionLog(store, sam);
+          if (!r.ok) throw new Error("log");
+          return r.value.find((e) => e.decisionId === d.id)!;
+        };
+        expect((await log()).status).toBe("decided");
+
+        const ev = await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "evidence", subtype: "claim", body: "Churn is 12%" });
+        if (!ev.ok) throw new Error("ev");
+        await commands.linkItems(s.ctx, s.launch.id, s.devAuthor, ev.value.item.id, d.id, "contradicts");
+        expect((await log()).status).toBe("rethink proposed");
+
+        await commands.reopenDecision(s.ctx, d.id, s.samAuthor);
+        expect((await log())).toMatchObject({ status: "reopened", decidedBy: null });
+        await commands.decide(s.ctx, d.id, s.devAuthor, "o2");
+        expect((await log())).toMatchObject({ status: "decided", decidedBy: s.devAuthor }); // the old challenge predates this new decision
+      });
+
+      it("never includes rooms the person is not a member of, or other teams", async () => {
+        const { store, s, leads } = await world();
+        await decisionIn(s, s.launch.id, s.samAuthor, "Launch call");
+        await decisionIn(s, s.site.id, s.samAuthor, "Site call");
+        await decisionIn(s, leads.id, s.samAuthor, "Leads call");
+        await store.addRoomMember({ roomId: s.secret.id, personId: s.eve.id });
+        await decisionIn(s, s.secret.id, { personId: s.eve.id, agentId: null }, "Other team call");
+
+        const slugs = async (personId: string) => {
+          const r = await decisionLog(store, { type: "person", personId });
+          if (!r.ok) throw new Error("log");
+          return r.value.map((e) => e.room.slug).sort();
+        };
+        expect(await slugs(s.sam.id)).toEqual(["launch", "leads", "site"]);
+        expect(await slugs(s.dev.id)).toEqual(["launch", "leads"]); // not in site
+        expect(await slugs(s.ana.id)).toEqual(["site"]); // not in launch or leads
+        expect(await slugs(s.eve.id)).toEqual(["secret"]);
+        expect(await slugs("p_nobody")).toEqual([]);
+        // Removing a person from a room removes its decisions from their log at once.
+        await store.removeRoomMember(s.site.id, s.ana.id);
+        expect(await slugs(s.ana.id)).toEqual([]);
+      });
+
+      it("excludes people-only rooms for agent tokens, and nothing else", async () => {
+        const { store, s, leads } = await world();
+        await decisionIn(s, s.launch.id, s.samAuthor, "Launch call");
+        await decisionIn(s, leads.id, s.samAuthor, "Leads call");
+        const asAgent = await decisionLog(store, { type: "agent", agent: s.samAgent });
+        if (!asAgent.ok) throw new Error("log");
+        expect(asAgent.value.map((e) => e.title)).toEqual(["Launch call"]);
+        expect(JSON.stringify(asAgent.value)).not.toMatch(/leads|Leads/);
+        const asPerson = await decisionLog(store, { type: "person", personId: s.sam.id });
+        if (!asPerson.ok) throw new Error("log");
+        expect(asPerson.value.map((e) => e.title).sort()).toEqual(["Launch call", "Leads call"]);
+      });
+
+      it("refuses read links and revoked agents, and honours status, room and limit filters", async () => {
+        const { store, s, sam } = await world();
+        const rl = await createReadLink({ roomId: s.launch.id, createdByPersonId: s.sam.id, createdAt: "2026-12-09T10:00:00.000Z" });
+        expect((await decisionLog(store, { type: "readlink", link: rl.readLink })).ok).toBe(false);
+        expect((await decisionLog(store, { type: "agent", agent: { ...s.samAgent, revokedAt: "2026-12-09T10:00:00.000Z" } })).ok).toBe(false);
+
+        await decisionIn(s, s.launch.id, s.samAuthor, "One", { decide: s.samAuthor });
+        await decisionIn(s, s.launch.id, s.samAuthor, "Two");
+        await decisionIn(s, s.site.id, s.samAuthor, "Three");
+        const titles = async (o: Parameters<typeof decisionLog>[2]) => {
+          const r = await decisionLog(store, sam, o);
+          if (!r.ok) throw new Error("log");
+          return r.value.map((e) => e.title);
+        };
+        expect(await titles({ statuses: ["decided"] })).toEqual(["One"]);
+        expect((await titles({ roomId: s.site.id }))).toEqual(["Three"]);
+        expect((await titles({ limit: 2 })).length).toBe(2);
       });
     });
   });

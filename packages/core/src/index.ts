@@ -17,3 +17,4 @@ export * from "./tokens";
 export * from "./permissions";
 export * from "./impact";
 export * from "./brief";
+export * from "./decision-log";

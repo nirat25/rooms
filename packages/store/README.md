@@ -42,6 +42,10 @@ pg_ctl -D $S/pgdata stop
 
 (`initdb`, `pg_ctl` and `createdb` are in `/opt/homebrew/bin` on this Mac.) CI uses a `postgres:17` service container.
 
+## Rooms and the people-only flag
+
+A room's full JSON lives in `rooms.data`, so `peopleOnly` (optional boolean, absent means false) needs no new column or migration: old rows already read as not people-only. The contract suite (`people-only rooms`, `decision log`) runs on memory, SQLite and Postgres. The decision log (`decisionLog` in core) is built from Store calls (`listMemberships`, `listRooms`, `listItems`, `listLinks`, `timeline`), so all adapters share one implementation and one access check.
+
 ## Concurrency
 
 - `commit` is one transaction. It first takes the room's event counter (`room_counters`, kind `event`) with an upsert, which locks that row until the transaction ends. Commits to one room therefore run one at a time, `seq` starts at 1 with no gaps, and rollbacks give the number back. Item updates also use `UPDATE ... WHERE id = ? AND version = ?` and check the row count.

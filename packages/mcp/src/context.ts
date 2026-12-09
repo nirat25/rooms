@@ -1,5 +1,5 @@
 /** Shared plumbing for tools: errors, room and item lookup, per-call context. */
-import { authorizeRoom, errorText, itemRef } from "@rooms/core";
+import { authorizeRoom, errorText, isHiddenFrom, itemRef } from "@rooms/core";
 import type { Agent, Author, CommandContext, Item, Principal, Result, Room, Store } from "@rooms/core";
 import type { AskFn } from "./types";
 
@@ -41,7 +41,8 @@ export interface RoomAccess {
 /** Find a room by slug in the token's team and check access with core. Re-run on every tool call. */
 export async function useRoom(ctx: ToolContext, slug: string, action: "read" | "write"): Promise<RoomAccess> {
   const room = await ctx.store.getRoomBySlug(ctx.agent.teamId, slug.trim().toLowerCase());
-  if (!room) {
+  // A people-only room is absent for an agent: same error, same text as a slug that does not exist.
+  if (!room || isHiddenFrom(room, ctx.principal)) {
     throw new ToolError("not_found", `No room "${slug}" in your team. Call room_list to see the rooms you can use.`);
   }
   const grant = unwrap(await authorizeRoom(ctx.store, ctx.principal, room.id, action));
