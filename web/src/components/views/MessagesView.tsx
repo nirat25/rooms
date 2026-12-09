@@ -130,7 +130,9 @@ function Feed({ data }: { data: MessagesData }) {
     },
     [data.team.slug, data.room.slug, loaded.q, loaded.filter, scroller],
   );
-  useEffect(() => {
+  // A layout effect, declared before the scroll placement below: setting scrollTop fires a scroll event,
+  // and the handler must already see this list's cursors and mode, not the previous list's.
+  useLayoutEffect(() => {
     // After a date jump, older pages load only on request, so the reader stays where they jumped to.
     auto.current = !loaded.jump;
     older.current = () => page.nextBefore && void load("before", page.nextBefore);
