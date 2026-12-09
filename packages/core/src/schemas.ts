@@ -114,6 +114,15 @@ export const AgentSchema = z.strictObject({
   label: nonBlank(100),
   tokenHash: z.string().regex(/^[0-9a-f]{64}$/, "must be a SHA-256 hex digest"),
   revokedAt: isoTime.optional(),
+  /** How the agent signs in. Absent means a static token. "oauth" agents are made by "Sign in with Rooms". */
+  source: z.enum(["token", "oauth"]).optional(),
+  /** The app's name as it registered itself (OAuth agents). */
+  clientName: nonBlank(100).optional(),
+  /** The OAuth client id this agent belongs to. One agent per (person, team, client). */
+  oauthClientId: z.string().min(1).max(2048).optional(),
+  createdAt: isoTime.optional(),
+  /** Last authenticated MCP call, at most once a minute. A setup check only; never show it as presence. */
+  lastUsedAt: isoTime.optional(),
 });
 /** A read-only link to one room. Only the token hash is stored. */
 export const ReadLinkSchema = z.strictObject({

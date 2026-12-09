@@ -18,3 +18,4 @@ export * from "./permissions";
 export * from "./impact";
 export * from "./brief";
 export * from "./decision-log";
+export * from "./oauth";

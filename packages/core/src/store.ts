@@ -7,6 +7,7 @@
  * on `version`, which makes claims atomic.
  */
 import type { Event, EventType } from "./events";
+import type { AuthCode, OAuthClient, OAuthGrant, OAuthToken } from "./oauth";
 import type { Result } from "./result";
 import type {
   Agent,
@@ -122,9 +123,27 @@ export interface Store {
   getAgent(id: string): Promise<Agent | null>;
   getAgentByTokenHash(tokenHash: string): Promise<Agent | null>;
   listAgents(q: { personId?: string; teamId?: string }): Promise<Agent[]>;
+  /** Set `lastUsedAt` and nothing else, so a racing revoke is never undone. No-op for an unknown or revoked agent. */
+  touchAgent(id: string, at: string): Promise<void>;
   putReadLink(link: ReadLink): Promise<void>;
   getReadLinkByTokenHash(tokenHash: string): Promise<ReadLink | null>;
   listReadLinks(roomId: string): Promise<ReadLink[]>;
+
+  // ----- OAuth ("Sign in with Rooms"): clients, codes, grants, tokens (hashes only) -----
+  putOAuthClient(client: OAuthClient): Promise<void>;
+  getOAuthClient(id: string): Promise<OAuthClient | null>;
+  putOAuthGrant(grant: OAuthGrant): Promise<void>;
+  getOAuthGrant(id: string): Promise<OAuthGrant | null>;
+  /** Grants of a person in a team (for listing and tests). */
+  listOAuthGrants(q: { personId: string; teamId?: string }): Promise<OAuthGrant[]>;
+  putAuthCode(code: AuthCode): Promise<void>;
+  getAuthCode(hash: string): Promise<AuthCode | null>;
+  /** Atomic: true for exactly one caller, once. */
+  markAuthCodeUsed(hash: string, at: string): Promise<boolean>;
+  putOAuthToken(token: OAuthToken): Promise<void>;
+  getOAuthToken(hash: string): Promise<OAuthToken | null>;
+  /** Atomic: true for exactly one caller, once. */
+  markOAuthTokenUsed(hash: string, at: string): Promise<boolean>;
 
   // ----- items, links, events -----
   getItem(id: string): Promise<Item | null>;

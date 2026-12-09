@@ -716,5 +716,49 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect((await titles({ limit: 2 })).length).toBe(2);
       });
     });
+
+    describe("oauth records", () => {
+      const T = "2026-12-08T10:00:00.000Z";
+      it("stores clients, grants, codes and tokens; spent flags flip once", async () => {
+        const { store, s } = await fresh();
+        const client = { id: "oc_1", name: "App", redirectUris: ["https://app.test/cb"], method: "dcr" as const, createdAt: T };
+        await store.putOAuthClient(client);
+        expect(await store.getOAuthClient("oc_1")).toEqual(client);
+        expect(await store.getOAuthClient("nope")).toBeNull();
+
+        const grant = { id: "og_1", clientId: "oc_1", personId: s.sam.id, teamId: s.team.id, agentId: s.samAgent.id, resource: "https://r.test/api/mcp", scope: "rooms", createdAt: T };
+        await store.putOAuthGrant(grant);
+        expect(await store.getOAuthGrant("og_1")).toEqual(grant);
+        await store.putOAuthGrant({ ...grant, revokedAt: T });
+        expect((await store.getOAuthGrant("og_1"))?.revokedAt).toBe(T);
+        expect((await store.listOAuthGrants({ personId: s.sam.id })).length).toBe(1);
+        expect((await store.listOAuthGrants({ personId: s.sam.id, teamId: "other" })).length).toBe(0);
+
+        const code = { hash: "c".repeat(64), clientId: "oc_1", redirectUri: "https://app.test/cb", codeChallenge: "x".repeat(43), resource: grant.resource, personId: s.sam.id, teamId: s.team.id, scope: "rooms", grantId: "og_1", expiresAt: "2026-12-08T10:01:00.000Z" };
+        await store.putAuthCode(code);
+        expect(await store.getAuthCode(code.hash)).toEqual(code);
+        expect(await store.markAuthCodeUsed(code.hash, T)).toBe(true);
+        expect(await store.markAuthCodeUsed(code.hash, T)).toBe(false);
+        expect((await store.getAuthCode(code.hash))?.usedAt).toBe(T);
+        expect(await store.markAuthCodeUsed("0".repeat(64), T)).toBe(false);
+
+        const tok = { hash: "d".repeat(64), kind: "refresh" as const, grantId: "og_1", expiresAt: "2027-01-08T10:00:00.000Z" };
+        await store.putOAuthToken(tok);
+        expect(await store.getOAuthToken(tok.hash)).toEqual(tok);
+        const results = await Promise.all([store.markOAuthTokenUsed(tok.hash, T), store.markOAuthTokenUsed(tok.hash, T), store.markOAuthTokenUsed(tok.hash, T)]);
+        expect(results.filter(Boolean).length).toBe(1);
+        expect((await store.getOAuthToken(tok.hash))?.usedAt).toBe(T);
+      });
+
+      it("touchAgent sets lastUsedAt only, and never un-revokes", async () => {
+        const { store, s } = await fresh();
+        await store.touchAgent(s.samAgent.id, T);
+        expect(await store.getAgent(s.samAgent.id)).toEqual({ ...s.samAgent, lastUsedAt: T });
+        await store.putAgent({ ...s.devAgent, revokedAt: T });
+        await store.touchAgent(s.devAgent.id, "2026-12-08T11:00:00.000Z");
+        expect(await store.getAgent(s.devAgent.id)).toEqual({ ...s.devAgent, revokedAt: T });
+        await store.touchAgent("agt_nope", T);
+      });
+    });
   });
 }

@@ -1,5 +1,6 @@
 /** In-memory Store for tests and local agent work. Single-threaded JS makes `commit` atomic. */
 import { eventKinds, type Event } from "./events";
+import type { AuthCode, OAuthClient, OAuthGrant, OAuthToken } from "./oauth";
 import { inboxFor } from "./messages";
 import { err, invalid, ok } from "./result";
 import {
@@ -41,6 +42,10 @@ export class MemoryStore implements Store {
   private roomMembers = new Map<string, RoomMember>();
   private agents = new Map<string, Agent>();
   private readLinks = new Map<string, ReadLink>();
+  private oauthClients = new Map<string, OAuthClient>();
+  private oauthGrants = new Map<string, OAuthGrant>();
+  private authCodes = new Map<string, AuthCode>();
+  private oauthTokens = new Map<string, OAuthToken>();
   private items = new Map<string, Item>();
   private links = new Map<string, Link>();
   private events = new Map<string, Event[]>();
@@ -137,6 +142,10 @@ export class MemoryStore implements Store {
   async getAgent(id: string) {
     return clone(this.agents.get(id) ?? null);
   }
+  async touchAgent(id: string, at: string) {
+    const a = this.agents.get(id);
+    if (a && !a.revokedAt) this.agents.set(id, { ...a, lastUsedAt: at });
+  }
   async getAgentByTokenHash(tokenHash: string) {
     for (const a of this.agents.values()) if (a.tokenHash === tokenHash) return clone(a);
     return null;
@@ -146,6 +155,47 @@ export class MemoryStore implements Store {
       .filter((a) => (!q.personId || a.personId === q.personId) && (!q.teamId || a.teamId === q.teamId))
       .map(clone);
   }
+  // ----- OAuth -----
+  async putOAuthClient(c: OAuthClient) {
+    this.oauthClients.set(c.id, clone(c));
+  }
+  async getOAuthClient(id: string) {
+    return clone(this.oauthClients.get(id) ?? null);
+  }
+  async putOAuthGrant(g: OAuthGrant) {
+    this.oauthGrants.set(g.id, clone(g));
+  }
+  async getOAuthGrant(id: string) {
+    return clone(this.oauthGrants.get(id) ?? null);
+  }
+  async listOAuthGrants(q: { personId: string; teamId?: string }) {
+    return [...this.oauthGrants.values()].filter((g) => g.personId === q.personId && (!q.teamId || g.teamId === q.teamId)).map(clone);
+  }
+  async putAuthCode(c: AuthCode) {
+    this.authCodes.set(c.hash, clone(c));
+  }
+  async getAuthCode(hash: string) {
+    return clone(this.authCodes.get(hash) ?? null);
+  }
+  async markAuthCodeUsed(hash: string, at: string) {
+    const c = this.authCodes.get(hash);
+    if (!c || c.usedAt) return false;
+    c.usedAt = at;
+    return true;
+  }
+  async putOAuthToken(t: OAuthToken) {
+    this.oauthTokens.set(t.hash, clone(t));
+  }
+  async getOAuthToken(hash: string) {
+    return clone(this.oauthTokens.get(hash) ?? null);
+  }
+  async markOAuthTokenUsed(hash: string, at: string) {
+    const t = this.oauthTokens.get(hash);
+    if (!t || t.usedAt) return false;
+    t.usedAt = at;
+    return true;
+  }
+
   async putReadLink(link: ReadLink) {
     this.readLinks.set(link.id, clone(link));
   }
