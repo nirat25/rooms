@@ -33,8 +33,9 @@
   border-radius: 20px;
   font-size: 14.5px;
   font-weight: 600;
-  background: rgba(var(--tint-rgb), 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(var(--tint-rgb), 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 1px 3px rgba(45, 32, 16, 0.26);
 }
 .hw-title span {
   font-weight: 400;
@@ -76,8 +77,9 @@
   place-items: center;
   cursor: pointer;
   color: var(--ink);
-  background: rgba(var(--tint-rgb), 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(var(--tint-rgb), 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 1px 3px rgba(45, 32, 16, 0.26);
 }
 .hw-floors {
   position: absolute;
@@ -141,7 +143,7 @@
   overflow: hidden;
   background: var(--sheet);
   border: 1px solid rgba(255, 255, 255, 0.94);
-  box-shadow: 0 18px 34px -22px rgba(35, 24, 12, 0.5);
+  box-shadow: 0 6px 14px -8px rgba(35, 24, 12, 0.45);
 }
 .hw-sh {
   position: absolute;
@@ -170,7 +172,7 @@
   display: grid;
   place-items: center;
   background: var(--sheet);
-  box-shadow: 0 8px 18px -8px rgba(35, 24, 12, 0.5);
+  box-shadow: 0 2px 6px rgba(35, 24, 12, 0.3);
 }
 .hw-lock {
   position: absolute;
@@ -185,26 +187,32 @@
   font-size: 13px;
   font-weight: 600;
 }
+.hw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+/* Change sits with the name, never on the photo. A quiet text button. */
 .hw-change {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  position: absolute;
-  right: 14px;
-  bottom: 16px;
-  height: 30px;
-  padding: 0 13px;
-  border-radius: 15px;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 13.5px;
   font-weight: 600;
-  background: rgba(var(--tint-rgb), 0.94);
-  box-shadow: 0 6px 14px -8px rgba(35, 24, 12, 0.5);
+  color: var(--muted);
 }
 .hw-change:hover {
-  background: #fff;
+  background: rgba(40, 32, 20, 0.07);
+  color: var(--ink);
 }
 .hw-change:focus-visible,
 .hw-enter:focus-visible {
@@ -248,6 +256,13 @@
   margin: 2px 0 0;
   font-size: 15px;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A neighbour's name sits on its outer, visible side, clear of the front card. */
+.hw-card[data-side="r"]:not([data-front="true"]) .hw-head {
+  justify-content: flex-end;
 }
 .hw-s2 {
   margin: 0;
@@ -267,22 +282,7 @@
   padding: 3px;
 }
 .hw-enter {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
   height: 34px;
-  padding: 0 15px;
-  border-radius: 17px;
-  background: rgba(40, 32, 20, 0.09);
-  font-size: 14px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.hw-enter:hover {
-  background: rgba(40, 32, 20, 0.15);
 }
 .hw-cap {
   position: absolute;
@@ -623,20 +623,58 @@
   white-space: nowrap;
   min-width: 0;
   max-width: 100%;
-  background: rgba(var(--tint-rgb), 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 14px 26px -18px rgba(70, 48, 22, 0.42);
+  background: rgba(var(--tint-rgb), 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 1px 3px rgba(45, 32, 16, 0.26);
 }
 .rs-crumb-ic {
   display: inline-flex;
 }
 .rs-crumb-t {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  min-width: 0;
+}
+/* On a narrow bar the team name gives way first; the room name stays. */
+.rs-crumb-team {
+  flex: 0 100 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-weight: 500;
+}
+.rs-crumb-sl {
+  flex: none;
+  color: var(--muted);
+  font-weight: 500;
+}
+.rs-crumb-room {
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rs-crumb-team {
-  color: var(--muted);
-  font-weight: 500;
+.rs-allrooms-ic {
+  all: unset;
+  box-sizing: border-box;
+  display: none;
+  cursor: pointer;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  place-items: center;
+  color: var(--ink);
+  background: rgba(var(--tint-rgb), 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 1px 3px rgba(45, 32, 16, 0.26);
+}
+.rs-allrooms-ic:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 .rs-humans {
   display: inline-flex;
@@ -663,9 +701,9 @@
   height: 44px;
   padding: 0 14px 0 9px;
   border-radius: 22px;
-  background: rgba(var(--tint-rgb), 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 14px 26px -18px rgba(70, 48, 22, 0.42);
+  background: rgba(var(--tint-rgb), 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 1px 3px rgba(45, 32, 16, 0.26);
 }
 .rs-pc {
   margin-left: 9px;
@@ -706,12 +744,62 @@
     left: 12px;
     right: 12px;
     top: 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .rs-left {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .rs-crumb {
+    flex: 0 1 auto;
+    padding: 0 13px;
+    gap: 7px;
+  }
+  .rs-allrooms {
+    display: none !important;
+  }
+  .rs-allrooms-ic {
+    display: inline-grid;
+  }
+  .rs-humans-t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .rs-crumb {
+    padding: 0 12px;
+  }
+  .rs-crumb-ic {
+    display: none;
+  }
+  .rs-people {
+    white-space: nowrap;
+    padding: 0 12px 0 7px;
+  }
+  .rs-people .rm-disc {
+    width: 27px;
+    height: 27px;
+  }
+  .rs-people .rm-disc-more {
+    display: none; /* the count stays in the popover; the bar keeps room for the names */
+  }
+  .rs-allrooms-ic {
+    width: 40px;
+    height: 40px;
+  }
+  .hw-card:not([data-front="true"]) .hw-n,
+  .hw-card:not([data-front="true"]) .hw-lock {
+    visibility: hidden; /* neighbours only peek in at the edges: no clipped names */
   }
   .rs-pc {
     display: none;
   }
   .rs-stage {
-    top: 122px;
+    top: 84px;
     bottom: 88px;
     padding: 0 8px;
   }

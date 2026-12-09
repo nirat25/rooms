@@ -333,7 +333,7 @@ export function Gallery() {
             ))}
           </div>
           <div className="ds-type">
-            <p style={{ fontSize: "var(--t-panel)", fontWeight: 700 }}>Panel title 21 px</p>
+            <p style={{ fontSize: "var(--t-panel)", fontWeight: 700 }}>Panel title 26 px</p>
             <p style={{ fontSize: "var(--t-item)", fontWeight: 700 }}>Item title 17 px</p>
             <p style={{ fontSize: "var(--t-meta)", color: "var(--muted)" }}>Meta and captions 14 px</p>
             <p style={{ fontFamily: "var(--font-mono)", fontSize: "var(--t-meta)" }}>Geist Mono: 4.6% · 18 Feb · R-142</p>

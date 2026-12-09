@@ -11,7 +11,7 @@ export async function auditWorld(browser: Browser): Promise<World | null> {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await signUp(page, "Maya Okafor", email);
-  const team = await createTeam(page, `Acme ${id}`);
+  const team = await createTeam(page, "Acme Studio");
   const seeded = await seedTeam(team, email);
   if (!seeded) {
     await ctx.close();

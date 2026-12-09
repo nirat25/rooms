@@ -39,9 +39,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 16px 22px 6px;
+  padding: 18px 22px 6px;
   font-size: var(--t-meta);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
 }
 .dv-grouphead[data-waiting] {
@@ -59,7 +59,7 @@
 .dv-rowbtn {
   display: flex;
   width: 100%;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   padding: 13px 22px;
@@ -94,7 +94,7 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
-  font-weight: 700;
+  font-weight: 650;
 }
 .dv-rowline {
   font-size: var(--t-meta);
@@ -102,7 +102,6 @@
 }
 .dv-rowstate {
   flex: none;
-  margin-top: 3px;
 }
 .dv-tag {
   display: inline-flex;
@@ -110,16 +109,10 @@
   padding: 1px 9px;
   border-radius: 8px;
   background: rgba(40, 32, 20, 0.07);
-  font-size: var(--t-meta);
+  font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
 }
-/* A repeated room name steps back by losing its chip, not by fading: faded text fails contrast. */
-.dv-tag[data-dim] {
-  color: var(--muted);
-  background: transparent;
-  font-weight: 500;
-}
-
 /* ---------- Detail ---------- */
 .dv-bar {
   position: sticky;
@@ -198,12 +191,10 @@
   display: flex;
   gap: 10px;
   align-items: baseline;
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1.2;
   font-weight: 700;
-}
-.dv-title .rm-diamond {
-  font-size: 22px;
+  letter-spacing: -0.015em;
 }
 .dv-sum {
   margin-top: 8px !important;
@@ -230,7 +221,7 @@
 }
 .dv-opts li {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px 1fr;
   gap: 8px;
   padding: 11px 0;
   border-top: 1px solid var(--line);
@@ -247,18 +238,30 @@
   gap: 2px;
   min-width: 0;
 }
-.dv-ot span {
+.dv-ot > span:not(.dv-oh) {
   font-size: var(--t-meta);
   color: var(--muted);
+}
+.dv-oh {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
 .dv-opts li[data-cut] .dv-ot b {
   color: var(--muted);
 }
 .dv-oflag {
-  font-size: var(--t-meta);
-  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: rgba(40, 32, 20, 0.09);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .dv-oflag-cut {
+  background: transparent;
+  padding: 0;
   font-weight: 500;
   color: var(--muted);
 }
@@ -403,7 +406,7 @@
     padding-right: 16px;
   }
   .dv-title {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

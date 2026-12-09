@@ -7,6 +7,7 @@ import { currentPerson } from "@/server/access";
 import { checkAuthorizeRequest, consentToken, redirectBack } from "@/server/oauth";
 import { getStore } from "@/server/store";
 import { GlassButton } from "@/ui";
+import { SignOutButton } from "@/components/AuthForms";
 import { OAuthSignIn } from "./OAuthSignIn";
 import "../consent.css";
 
@@ -62,10 +63,22 @@ function Who({ name, host }: { name: string; host: string | null }) {
   );
 }
 
-function Sheet({ children }: { children: ReactNode }) {
+/** The Rooms card over a softly blurred room photo. The card's top line is the wordmark and, when signed in, who you are. */
+function Sheet({ children, who }: { children: ReactNode; who?: string }) {
   return (
     <main className="oc-floor">
-      <div className="oc-sheet">{children}</div>
+      <div className="oc-photo" aria-hidden="true" />
+      <div className="oc-sheet">
+        <div className="oc-top">
+          <span className="oc-mark">Rooms</span>
+          {who ? (
+            <span className="oc-user">
+              {who} <span aria-hidden="true">·</span> <SignOutButton className="oc-signout" />
+            </span>
+          ) : null}
+        </div>
+        {children}
+      </div>
     </main>
   );
 }
@@ -132,7 +145,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const csrf = consentToken(person.id, params);
   const single = teams.length === 1 ? teams[0]! : null;
   return (
-    <Sheet>
+    <Sheet who={person.name}>
       <h1 className="oc-title">{single ? `Let ${client.name} use your rooms at ${single.name}?` : `Let ${client.name} use your rooms?`}</h1>
       <Who name={client.name} host={host} />
       <ul className="oc-list">
@@ -182,7 +195,6 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           </GlassButton>
         </div>
       </form>
-      <p className="oc-meta oc-after">Signed in as {person.name}.</p>
     </Sheet>
   );
 }

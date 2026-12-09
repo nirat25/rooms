@@ -39,8 +39,19 @@
   background: var(--sheet);
   border-bottom: 1px solid var(--line);
   font-size: var(--t-meta);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
+}
+/* Lines that scroll under the day header fade out instead of being cut mid-letter. */
+.mv-dayh::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  background: linear-gradient(var(--sheet), rgba(248, 245, 239, 0));
+  pointer-events: none;
 }
 .mv-row {
   display: grid;
@@ -101,10 +112,11 @@
   color: var(--ink);
 }
 .mv-rp {
-  margin: 5px 0 0;
-  padding: 1px 0 1px 12px;
-  border-left: 2px solid var(--line);
-  font-size: 14.5px;
+  margin: 4px 0 2px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(40, 32, 20, 0.05);
+  font-size: 13.5px;
   line-height: 1.35;
   color: var(--muted);
   overflow: hidden;
@@ -224,15 +236,9 @@
   bottom: 0;
   z-index: 6;
   flex: none;
-  padding: 10px 14px 12px;
+  padding: 12px 14px;
   background: var(--sheet);
   border-top: 1px solid var(--line);
-}
-.mv-as {
-  margin: 0 0 7px;
-  padding-left: 4px;
-  font-size: 13.5px;
-  color: var(--muted);
 }
 .mv-cbox {
   display: flex;

@@ -38,8 +38,8 @@
   --disc-11: #d9c0cf;
   --disc-12: #c8dcbd;
 
-  /* Type scale: three steps, used in every panel */
-  --t-panel: 21px;
+  /* Type scale: three steps, used in every panel (panel title 26, item 17, meta 14) */
+  --t-panel: 26px;
   --t-item: 17px;
   --t-meta: 14px;
 
@@ -113,6 +113,6 @@ body {
 
 /* The app header (Rooms, name, Sign out) belongs to plain pages. The hallway, room and connect screens are full
    screen and carry their own controls, so the header under them is removed (it was covered but still took focus). */
-body:has(main.hw-root, main.rs-root, main.cn-root) > header {
+body:has(main.hw-root, main.rs-root, main.cn-root, main.oc-floor) > header {
   display: none;
 }

@@ -26,6 +26,8 @@ export type PanelProps = {
   actions?: ReactNode;
   /** Scroll inside the body (default true). */
   scroll?: boolean;
+  /** Fade the bottom edge while more content waits below, so cut-off content reads as scrollable. */
+  fade?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -43,6 +45,33 @@ class PanelMorph extends Component<ClassProps> {
   body: RefObject<HTMLDivElement | null> = createRef<HTMLDivElement>();
   raf = 0;
   ghost: HTMLElement | null = null;
+  stopFade: (() => void) | null = null;
+
+  /** Marks the scroll area with data-more while content is cut off below it. */
+  watchFade() {
+    this.stopFade?.();
+    this.stopFade = null;
+    const sc = this.props.fade ? this.body.current?.querySelector<HTMLElement>(":scope > .rm-scroll") : null;
+    if (!sc) return;
+    const update = () => {
+      if (sc.scrollHeight - sc.scrollTop - sc.clientHeight > 6) sc.setAttribute("data-more", "");
+      else sc.removeAttribute("data-more");
+    };
+    sc.addEventListener("scroll", update, { passive: true });
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    ro?.observe(sc);
+    for (const child of Array.from(sc.children)) ro?.observe(child);
+    update();
+    this.stopFade = () => {
+      sc.removeEventListener("scroll", update);
+      ro?.disconnect();
+      sc.removeAttribute("data-more");
+    };
+  }
+
+  componentDidMount() {
+    this.watchFade();
+  }
 
   getSnapshotBeforeUpdate(prev: ClassProps): Snapshot {
     const frame = this.frame.current;
@@ -57,6 +86,7 @@ class PanelMorph extends Component<ClassProps> {
   }
 
   componentDidUpdate(_prev: ClassProps, _state: unknown, snap: Snapshot) {
+    this.watchFade();
     if (!snap) return;
     this.finish(); // an interrupted morph: drop its ghost and explicit sizes first
     const frame = this.frame.current;
@@ -102,6 +132,7 @@ class PanelMorph extends Component<ClassProps> {
   }
 
   componentWillUnmount() {
+    this.stopFade?.();
     this.finish();
   }
 

@@ -99,9 +99,9 @@ export function SignUpForm({ next = "/" }: { next?: string }) {
   );
 }
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { className?: string } = {}) {
   return (
-    <button type="button" className={quietButtonClass} onClick={() => signOut({ callbackUrl: "/" })}>
+    <button type="button" className={className ?? quietButtonClass} onClick={() => signOut({ callbackUrl: "/" })}>
       Sign out
     </button>
   );

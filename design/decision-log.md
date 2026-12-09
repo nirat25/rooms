@@ -256,5 +256,16 @@ Decided (orchestrator, within the owner's answers):
 - Tasks: layout A (by status) only; layout B is removed.
 - Messages: all critic fixes; AI and system items show by default.
 
+## Polish pass after the design critique (10 Dec 2026)
+- Glass pills are for navigation only (breadcrumb, All rooms, view switcher, people, hallway controls). In-row actions (Claim, Release, Mark done, Enter room) use one quiet outline style (`.rm-act`). Pills have a near-solid fill, a crisp 1px light edge and a tight shadow.
+- Type: the panel title is 26 px; counts are 13.5 px regular; group heads are 600, not 700.
+- The red dot means "someone waits on you": decisions and messages to you. Held tasks show a plain count.
+- Decision detail: no diamond before the title; "Raised by" shows for open decisions only; "Chosen" sits beside the option title; a soft fade marks cut-off content at the bottom.
+- Tasks: one row layout (title, action, owner, age). A stale claim shows as a sand chip, not grey italics.
+- Messages: the day header fades what slides under it; the quoted parent is a small tinted line with an arrow; the "As you" label is gone.
+- Hallway: "Change" sits beside the room name, not on the photo. Only the front card and its two neighbours show; a neighbour's name sits on its visible side. Phone: icons for list view and team.
+- Consent page: a card with the Rooms wordmark and who you are, over a blurred room photo.
+- Review shots run on a production build (`REVIEW_SHOTS=1 npx playwright test -c playwright.review.config.ts`) with the server address set to rooms.example.com.
+
 ## Open
 - Round 8 follow-up: address the 9 Dec post-Pass-3 owner feedback above (see `design/round-8-status.md` §7).

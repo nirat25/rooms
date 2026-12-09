@@ -11,8 +11,7 @@ export function DecisionLog({ rows }: { rows: DecisionLogRow[] }) {
     <div className="dv-list">
       {rows.length === 0 ? <p className="dv-empty">No decisions yet.</p> : null}
       <ul>
-        {rows.map((r, i) => {
-          const repeat = i > 0 && rows[i - 1].room.id === r.room.id;
+        {rows.map((r) => {
           const waiting = r.waitingOnYou;
           const exception = r.status === "decided" ? "Settled" : r.status === "rethink proposed" || r.status === "reopened" ? r.statusLabel : null;
           const when = r.decidedAt ? `Decided${r.decidedBy ? ` by ${r.decidedBy}` : ""} · ${shortDate(r.decidedAt)}` : `Changed ${shortDate(r.changedAt)}`;
@@ -21,7 +20,7 @@ export function DecisionLog({ rows }: { rows: DecisionLogRow[] }) {
               <Link href={`${r.href}?view=decisions&d=${encodeURIComponent(r.ref)}`} className="dv-rowbtn">
                 <span className="dv-rowmain">
                   <span className="dv-rowtitle">
-                    <span className="dv-tag" data-dim={repeat || undefined}>
+                    <span className="dv-tag">
                       <span className="dv-sr">Room: </span>
                       {r.room.name}
                     </span>

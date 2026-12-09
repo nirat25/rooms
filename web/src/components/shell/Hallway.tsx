@@ -11,7 +11,7 @@ import { Field, inputClass } from "@/components/ui";
 import type { FormState } from "@/server/actions";
 import type { Hallway as HallwayData, HallwayRoom } from "@/lib/shell-api";
 import { FocusTrap } from "./focus-trap";
-import { SearchIconGlyph } from "./glyphs";
+import { ListGlyph, PeopleGlyph, RingGlyph, SearchIconGlyph } from "./glyphs";
 import { Ring, roomStats, toDisc } from "./Ring";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -69,6 +69,7 @@ export function Hallway({
   const onFloor = hall.rooms.filter((r) => r.floor === Math.min(floor, floors));
   const visible = q ? hall.rooms.filter(matches) : onFloor;
   const showList = listMode || visible.length > FLOOR;
+  const listLabel = showList && !listMode && visible.length > FLOOR ? "List view" : listMode ? "Ring view" : "List view";
   const changing = hall.rooms.find((r) => r.id === change) ?? null;
 
   const enter = useCallback((r: HallwayRoom) => router.push(`/t/${hall.team.slug}/r/${r.slug}`), [router, hall.team.slug]);
@@ -106,18 +107,30 @@ export function Hallway({
           ) : (
             filterField
           )}
-          <GlassButton variant="quiet" onClick={() => setListMode((m) => !m)} aria-expanded={showList}>
-            {showList && !listMode && visible.length > FLOOR ? "List view" : listMode ? "Ring view" : "List view"}
-          </GlassButton>
+          {narrow ? (
+            <button type="button" className="hw-iconbtn" aria-label={listLabel} aria-expanded={showList} onClick={() => setListMode((m) => !m)}>
+              {listLabel === "Ring view" ? <RingGlyph /> : <ListGlyph />}
+            </button>
+          ) : (
+            <GlassButton variant="quiet" onClick={() => setListMode((m) => !m)} aria-expanded={showList}>
+              {listLabel}
+            </GlassButton>
+          )}
           <span ref={newAnchor}>
             <GlassButton variant="primary" aria-haspopup="dialog" aria-expanded={newOpen} onClick={() => setNewOpen((o) => !o)}>
               New room
             </GlassButton>
           </span>
           <span ref={teamAnchor}>
-            <GlassButton variant="quiet" aria-haspopup="dialog" aria-expanded={teamOpen} onClick={() => setTeamOpen((o) => !o)}>
-              Team
-            </GlassButton>
+            {narrow ? (
+              <button type="button" className="hw-iconbtn" aria-label="Team" aria-haspopup="dialog" aria-expanded={teamOpen} onClick={() => setTeamOpen((o) => !o)}>
+                <PeopleGlyph />
+              </button>
+            ) : (
+              <GlassButton variant="quiet" aria-haspopup="dialog" aria-expanded={teamOpen} onClick={() => setTeamOpen((o) => !o)}>
+                Team
+              </GlassButton>
+            )}
           </span>
         </div>
         {narrow && filterOpen ? <div className="hw-filter-row">{filterField}</div> : null}

@@ -16,6 +16,7 @@ const smooth = (a: number, b: number, x: number) => {
 };
 
 export const roomStats = (r: HallwayRoom) => {
+  if (r.openDecisions === 0 && r.openTasks === 0) return "No open decisions or tasks";
   const d = r.openDecisions === 0 ? "No open decisions" : `${r.openDecisions} ${r.openDecisions === 1 ? "decision" : "decisions"}`;
   const t = r.openTasks === 0 ? "no open tasks" : `${r.openTasks} ${r.openTasks === 1 ? "task" : "tasks"} open`;
   return `${d} · ${t}`;
@@ -31,7 +32,7 @@ function EnterPill({ name, onEnter }: { name: string; onEnter: () => void }) {
     <button
       ref={ref}
       type="button"
-      className="hw-enter"
+      className="rm-act hw-enter"
       aria-label={`Enter room ${name}`}
       onClick={(e) => {
         e.stopPropagation();
@@ -102,7 +103,10 @@ export function Ring({
       const face = -sg * lerp(T.ang, ad);
       const wob = Math.max(-3, Math.min(3, v.current * 1.2));
       c.style.transform = `translateX(${px.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${(face + wob).toFixed(2)}deg)`;
-      const op = wide ? 1 - smooth(2.2, 2.9, ad) : 1 - smooth(1.25, 1.9, ad);
+      // Only the front card and its two neighbours stay: cards further out would show a clipped name.
+      const op = wide ? 1 - smooth(1.55, 2.0, ad) : 1 - smooth(1.25, 1.9, ad);
+      const side = ad < 0.05 ? "" : sg < 0 ? "l" : "r";
+      if (c.dataset.side !== side) c.dataset.side = side;
       c.style.opacity = op.toFixed(3);
       c.style.zIndex = String(Math.round(100 - ad * 10));
       c.style.pointerEvents = op < 0.2 ? "none" : "auto";
@@ -306,27 +310,29 @@ export function Ring({
                       <LockGlyph /> Humans only
                     </span>
                   ) : null}
-                  {isFront && canManageIdentity && r.canManage ? (
-                    <button
-                      type="button"
-                      className="hw-change"
-                      aria-haspopup="dialog"
-                      aria-label={`Change icon or photo for ${r.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const card = (e.currentTarget as HTMLElement).closest<HTMLElement>(".hw-card");
-                        if (card) onChange(r, card);
-                      }}
-                    >
-                      <PencilGlyph /> Change
-                    </button>
-                  ) : null}
                 </div>
                 <div className="hw-t">
-                  <h2 className="hw-n">
-                    <span>{r.name}</span>
-                    {r.waitingOnYou > 0 ? <i className="rm-dot hw-n-dot" aria-hidden="true" /> : null}
-                  </h2>
+                  <div className="hw-head">
+                    <h2 className="hw-n">
+                      <span>{r.name}</span>
+                      {r.waitingOnYou > 0 ? <i className="rm-dot hw-n-dot" aria-hidden="true" /> : null}
+                    </h2>
+                    {isFront && canManageIdentity && r.canManage ? (
+                      <button
+                        type="button"
+                        className="hw-change"
+                        aria-haspopup="dialog"
+                        aria-label={`Change icon or photo for ${r.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const card = (e.currentTarget as HTMLElement).closest<HTMLElement>(".hw-card");
+                          if (card) onChange(r, card);
+                        }}
+                      >
+                        <PencilGlyph /> Change
+                      </button>
+                  ) : null}
+                  </div>
                   <div className="hw-more" data-open={isFront}>
                     <div className="hw-more-in" inert={!isFront}>
                       {r.waitingOnYou > 0 ? <StatusMark large>Waiting on you</StatusMark> : null}

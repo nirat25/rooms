@@ -13,13 +13,13 @@
   padding: 5px;
   gap: 0;
   border-radius: 9999px;
-  background: rgba(252, 249, 242, 0.86);
+  background: rgba(252, 249, 242, 0.95);
   -webkit-backdrop-filter: blur(24px) saturate(1.2);
   backdrop-filter: blur(24px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 16px 32px -18px rgba(45, 32, 16, 0.42);
+    0 2px 6px -1px rgba(45, 32, 16, 0.3);
 }
 
 .lg-switcher-host [role="radio"] {
@@ -90,7 +90,7 @@
   pointer-events: none !important;
 }
 
-/* Quiet variant: a light glass pill. */
+/* Quiet variant: a near-solid light pill with a crisp 1px edge and a tight shadow (no wide blur, nothing muddy over oak). */
 .lg-btn-quiet {
   font-family: var(--font-sans) !important;
   font-size: 15px !important;
@@ -99,10 +99,9 @@
   min-height: 42px !important;
   padding-inline: 20px !important;
   border-radius: 9999px !important;
-  background: rgba(252, 249, 242, 0.62) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  background: rgba(252, 249, 242, 0.95) !important;
+  border: 1px solid rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 1px 3px rgba(45, 32, 16, 0.26) !important;
 }
 
 .lg-btn-ink,
@@ -135,11 +134,11 @@
   height: 40px;
   padding: 3px;
   border-radius: 9999px;
-  background: rgba(252, 249, 242, 0.86);
+  background: rgba(252, 249, 242, 0.95);
   -webkit-backdrop-filter: blur(24px) saturate(1.2);
   backdrop-filter: blur(24px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 22px -16px rgba(45, 32, 16, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px -1px rgba(45, 32, 16, 0.3);
 }
 
 .lg-filter-host [role="radio"] {
@@ -189,11 +188,11 @@
   min-width: 0;
   border-radius: 9999px;
   color: var(--muted);
-  background: rgba(252, 249, 242, 0.86);
+  background: rgba(252, 249, 242, 0.95);
   -webkit-backdrop-filter: blur(24px) saturate(1.2);
   backdrop-filter: blur(24px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 22px -16px rgba(45, 32, 16, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px -1px rgba(45, 32, 16, 0.3);
   transform-origin: 50% 50%;
   transition: transform 340ms cubic-bezier(0.34, 1.45, 0.64, 1), box-shadow 200ms ease;
 }
@@ -208,10 +207,10 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 4px rgba(27, 25, 21, 0.07), 0 10px 22px -16px rgba(45, 32, 16, 0.4);
 }
 
-/* Disabled ink button: a lighter black pill with full-strength text, so it reads as waiting, not broken. */
+/* Disabled ink button: a pale pill with full-strength muted text. It reads as empty and waiting, never as a muddy grey primary. */
 .lg-btn-ink.lg-btn-off {
-  background: #6f695f !important;
-  color: #f6f1e6 !important;
+  background: #e6e1d6 !important;
+  color: #58513f !important;
 }
 
 .lg-tokens {

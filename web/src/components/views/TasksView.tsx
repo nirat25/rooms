@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Disc, GlassButton, useReducedMotion } from "@/ui";
+import { Disc, useReducedMotion } from "@/ui";
 import { claimTaskAction, completeTaskAction, releaseTaskAction, type FormState } from "@/server/actions";
 import type { Actor, TaskCard, TasksData } from "@/server/view-types";
 import "./tasks/tasks.css";
@@ -29,6 +29,14 @@ function Who({ a }: { a: Actor }) {
       <Disc initials={a.initials} tone={a.colorIndex} id={a.personId} size="sm" />
       <span title={a.ai ? `${a.name} with ${a.ai.vendor} on ${a.ai.machine}` : a.name}>{a.text}</span>
     </>
+  );
+}
+
+function Act({ label, task, pending, onRun }: { label: string; task: TaskCard; pending: boolean; onRun: () => void }) {
+  return (
+    <button type="button" className="rm-act" aria-disabled={pending || undefined} aria-label={`${label}: ${task.title}`} onClick={pending ? undefined : onRun}>
+      {label}
+    </button>
   );
 }
 
@@ -137,30 +145,15 @@ export function TasksView({ data }: { data: TasksData }) {
                       <span className="tk-title">{t.title}</span>
                       {t.note ? <span className="tk-note">{t.note}</span> : null}
                       {t.stale ? <span className="tk-stale">No update for {days(t.ageDays)}</span> : null}
-                      {t.can.release || (t.can.complete && t.status === "claimed") ? (
-                        <div className="tk-acts">
-                          {t.can.complete ? (
-                            <GlassButton size="sm" variant="quiet" disabled={pending} aria-label={`Mark done: ${t.title}`} onClick={() => run("complete", t)}>
-                              Mark done
-                            </GlassButton>
-                          ) : null}
-                          {t.can.release ? (
-                            <GlassButton size="sm" variant="quiet" disabled={pending} aria-label={`Release: ${t.title}`} onClick={() => run("release", t)}>
-                              Release
-                            </GlassButton>
-                          ) : null}
-                        </div>
-                      ) : null}
                     </div>
-                    <div className="tk-who">
-                      {t.holder ? (
-                        <Who a={t.holder} />
-                      ) : t.status === "open" && t.can.claim ? (
-                        <GlassButton size="sm" variant="secondary" disabled={pending} aria-label={`Claim: ${t.title}`} onClick={() => run("claim", t)}>
-                          Claim
-                        </GlassButton>
+                    <div className="tk-acts">
+                      {t.status === "open" && t.can.claim ? (
+                        <Act label="Claim" task={t} pending={pending} onRun={() => run("claim", t)} />
                       ) : null}
+                      {t.status === "claimed" && t.can.complete ? <Act label="Mark done" task={t} pending={pending} onRun={() => run("complete", t)} /> : null}
+                      {t.status === "claimed" && t.can.release ? <Act label="Release" task={t} pending={pending} onRun={() => run("release", t)} /> : null}
                     </div>
+                    <div className="tk-who">{t.holder ? <Who a={t.holder} /> : null}</div>
                     <div className="tk-when">{whenText(t)}</div>
                   </li>
                 ))}

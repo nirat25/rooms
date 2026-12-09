@@ -409,6 +409,7 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
               </div>
               {e.parent ? (
                 <p className="mv-rp">
+                  <span aria-hidden="true">↳ </span>
                   {e.parent.kind === "decision" || e.parent.kind === "task" ? (
                     <Link href={`?view=${viewOf(e.parent.kind)}`} scroll={false} aria-label={`Open ${e.parent.kind} ${e.parent.ref}: ${e.parent.excerpt}`}>
                       {e.parent.ref}: <Hl text={e.parent.excerpt} terms={terms} />
@@ -488,9 +489,6 @@ function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolea
 
   return (
     <div className="mv-composer">
-      <div className="mv-as">
-        <span>As you</span>
-      </div>
       <div className="mv-cbox">
         <textarea
           ref={field}

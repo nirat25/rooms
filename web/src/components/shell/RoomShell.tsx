@@ -10,6 +10,7 @@ import { quietButtonClass, inputClass } from "@/components/ui";
 import type { FormState } from "@/server/actions";
 import type { RoomShell as RoomShellData, ViewKey } from "@/lib/shell-api";
 import { FocusTrap } from "./focus-trap";
+import { RoomsGlyph } from "@/ui/glyphs";
 import { ChevronDownGlyph, LockGlyph } from "./glyphs";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -70,7 +71,7 @@ export function RoomShell({
   );
 
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
-  const items = VIEWS.map((v) => ({ value: v.key, label: v.label, count: shell.counts[v.key], waitingOnYou: shell.waiting[v.key] > 0 }));
+  const items = VIEWS.map((v) => ({ value: v.key, label: v.label, count: shell.counts[v.key], waitingOnYou: v.key !== "tasks" && shell.waiting[v.key] > 0 })); // red dot: someone waits on you. Held tasks show a plain count
   const capFor = (k: ViewKey) =>
     room.peopleOnly && k === "decisions" ? "All rooms, newest first" : k === "messages" ? `${shell.counts.messages} in all` : `${shell.counts[k]} open`;
   // A people-only room names its panels for what they hold: the log across rooms, and notes.
@@ -88,17 +89,24 @@ export function RoomShell({
               <RoomIcon name={room.icon} size={20} />
             </span>
             <span className="rs-crumb-t">
-              <span className="rs-crumb-team">{team.name} /</span> <span className="rs-crumb-room">{room.name}</span>
+              <span className="rs-crumb-team">{team.name}</span>
+              <span className="rs-crumb-sl" aria-hidden="true">
+                /
+              </span>
+              <span className="rs-crumb-room">{room.name}</span>
             </span>
             {room.peopleOnly ? (
               <span className="rs-humans">
-                <LockGlyph /> Humans only
+                <LockGlyph /> <span className="rs-humans-t">Humans only</span>
               </span>
             ) : null}
           </h1>
-          <GlassButton variant="quiet" icon="rooms" aria-label="All rooms" onClick={() => router.push(`/t/${team.slug}`)}>
+          <GlassButton variant="quiet" icon="rooms" aria-label="All rooms" className="rs-allrooms" onClick={() => router.push(`/t/${team.slug}`)}>
             All rooms
           </GlassButton>
+          <button type="button" className="rs-allrooms-ic" aria-label="All rooms" onClick={() => router.push(`/t/${team.slug}`)}>
+            <RoomsGlyph />
+          </button>
         </div>
         <span ref={peopleAnchor} className="rs-right">
           <button
@@ -118,7 +126,7 @@ export function RoomShell({
       </header>
 
       <div className="rs-stage">
-        <Panel viewKey={view} width={active.width} minHeight="62%" title={titleFor(active.key, active.label)} caption={capFor(active.key)}>
+        <Panel viewKey={view} width={active.width} minHeight="62%" fade={view !== "messages"} title={titleFor(active.key, active.label)} caption={capFor(active.key)}>
           <div className="rs-view" data-view-body={view}>
             {views[view]}
           </div>

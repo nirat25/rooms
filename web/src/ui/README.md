@@ -8,13 +8,13 @@ The parts of the approved glass room (design round 8f), as React 19 client compo
 2. **Every glass part has a fallback.** The kit draws with WebGL2. Without it, each part keeps its plain CSS look (same shape, colours and layout) and works the same. Test with `/design-system?fallback=1`, which hides WebGL2 before the page mounts.
 3. **Reduced motion means no deformation, fades only.** The kit follows the system setting. Rooms parts (`useSpringy`, `Panel`, `Toast`) read `useReducedMotion()`, which also honours a `MotionProvider` override (the gallery toggle). Nothing squashes, stretches or springs; panels and toasts fade over 160 ms.
 4. **Motion stays small and interruptible.** Squash and stretch is at most about 6 percent. A new press or hover while a spring runs keeps its position and speed. Numbers live in `motion.ts` and mirror the CSS variables in `src/app/globals.css`.
-5. **No glows, gradients or new accent colours.** Red is the "Waiting on you" marker and "Against"; green is "For". Nothing else is red or green.
+5. **No glows, gradients or new accent colours.** Red is the "Waiting on you" marker (someone waits on you) and "Against"; green is "For". Nothing else is red or green. In-row actions use the quiet outline `.rm-act`, never a glass pill.
 6. **No presence.** A disc shows who a person is. It never shows online state, read receipts or activity.
 7. **Light only.** This pass covers light mode. Dark mode is out of scope; the tokens, glass tints and photos are tuned for light, and nothing here reads `prefers-color-scheme`.
 
 ## Tokens
 
-In `src/app/globals.css`: ink, muted, line, sheet, `attn` (red `#c2371f`), `evidence` (green `#2b6a46`), 12 person disc colours, the three-step type scale (`--t-panel` 21, `--t-item` 17, `--t-meta` 14), radii, panel widths per view (`--pw-*`), and motion (`--ease`, spring stiffness 420 and damping 26, 420 ms panel morph). Fonts are Figtree (`--font-sans`) and Geist Mono (`--font-mono`) through `next/font`. Tailwind utilities exist for the colours (`bg-sheet`, `text-muted`, `text-attn`, `bg-disc-3`).
+In `src/app/globals.css`: ink, muted, line, sheet, `attn` (red `#c2371f`), `evidence` (green `#2b6a46`), 12 person disc colours, the three-step type scale (`--t-panel` 26, `--t-item` 17, `--t-meta` 14), radii, panel widths per view (`--pw-*`), and motion (`--ease`, spring stiffness 420 and damping 26, 420 ms panel morph). Fonts are Figtree (`--font-sans`) and Geist Mono (`--font-mono`) through `next/font`. Tailwind utilities exist for the colours (`bg-sheet`, `text-muted`, `text-attn`, `bg-disc-3`).
 
 Light only for now. Dark tokens go in the marked `.dark` place in `globals.css`; `dark:` utilities follow a `.dark` class, not the operating system.
 
@@ -45,7 +45,7 @@ The glass kit reads a CSS variable named `--glass-tint` on a glass element as a 
 
 ## Audit (R4-T9)
 
-`tests/audit.spec.ts` runs the audit on one seeded team (`tests/seed-team.ts`): axe (WCAG 2.2 AA plus best practice, no serious or critical findings) on the hallway ring and list, the Change popover, each room view, a decision detail, Leads, Connect, Connected apps, sign-in, sign-up and the consent page; a keyboard walk of every flow; phone (390 x 844) and tablet (768 x 1024, 1024 x 1366) layouts for sideways scroll, clipped and covered controls and a panel under the switcher; reduced motion (the ring, the panel, popovers, folds and tasks fade instead of moving); text contrast of glass over all 12 photos and the corridor (4.5:1, measured on pixels with the text hidden); and the main flows with WebGL2 turned off. Findings that are not serious are written to `test-results/audit/`. `REVIEW_SHOTS=1 npx playwright test tests/review.spec.ts` writes the review shots to `test-results/review/`.
+`tests/audit.spec.ts` runs the audit on one seeded team (`tests/seed-team.ts`): axe (WCAG 2.2 AA plus best practice, no serious or critical findings) on the hallway ring and list, the Change popover, each room view, a decision detail, Leads, Connect, Connected apps, sign-in, sign-up and the consent page; a keyboard walk of every flow; phone (390 x 844) and tablet (768 x 1024, 1024 x 1366) layouts for sideways scroll, clipped and covered controls and a panel under the switcher; reduced motion (the ring, the panel, popovers, folds and tasks fade instead of moving); text contrast of glass over all 12 photos and the corridor (4.5:1, measured on pixels with the text hidden); and the main flows with WebGL2 turned off. Findings that are not serious are written to `test-results/audit/`. `REVIEW_SHOTS=1 npx playwright test -c playwright.review.config.ts` builds the app into `.next-review`, serves it with `next start` (no dev badge) and writes the review shots to `test-results/review/`.
 
 ## Checks
 

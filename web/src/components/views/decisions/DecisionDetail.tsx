@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DecisionGlyph, Disc, GlassButton } from "@/ui";
+import { Disc, GlassButton } from "@/ui";
 import { respondToReopenAction, setStanceAction } from "@/server/actions";
 import type { DecisionCard, EvidenceView } from "@/server/view-types";
 import { shortDate } from "./format";
@@ -224,6 +224,8 @@ export function DecisionDetail({
     title.current?.focus({ preventScroll: true });
   }, [d.id]);
   const chosen = d.options.find((o) => o.chosen);
+  // A decided decision says who decided and when; "Raised by" would repeat it, so it shows for open decisions only.
+  const decidedLine = d.status === "decided" && !!chosen && !!d.decidedBy;
   const waitingNames = d.reopen?.waitingOn.map((p) => p.name) ?? [];
   const keptNames = d.reopen?.keptBy.map((p) => p.name) ?? [];
   return (
@@ -249,11 +251,10 @@ export function DecisionDetail({
 
       <div className="dv-body" data-item-ref={d.ref}>
         <h3 className="dv-title" ref={title} tabIndex={-1}>
-          <DecisionGlyph />
-          <span>{d.title}</span>
+          {d.title}
         </h3>
         <p className="dv-sum">
-          {d.status === "decided" && chosen ? (
+          {decidedLine ? (
             <>
               {chosen.title}
               {d.decidedBy ? <> · decided by {d.decidedBy.text}</> : null}
@@ -263,9 +264,11 @@ export function DecisionDetail({
             d.statusLabel
           )}
         </p>
-        <p className="dv-raised">
-          Raised by {d.proposedBy.text} · {shortDate(d.createdAt)}
-        </p>
+        {decidedLine ? null : (
+          <p className="dv-raised">
+            Raised by {d.proposedBy.text} · {shortDate(d.createdAt)}
+          </p>
+        )}
         {d.reopen && !d.reopen.waitingOnYou ? (
           <p className="dv-raised">
             Rethink proposed
@@ -289,11 +292,13 @@ export function DecisionDetail({
             <li key={o.id} data-chosen={o.chosen || undefined} data-cut={o.cut ? true : undefined}>
               <span className="dv-on">{i + 1}</span>
               <span className="dv-ot">
-                <b>{o.title}</b>
+                <span className="dv-oh">
+                  <b>{o.title}</b>
+                  {o.chosen ? <span className="dv-oflag">Chosen</span> : o.cut ? <span className="dv-oflag dv-oflag-cut">Cut</span> : null}
+                </span>
                 <span>{o.summary}</span>
                 {o.cut ? <span>Reason: {o.cut.reason}</span> : null}
               </span>
-              {o.chosen ? <span className="dv-oflag">Chosen</span> : o.cut ? <span className="dv-oflag dv-oflag-cut">Cut</span> : null}
             </li>
           ))}
         </ol>

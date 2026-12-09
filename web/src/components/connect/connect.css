@@ -14,7 +14,7 @@
   padding: 32px 16px 64px;
 }
 .cn-sheet {
-  width: min(720px, 100%);
+  width: min(800px, 100%);
   margin: 0 auto;
   padding: 32px 36px 40px;
   background: var(--sheet);
@@ -22,19 +22,21 @@
   border: 1px solid var(--line);
 }
 .cn-back {
-  margin: 0 0 20px;
-  font-size: var(--t-meta);
+  margin: 0 0 22px;
+  font-size: 15.5px;
   color: var(--muted);
 }
 .cn-back a {
+  color: var(--ink);
+  font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 .cn-sheet h1 {
   margin: 0;
-  font-size: 28px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .cn-lede {
   margin: 8px 0 0;
@@ -97,14 +99,22 @@
   clip-path: inset(50%);
 }
 
+/* Seven apps: four in the first row, three in the second, each row ending flush. All cards share one height. */
 .cn-choices {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-rows: 1fr;
   gap: 10px;
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
+}
+.cn-choice {
+  grid-column: span 3;
+}
+.cn-choice:nth-of-type(n + 5) {
+  grid-column: span 4;
 }
 .cn-choice {
   position: relative;
@@ -234,8 +244,12 @@ fieldset:disabled .cn-choice {
     padding: 22px 18px 28px;
     border-radius: 18px;
   }
-  .cn-choices {
-    grid-template-columns: repeat(2, 1fr);
+  .cn-choice,
+  .cn-choice:nth-of-type(n + 5) {
+    grid-column: span 6;
+  }
+  .cn-choice:last-of-type:nth-of-type(odd) {
+    grid-column: span 12;
   }
   .cn-explain {
     grid-template-columns: 1fr;
@@ -322,7 +336,4 @@ fieldset:disabled .cn-choice {
 .cn-label {
   font-size: var(--t-meta);
   font-weight: 600;
-}
-.cn-choices {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
