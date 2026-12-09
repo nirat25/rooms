@@ -34,8 +34,15 @@ export function narrator(s) {
 
 /** Glide to a locator (centre, or `at` = [0..1, 0..1] inside it), pause briefly. */
 export async function pointAt(s, locator, { ms = 900, at = [0.5, 0.5] } = {}) {
-  await locator.first().scrollIntoViewIfNeeded();
-  const box = await locator.first().boundingBox();
+  const el = locator.first();
+  await el.waitFor({ state: "visible", timeout: 10000 });
+  // Plain scrolling, no actionability waits: those can stall on pages that animate all the time.
+  await el.evaluate((n) => {
+    const r = n.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) n.scrollIntoView({ block: "center" });
+  });
+  await s.wait(150);
+  const box = await el.boundingBox({ timeout: 10000 });
   if (!box) throw new Error("Nothing visible to point at");
   await s.move(box.x + box.width * at[0], box.y + box.height * at[1], ms);
   await s.wait(250);

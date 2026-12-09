@@ -102,13 +102,21 @@ for (const name of names) {
   copyDb(SEEDED, DB);
   await start();
   const take = join(WORK, `${name}.take.mp4`);
-  try {
-    run("node", ["video/capture.mjs", `video/storyboards/${name}.mjs`, take]);
-  } finally {
+  // A take that stalls is stopped after 4 minutes and tried again on a fresh database.
+  for (let attempt = 1; ; attempt++) {
+    const r = spawnSync("node", ["video/capture.mjs", `video/storyboards/${name}.mjs`, take], { stdio: "inherit", env, timeout: 240_000, killSignal: "SIGKILL" });
     await stop();
+    if (!r.status && !r.error && !r.signal) break;
+    if (attempt >= 3) throw new Error(`${name}: the take failed ${attempt} times`);
+    console.log(`${name}: attempt ${attempt} failed, trying again`);
+    spawnSync("pkill", ["-f", "Google Chrome.*--remote-debugging-pipe.*playwright"]);
+    dropDb();
+    copyDb(SEEDED, DB);
+    await start();
   }
   const out = join(OUT, `${name}.mp4`);
   run("node", ["video/finish.mjs", take, out, "--title", name]);
+  rmSync(out.replace(/\.mp4$/, ".openscreen.mp4"), { force: true }); // OpenScreen's full-quality export
   // Poster: the picture (without the caption band), a few seconds in, 960 px wide.
   run("ffmpeg", ["-y", "-loglevel", "error", "-ss", "3", "-i", out, "-frames:v", "1", "-vf", "crop=1920:1080:0:0,scale=960:-1", "-q:v", "4", join(OUT, `${name}.jpg`)]);
   const seconds = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out], { encoding: "utf8" }).stdout);

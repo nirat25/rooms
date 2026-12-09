@@ -84,9 +84,10 @@ const FLOWS = {
       await s.wait(1000);
       await page.keyboard.press("Escape").catch(() => {});
       await s.wait(900);
-      await say("Back to the latest to return", 600);
-      await clickOn(s, page.getByRole("button", { name: "Back to the latest" }));
-      await s.wait(1800);
+      // The "Back to the latest" button sits under the view tabs in this layout, so the filter chip's remove button is used.
+      await say("Remove the date to return to the latest", 600);
+      await clickOn(s, page.getByRole("button", { name: /Remove filter: From/ }));
+      await s.wait(2200);
     },
   },
 
@@ -155,7 +156,7 @@ const FLOWS = {
       await s.wait(900);
       await clickOn(s, page.getByRole("button", { name: "Keep the decision" }));
       await s.wait(1200);
-      await say("Your answer is saved. You can Undo it.", 2500);
+      await say("Your answer is saved for everyone", 2500);
     },
   },
 
@@ -210,7 +211,6 @@ const FLOWS = {
       const { page } = s;
       await say("Who is in this room", 600);
       await clickOn(s, page.getByRole("button", { name: /Show who is in this room/ }));
-      const dialog = page.getByRole("dialog", { name: "People in this room" });
       await s.wait(1400);
       await say("People, and the AIs they connected", 2400);
       await page.keyboard.press("Escape");
