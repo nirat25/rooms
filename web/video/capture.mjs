@@ -108,12 +108,16 @@ let capturing = true;
 const capture = (async () => {
 	while (capturing) {
 		const t = Date.now();
-		const { data } = await cdp.send("Page.captureScreenshot", {
-			format: "jpeg",
-			quality: 92,
-			optimizeForSpeed: true,
-			captureBeyondViewport: false,
-		});
+		const { data } = await Promise.race([
+			cdp
+				.send("Page.captureScreenshot", { format: "jpeg", quality: 92, optimizeForSpeed: true, captureBeyondViewport: false })
+				.catch(() => ({ data: null })),
+			new Promise((r) => setTimeout(() => r({ data: null }), 2000)), // a navigation can leave one call unanswered
+		]);
+		if (!data) {
+			await new Promise((r) => setTimeout(r, 50));
+			continue;
+		}
 		const f = join(framesDir, `${String(frames.length).padStart(5, "0")}.jpg`);
 		writeFileSync(f, Buffer.from(data, "base64"));
 		frames.push({ f, t });
@@ -138,7 +142,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 const s = {
 	page,
-	caption: (text) => cues.push({ at: Date.now(), text }),
+	caption: (text) => {
+		if (process.env.CAPTURE_TRACE) console.error(`[${((Date.now() - frames[0]?.t) / 1000).toFixed(1)}s] ${text}`);
+		cues.push({ at: Date.now(), text });
+	},
 	wait: (ms) => sleep(ms),
 	move: async (x, y, ms = 700) => {
 		const from = { ...pos };
@@ -180,11 +187,15 @@ try {
 	log();
 	if (sb.run) await sb.run(s);
 	await s.wait(600);
+} catch (error) {
+	console.error(error);
+	process.exitCode = 1;
 } finally {
 	capturing = false;
 	await capture;
 	await browser.close();
 }
+if (process.exitCode) process.exit(1);
 if (frames.length < 2) fail("Fewer than two frames were captured.");
 
 // Frames come only as fast as the page renders: hold each until the next, then resample to 30 fps.

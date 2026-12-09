@@ -231,7 +231,7 @@ export function Hallway({
               </ActionForm>
             ) : null}
             <p className="rs-links1">
-              <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>.
+              <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>. <Link href="/help">Help videos</Link>.
             </p>
             <div className="rs-signout">
               <SignOutButton />

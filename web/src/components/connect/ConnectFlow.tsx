@@ -10,6 +10,7 @@ import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/sta
 import { CONNECT_APPS, VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
 import { VENDORS, type Vendor } from "@rooms/core";
 import { Explainer } from "./Explainer";
+import { CONNECT_VIDEOS } from "@/lib/help-videos";
 
 export interface RoomChoice {
   slug: string;
@@ -231,6 +232,7 @@ export function ConnectFlow({
   const [connected, setConnected] = useState<ConnectionStatus | null>(null);
   const app = CONNECT_APPS.find((c) => c.vendor === vendor)!;
   const steps = app.steps(address);
+  const clip = CONNECT_VIDEOS[vendor];
 
   // Watch for a new AI of this person in this team: either way of connecting counts. Stop when found or after 10 minutes.
   useEffect(() => {
@@ -278,9 +280,14 @@ export function ConnectFlow({
           minHeight="62%"
           title="Connect your AI in 3 steps"
           actions={
-            <Link href={`/t/${team}/tokens`} className="rm-act">
-              Your connected AIs
-            </Link>
+            <>
+              <Link href="/help" className="rm-act">
+                Help videos
+              </Link>
+              <Link href={`/t/${team}/tokens`} className="rm-act">
+                Your connected AIs
+              </Link>
+            </>
           }
         >
         <article className="cn-sheet" aria-label="Connect your AI">
@@ -334,6 +341,12 @@ export function ConnectFlow({
             <p className="cn-limit" role="note">
               {app.limit}
             </p>
+            {clip ? (
+              <details className="cn-watch" key={clip.id}>
+                <summary>Watch how ({clip.seconds} s)</summary>
+                <video controls muted playsInline preload="none" poster={`/help/${clip.id}.jpg`} src={`/help/${clip.id}.mp4`} aria-label={clip.title} />
+              </details>
+            ) : null}
           </section>
 
           <section className="cn-status" aria-label="Connection check">

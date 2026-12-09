@@ -315,3 +315,24 @@ fieldset:disabled .cn-choice {
   font-size: var(--t-meta);
   font-weight: 600;
 }
+
+.cn-watch {
+  margin: 0 0 10px;
+}
+.cn-watch > summary {
+  cursor: pointer;
+  font-size: var(--t-item);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cn-watch > summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.cn-watch video {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
