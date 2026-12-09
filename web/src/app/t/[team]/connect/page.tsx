@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { ConnectFlow, type RoomChoice } from "@/components/connect/ConnectFlow";
-import { mcpUrl } from "@/lib/mcp-config";
+import { mcpAddress } from "@/server/oauth-public";
 import { loadTeamAccess } from "@/server/access";
 import { createReadLinkAction, createTokenAction } from "@/server/actions";
 import { checkConnectionAction, roomBriefAction } from "./status";
@@ -21,7 +21,7 @@ export default async function ConnectPage({ params }: { params: Promise<{ team: 
     <ConnectFlow
       team={t.team.slug}
       teamName={t.team.name}
-      address={mcpUrl(process.env.NEXTAUTH_URL)}
+      address={mcpAddress(process.env.NEXTAUTH_URL || "http://localhost:3000")}
       openedAt={new Date().toISOString()}
       rooms={rooms}
       createAction={createTokenAction}

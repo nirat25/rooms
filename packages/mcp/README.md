@@ -30,6 +30,26 @@ export const DELETE = POST;
 - The agent acts as its person. Writes are signed `{personId, agentId}`.
 - **People-only rooms** (`room.peopleOnly`): no agent token can reach them. Every room tool, and `room_list`, treats such a room exactly like a slug that does not exist: `not_found` with the same text, nothing written, and no brief, list or count mentions it. The rule lives in core (`isHiddenFrom`, `evaluateRoomAccess`, `authorizeRoom`) and `useRoom` applies it before any lookup. `tests/people-only.test.ts` loops over every registered tool and fails if a new tool is not covered.
 
+## Sign in with Rooms (OAuth)
+
+People on Claude, ChatGPT and other apps add `<origin>/api/mcp` as a connector, sign in to Rooms, click Allow, and their AI acts as them. Static agent tokens still work for developers.
+
+Spec followed: MCP authorization, version 2026-07-28 ("latest"), read 9 Dec 2026 at https://modelcontextprotocol.io/specification/latest/basic/authorization . It requires RFC 9728 protected resource metadata, RFC 8414 server metadata, PKCE S256, RFC 8707 `resource` (audience-bound tokens), and RFC 9207 `iss` in authorization responses. Client ID Metadata Documents are the preferred registration path; Dynamic Client Registration (RFC 7591) is deprecated but kept for older clients. Rooms supports both.
+
+Vendor notes read the same day: Claude custom connectors, https://claude.com/docs/connectors/custom/remote-mcp.md (OAuth with CIMD or DCR; callback `https://claude.ai/api/mcp/auth_callback`; Anthropic connects from its own servers, so the deploy must be public on 443). ChatGPT, https://developers.openai.com/apps-sdk/build/auth (CIMD preferred, DCR supported; `code_challenge_methods_supported` must include `S256`; `resource` sent on both requests; stable redirect URI when `iss` is returned).
+
+Design:
+
+- Discovery: `401` challenge, then `/.well-known/oauth-protected-resource` (also at `/.well-known/oauth-protected-resource/api/mcp`), then `/.well-known/oauth-authorization-server`. Issuer is the origin (`NEXTAUTH_URL`).
+- Endpoints in the web app: `/oauth/register` (DCR, public clients only), `/oauth/authorize` (consent page), `/oauth/consent` (the Allow or Cancel post), `/oauth/token`, `/oauth/revoke`.
+- Token model: authorization code (60 s, single use, hashed, bound to client, redirect URI, PKCE challenge, resource, person, team); access token `rooms_oat_...` (1 hour, hashed); refresh token `rooms_ort_...` (30 days, hashed, rotating). A reused code or reused refresh token revokes the whole grant. One consent makes one grant; each (person, team, client) has one Agent (`source: "oauth"`, `clientName`, `createdAt`, `lastUsedAt`). Revoking the Agent on the tokens page kills its tokens at once, because every call re-reads the Agent.
+- Scope: one scope, `rooms`. Clients are public (no secret); `token_endpoint_auth_method` must be `none`.
+- Redirect URIs: exact match; https, loopback http (any port), or an app scheme; never `javascript:`, `data:`, fragments or credentials. The authorize endpoint shows a page, and never redirects, until client and redirect URI are verified.
+- CIMD fetch is SSRF-hardened: https on the default port, no redirects, public addresses only (checked at connect time), 32 KB, 4 s, cached 5 minutes.
+- Consent post: same-origin check, an HMAC token bound to the person and the exact request (30 minutes), the whole request re-validated, team membership checked.
+
+Not verified here (needs the public deploy): sign-ins from real Claude, ChatGPT, Cursor, Codex and Gemini CLI. Known limits: no rate limit on `/oauth/register`; expired rows are pruned only when new ones are written.
+
 ## Tools
 
 Rooms are addressed by `room` (slug inside the token's team). Items are addressed by ref: `T-3`, `D-1`, or `evidence:<id>` / `message:<id>` / `check:<id>` as shown in results (a bare item id also works). Item lookup is limited to the named room.
