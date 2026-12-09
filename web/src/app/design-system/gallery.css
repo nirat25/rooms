@@ -1,0 +1,224 @@
+.ds {
+  min-width: 0;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 20px 96px;
+  color: var(--ink);
+}
+.ds-head h1 {
+  margin: 8px 0 4px;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+.ds-sec {
+  margin-top: 44px;
+}
+.ds-sec > h2 {
+  margin: 0 0 4px;
+  font-size: var(--t-panel);
+  letter-spacing: -0.015em;
+}
+.ds-note {
+  margin: 4px 0 12px;
+  font-size: var(--t-meta);
+  color: var(--muted);
+}
+.ds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.ds-between {
+  justify-content: space-between;
+}
+.ds-end {
+  justify-content: flex-end;
+}
+.ds-tall {
+  min-height: 150px;
+  align-items: flex-end;
+}
+.ds-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+.ds-link {
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Photo stage: glass controls are shown over a real room photo, where glass has something to bend. */
+.ds-stage {
+  position: relative;
+  padding: 22px;
+  border-radius: 24px;
+  background: #cdbfa8 url(/rooms/plates/pro-launch.jpg) 15% 44% / cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(40, 32, 20, 0.14);
+  overflow: hidden;
+}
+.ds-stage-short {
+  padding: 28px 22px;
+}
+
+.ds-tile {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 18px 26px;
+  border-radius: 18px;
+  background: var(--sheet-card);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 15px;
+  user-select: none;
+}
+.ds-tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ds-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.ds-swatch {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ds-swatch i {
+  display: block;
+  height: 44px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(40, 32, 20, 0.14);
+}
+.ds-swatch-sm i {
+  height: 28px;
+}
+.ds-swatch b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.ds-type p {
+  margin: 6px 0;
+}
+.ds-facts {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-size: var(--t-meta);
+}
+.ds-facts div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+}
+.ds-facts dt {
+  font-weight: 700;
+}
+.ds-facts dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Panel demo: a back wall with the panel framed on it */
+.ds-wall {
+  margin-top: 18px;
+  border-radius: 24px;
+  padding: 16px;
+  background: var(--room-floor) url(/rooms/plates/hiring.jpg) 50% 40% / cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(40, 32, 20, 0.14);
+}
+.ds-wall-ctl {
+  margin: 0 0 12px;
+}
+.ds-wall-stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 420px;
+  height: 420px;
+}
+.ds-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ds-list li {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-item);
+}
+.ds-list .ds-note {
+  display: block;
+  margin: 2px 0 0 22px;
+}
+
+.ds-field {
+  display: grid;
+  gap: 4px;
+  max-width: 360px;
+  font-size: var(--t-meta);
+  font-weight: 600;
+}
+.ds-field input {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 15px;
+}
+.ds-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.ds-icon {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 12px 4px 8px;
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px rgba(40, 32, 20, 0.1);
+}
+.ds-icon small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ds-plates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.ds-plates figure {
+  margin: 0;
+  aspect-ratio: 3 / 2;
+  border-radius: 12px;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(40, 32, 20, 0.16);
+}
+.ds-plates figcaption {
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--sheet);
+}

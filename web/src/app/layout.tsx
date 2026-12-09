@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Figtree, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SignOutButton } from "@/components/AuthForms";
 import { currentPerson } from "@/server/access";
+
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Rooms",
@@ -16,7 +20,7 @@ export default async function RootLayout({
 }>) {
   const person = await currentPerson();
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${figtree.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-stone-300 px-4 py-3 dark:border-stone-700 sm:px-6">
           <Link href="/" className="text-lg font-semibold">

@@ -8,13 +8,16 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:unit": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/ui/room-identity.test.ts"
   },
   "dependencies": {
     "@rooms/core": "file:../packages/core",
     "@rooms/engine": "file:../packages/engine",
     "@rooms/mcp": "file:../packages/mcp",
     "@rooms/store": "file:../packages/store",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "@xyflow/react": "12.11.2",
     "next": "16.2.9",
     "next-auth": "^4.24.14",

@@ -1,24 +1,103 @@
 @import "tailwindcss";
 
+/*
+ * Rooms design tokens (round 8f of the approved glass room design).
+ *
+ * Light only for now. Dark tokens go in the `.dark` block below the :root block;
+ * the `dark:` variant is tied to a `.dark` class so the OS setting alone does not switch pages.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
+
+  /* Colour: reading surfaces and text */
+  --ink: #1b1915;
+  --muted: #58513f;
+  --line: rgba(40, 32, 20, 0.12);
+  --sheet: #f8f5ef;
+  --sheet-card: #ffffff;
+  --room-floor: #d9cfbf;
+  --tint-rgb: 252, 249, 242; /* r, g, b for rgba(var(--tint-rgb), a) */
+
+  /* Colour: meaning. Red is only "Waiting on you" and "Against"; green is only "For". */
+  --attn: #c2371f;
+  --evidence: #2b6a46;
+
+  /* Person discs */
+  --disc-1: #e6cfae;
+  --disc-2: #bcd5c6;
+  --disc-3: #c0cde3;
+  --disc-4: #d9c7de;
+  --disc-5: #e3c7c0;
+  --disc-6: #c9dcd9;
+  --disc-7: #dcd7b7;
+  --disc-8: #cbc6e0;
+  --disc-9: #e2d0b8;
+  --disc-10: #bfd7e4;
+  --disc-11: #d9c0cf;
+  --disc-12: #c8dcbd;
+
+  /* Type scale: three steps, used in every panel */
+  --t-panel: 21px;
+  --t-item: 17px;
+  --t-meta: 14px;
+
+  /* Panel width per view (the panel keeps a size per view and morphs between them) */
+  --pw-decisions: min(840px, calc(100vw - 48px));
+  --pw-tasks: min(800px, calc(100vw - 48px));
+  --pw-messages: min(680px, calc(100vw - 48px));
+  --pw-leads: min(760px, calc(100vw - 48px));
+
+  /* Motion. The spring numbers match the TypeScript constants in src/ui/motion.ts. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --spring-stiffness: 420;
+  --spring-damping: 26;
+  --dur-panel: 420ms;
+  --dur-fade: 160ms;
+
+  --stage-top: clamp(150px, 13.7vw, 236px);
+
+  /* Existing page names, kept so current pages follow the tokens */
   --background: #fafaf9;
-  --foreground: #1c1917;
-  --muted: #57534e;
+  --foreground: var(--ink);
 }
+
+/* Dark tokens: not designed yet. Add `.dark { ... }` overrides here when the dark pass starts. */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
+  --color-line: var(--line);
+  --color-sheet: var(--sheet);
+  --color-sheet-card: var(--sheet-card);
+  --color-room-floor: var(--room-floor);
+  --color-attn: var(--attn);
+  --color-evidence: var(--evidence);
+  --color-disc-1: var(--disc-1);
+  --color-disc-2: var(--disc-2);
+  --color-disc-3: var(--disc-3);
+  --color-disc-4: var(--disc-4);
+  --color-disc-5: var(--disc-5);
+  --color-disc-6: var(--disc-6);
+  --color-disc-7: var(--disc-7);
+  --color-disc-8: var(--disc-8);
+  --color-disc-9: var(--disc-9);
+  --color-disc-10: var(--disc-10);
+  --color-disc-11: var(--disc-11);
+  --color-disc-12: var(--disc-12);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #1c1917;
-    --foreground: #fafaf9;
-    --muted: #a8a29e;
-  }
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sheet: 24px;
+  --radius-pop: 20px;
+  --radius-card: 22px;
+
+  --ease-room: var(--ease);
 }
 
 body {
