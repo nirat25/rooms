@@ -1,19 +1,30 @@
-# Glass room (round 8: room ring, decision arc, solid reading sheets, liquid-glass kit)
+# Glass room (round 8b: room carousel, decisions overview, human-ready messages, liquid-glass kit)
 
 Open `index.html` (`?clean=1` hides the option switcher, `?noclaim` skips the auto claim). Sample data only (`../shared/room-content.js`, extended in `index.html` to 8 rooms and 5 decisions in EU billing). Plates come from `../glass-office/plates/`. Review JPEGs are in `../../review/round-8/`.
 
 Thesis: Rooms helps a teammate see what a room needs from them and act on it in plain words, keeping reading text on solid ivory sheets framed inside calm architectural rooms while using liquid-glass refraction and spring physics on navigation and controls.
 
-## What changed in round 8
+## Round 8b (owner feedback after Pass 3)
+- **Tasks never clip.** Cards are `.tk-in` blocks: the title wraps to at most 2 lines, and Claim sits in the card footer row, never over text. Lanes use `minmax(250px,1fr)` and scroll sideways instead of squeezing; below 900 px they become stacked groups. The task sheet scrolls inside the panel. Checked by script at 1440, 1024, 900, 800 and 390 for clipped titles, Claim overlap and overflow.
+- **See the evidence works.** It opens the decision, opens the evidence accordion, scrolls it into view inside the panel and flashes it (ink ring, not a new colour). It works from the overview band and from the detail band. Checked with real clicks in Pro launch and Onboarding.
+- **Decisions: one model, two levels, in every room (the arc is gone).**
+  - *All decisions* overview: the Needs you band first (red marker), then Open questions, then Agreed. Each card shows a "Decision" label, the question, one status, one promise line ("Rethink if ... · now ..." or "Revisit ... if ...") and who decided or raised it and when.
+  - Detail: a "← All decisions" back control, previous/next arrows with "2 of 5", Esc goes back, and the left and right arrow keys step.
+  - *Label choice:* the word "Decision" with a diamond glyph on every card. A glyph alone repeats the owner's complaint (an unclear code); the word alone in group headings does not tell a card apart when it is read on its own. The same diamond marks decision links in Messages, so it is learned once.
+- **Messages for humans over 30 days.** Pro launch has 53 sample items over 30+ days (people, AIs, system events). A search field in the header ("Search messages, people, decisions") matches text, person, AI and decision or task names, and highlights matches. Filters: All, People, Decisions & tasks, Mentions of you (People hides AI and system rows and says how many are hidden, with "Show all"). A "Jump to" strip (Today, Yesterday, This week, Earlier in Feb, January, December) follows the scroll position. Day headers stick. Rows that refer to a decision or task carry a small link that opens it. One row pattern, composer stays at the foot. Rooms with fewer than 12 items show search only.
+- **Room trigger and carousel cards.** The top-left control shows the stacked-cards rooms glyph, "Acme / Pro launch" and "All rooms" (no caret). Ring cards are 300 to 410 px wide with a taller photo and show name, needs-you dot, "Humans only" (Leads), "2 decisions · 4 tasks open", the latest update in one line, people discs and "Enter room →". On phones the ring shows the front card only; List view stays available.
+- **Glass wiring (all feature-detected, plain fallbacks).** `renderButton` (quiet/sm/icon) for Claim, "← All decisions", the task detail action, Post, Agree/Keep and the front ring card's "Enter room →"; `renderFilter` for Messages filters; `renderSearch` for the Messages search; `springy` on decision cards, task cards, ring cards, the evidence accordion, the back control and the room trigger. Island buttons forward a synthetic click to their slot (`data-lg-on`), so a single handler serves both the island and the plain buttons. Old unit slots are unmounted on every repaint so WebGL contexts do not pile up. Tested with the island blocked: every flow works with plain controls.
+
+## Round 8 (earlier)
 - **Liquid-glass island (`lab/`):** built a Vite + React 19 + Tailwind 4 + `@ui-sdk/react@0.1.0-beta.13` bundle (`lab/bundle/glass-island.js` and `glass-island.css`) mounting the repository's `liquid-glass-ui` kit (`GlassTabs` for the bottom view switcher, `GlassLayer` for the primary/secondary decision buttons) with CSS/spring fallbacks for toast, popovers, FLIP task claims, and composer focus swell.
 - **Plain words, zero "check":** all revisit conditions use one short pattern (`Rethink if churn passes 4% · now 4.6%`, `Revisit 5 Mar if EU buyers reject euro pricing`); open decisions read as questions; Leads log uses `Settled`, `Open question`, and `Rethink proposed` with dot + weight hierarchy.
 - **Needs you:** placed as the first full-width band inside the solid Decisions sheet (never an overlapping floating layer). Acting compresses it into a one-line confirmation and triggers a centered Undo toast above the bottom dock.
 - **Solid reading sheets:** Decisions, Tasks, Messages, Leads log, and Notes sit on solid `#f8f5ef` sheets so room edges and the Leads slatted ceiling never bleed behind reading text.
 - **3D Room Ring Picker (Hallway):** clicking the top-left room button or pressing `G` opens the 8-room 3D ring over `corridor.jpg` with distinct plate crops, spring rotation (drag, scroll, arrows, side-card click), front-card `Enter →` pill, search filter, and an accessible `List view` toggle.
-- **Decisions:** rooms with 3 or fewer decisions (`Pro launch`, `Onboarding`, `Hiring`) use a slim decision tab strip above the detail; rooms with 4 or more (`EU billing`, 5 decisions) use the Stepped 3D Decision Arc with compact title-only side previews and one pagination bar.
+- **Decisions:** replaced in round 8b (see above).
 - **Leads:** labeled clearly at room level (`Acme / Leads · 🔒 Humans only`, plus `Off-limits for AI` in the header).
 - **Tasks & Messages:** centered vertical balance, hairline lane dividers, `Open` + quiet `Claim` buttons, `Done` strikethroughs, tinted blocker callout, varied realistic message times, flush system-dot alignment, dimmed `Post` until text is entered, and `"Posting as You (Maya) · with Claude"`.
 - **Phone (390 px):** full-bleed room plate behind solid cards, merged top bar with non-overlapping monogram discs, wrapped decision tabs, and clean single front-card focus in the hallway picker.
 
 ## Hooks
-`window.__draft`: `view(name)`, `room(id)`, `walk(from, to, t)`, `claim(t)`, `swap(t, to)`, `picker(open, listMode)`, `arc(idx)`, `ringAt(x)`, `state`.
+`window.__draft`: `view(name)`, `room(id)`, `walk(from, to, t)`, `claim(t)`, `swap(t, to)`, `picker(open, listMode)`, `dec(ref)`, `ringAt(x)`, `state`.
