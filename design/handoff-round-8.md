@@ -1,0 +1,135 @@
+# Handoff: Glass room, round 8
+
+Written 9 Dec 2026 for the next builder. The owner wants one more design round on the Glass room draft. This file holds everything you need. It merges the owner's feedback with the round-7 design critique.
+
+## 1. Where things are
+
+| What | Where |
+|---|---|
+| The draft to revise | `design/directions/glass-room/index.html` (one self-contained file) and its `README.md`, which describes round 7 in detail |
+| Room photos (plates) | `design/directions/glass-office/plates/`: `pro-launch.jpg`, `onboarding.jpg`, `eu-billing.jpg`, `hiring-2.jpg` (Hiring), `hiring.jpg` (used for Leads), `corridor.jpg` |
+| Sample data | `design/directions/shared/room-content.js` (do not edit; the draft adds its own extra sample content) |
+| Design history and owner rules | `design/decision-log.md`. Read "Round 6" to the end. The owner's exact words are quoted there. |
+| Product plan | `docs/rooms-plan.md` (§3 product rules and anti-scope) |
+| Project rules | `CLAUDE.md` at the repo root (local file) |
+| Local preview | `python3 -m http.server 4797 --bind 127.0.0.1 --directory design`, then open `http://127.0.0.1:4797/directions/glass-room/index.html?clean=1`. `?clean=1` hides the option switcher, and `?noclaim` skips the automatic claim animation. |
+| Round-7 screenshots | Not in git (the `shots/` folders are gitignored). Retake them yourself. |
+
+**Product in one paragraph.** Rooms is one shared place per project. A small team and each teammate's own AI post messages, tasks, evidence and decisions there. The AIs include Claude, ChatGPT, Codex, Cursor, Claude Code and Gemini, on different machines. People read the room; agents read and write it over MCP. "Leads" is a people-only room: no AI can find, read or write it (plan task R2-T9).
+
+## 2. What the owner likes (keep it)
+
+- **Layout:** one panel at a time, picked from the bottom switcher (Decisions · Tasks · Messages), with the calm room photo visible and sharp around it.
+- **Tasks:** the three lanes, Open, In progress and Done.
+- **Leads:** the decision log, with only the failed item in red.
+- **Look:** one red for "needs you", a restrained warm palette, black pill buttons, and the Figtree type.
+- **Room walk:** the walk between rooms through the corridor.
+- **Initials:** two initials from first and last name (Maya Okafor is "MO"). This is an owner decision; the critic disagreed, and the owner's choice stands.
+
+## 3. What to change
+
+The owner said: "I agree with all the real gaps that the critic found. We have to fix those." His own points come first.
+
+### Owner's points
+
+1. **Plain words, few words.** The owner cannot tell what "check" means: "It has to be in very simple language, which people can understand. At the same time, not like a bomb, cluttering the screen with words."
+   - Remove the word "check" from the interface.
+   - A check is a promise made with a decision: "we revisit this if X happens by date Y". Show it as that promise and its result, in one short line.
+   - Examples: "Rethink if churn passes 4% · now 4.6%" or "Churn went past 4% (4.6%)". When nothing has happened yet: "Revisit on 1 Mar if churn passes 4%".
+   - Use one consistent pattern everywhere. Keep each line to about 8 words.
+   - Apply the same test to every label: status words, captions and buttons. "Holding" in the Leads log is unclear, so replace it. Open decisions read as questions ("Charge in euros with VAT?").
+2. **"Needs you" must not be a layer on top of Decisions.** Today it half-overlaps the panel and looks like a stuck-on toast. Pick one approach and make it clean:
+   - **(a)** It is the first row of the Decisions panel: a full-width band with the red dot, the question, one reason line, two buttons in a row, and an inline "See the evidence" link.
+   - **(b)** It is a clearly separate object in front, with real space between them, and the panel steps back (dimmed and slightly smaller) while it is shown.
+
+   The owner's wording leans towards (a), or towards anything that is not a layer on top.
+3. **Label the Leads room clearly.** Use plain words such as "Humans only" or "Off-limits for AI". Say it once, visibly, at room level (for example, a line under the room name), not as a small lock inside a breadcrumb.
+4. **Leads readability.** The slatted ceiling in the Leads photo shows through the translucent panel, and the owner "could not read through properly". See critic gap 1 below. Reading text must sit on a solid surface.
+5. **Room navigation must be intuitive, not a dropdown.** The owner knows the dropdown scales, but wants it to feel natural. His ideas:
+   - **A hall where you see all the rooms.**
+   - **An elevator:** "we land in an elevator and we can just press the button for a particular room. The elevator panel could show all the rooms."
+
+   Design a room picker that feels like a place and still scales to many rooms, for example 12 or more. Each room button shows:
+   - the room's name;
+   - a red dot if it needs you;
+   - a "humans only" mark for Leads;
+   - at most one short status.
+
+   Pressing a room plays the walk (or a short elevator move) into that room. Keep `[`, `]`, the URL hash and Back working. Make it obvious how to open the picker from any room.
+   - You may build the elevator panel or the hall as HTML or CSS glass over a plate.
+   - New plates may be generated with the Codex CLI on the owner's ChatGPT subscription. The command is `codex exec --skip-git-repo-check -s workspace-write -C <dir> "<prompt>"`, and the prompt says: use your built-in image generation tool, save one image, no text in the image. The images must match the calm birch-and-beige style.
+   - **No paid API generation without asking the owner.**
+
+### Critic gaps from round 7 (all agreed by the owner)
+
+1. **Glass under reading text.** Photo edges show through behind text: the door frame at about x=1070–1090, and the Leads ceiling slats.
+   - **Fix:** the reading area is a solid ivory sheet. Translucency stays only on the panel's outer frame or header strip, so no photo edge crosses text.
+   - This also follows the project rule: glass only on navigation, tabs, the composer and overlays, never under reading text.
+2. **"Needs you" collides with the panel.** This is covered by owner point 2.
+3. **The panel is wallpaper-placed.** It has the same 940 px rectangle and the same position in every room and view. The ceiling light line touches the panel's top edge.
+   - **Fix:** size each view to its content and place it against the architecture: centred on the back wall, top below the light line, base above the chair backs. Tasks is wide and short, low on the wall. Messages is taller and narrower.
+4. **The decision list column is mostly empty** when a room has 2–3 decisions.
+   - **Fix:** with 3 or fewer, use a slim row of decision names above the detail (plain text, solid underline for the current one, no codes). Or narrow the list to about 200 px and end it after the last item.
+5. **The phone loses the room.** The photo is a 100 px strip, with about 200 px of empty space above the switcher.
+   - **Fix:**
+     - Run the photo full-bleed behind everything, with solid reading cards on top.
+     - Fill the space with useful content.
+     - Merge the room name and the people stack into one calm header.
+6. **Flat hierarchy and over-labelling.**
+   - The panel captions ("What was agreed, and why" and so on) explain the interface.
+     - The owner earlier asked for clarity ("What are messages?") and now says no clutter.
+     - **Decision for you:** keep a caption only where a newcomer would truly be lost, at most 4 words. Prefer clear titles instead.
+   - Section labels (Options, Evidence, Concern) all have the same weight.
+     - **Fix:** give the evidence a small inline tally, with the caret next to the text.
+   - Status words in the Leads log look alike.
+     - **Fix:** give status a small dot or weight system, so "Rethink proposed" stands out from settled items.
+7. **Fake-data seams.**
+   - Every sample message shows "08:40": use realistic, varied times.
+   - The hollow circles beside "Unclaimed" read as checkboxes: replace them with a "Claim" text button.
+   - "as Maya · Claude" in the composer is ambiguous: make it clear that Maya is posting, for example "You (Maya)".
+   - The people stack at the top right should show that each person brings their AI, for example a small AI mark on hover or in the popover.
+
+## 4. Rules that still hold
+
+- **People:** no presence, read receipts, "online", "idle" or "working" states for people (plan §3 rule 3).
+- **Agents and colour:** every AI is equal, and there is one attention colour (red), used only for "needs you" and for a missed promise.
+- **Restraint:** remove before adding; no glows, gradients or stray accents.
+- **Type size:** body text at least 15 px, metadata at least 13 px at 1440.
+- **Motion:** honour reduced motion.
+- **Trace:** no trace of the previous product name anywhere.
+- **Fonts:** Google Fonts only. No Inter, Roboto, Arial, Playfair or system stacks.
+
+## 5. How to work
+
+1. **Branch.** Work in `design/directions/glass-room/` only. Use a branch or worktree created from local `main`. If you are an agent in a worktree, run `git merge --ff-only main` first, because worktrees start at `origin/main`.
+2. **Never push.** A push to `main` deploys production. The owner or the orchestrator merges.
+3. **Never stage or commit** `.claude/settings.local.json`, any `.env*`, `docs/frontend-design-skill/` or `docs/rooms-proposal.html`.
+4. **Use skills.** The skills repository is at `~/projects/skills-repository`. Run the skill-finder: `python3 ~/projects/skills-repository/skill-finder/scripts/find_skills.py "<task>" --json`. Round 7 used:
+   - `interface-concept-designer` (navigation model, states);
+   - `make-interfaces-feel-better` (subtraction, one row pattern);
+   - `animation-graph-designer` (motion curves).
+
+   For the elevator or hall picker, also consider `generative-media-designer` (plates) and `motion-choreographer` (the ride or walk).
+5. **Test with real clicks in Chrome** at 1440, 1024, 800 and 390:
+   - the switcher;
+   - "Needs you", act and undo;
+   - claim and task detail;
+   - posting;
+   - the new room picker and the walk;
+   - Leads.
+
+   Check the console and horizontal overflow. Update `window.__draft` hooks for any new state, for example `picker(open)`.
+6. **Judge with the `design-critic` subagent** on fresh screenshots. Pass only the screenshot paths and a one-line product description. Never pass code, notes, earlier critiques or a target score. Fix and repeat. The owner prefers concrete outcomes over long polish loops, so stop when the score stops moving, and report.
+7. **Log and commit.**
+   - Add a short "Round 8" result to `design/decision-log.md`: the choices made and the critic score.
+   - Update the draft's `README.md`.
+   - Commit as `design: Glass room round 8`.
+   - End commit messages with your co-author line if your tool adds one.
+
+## 6. Done when
+
+- Every owner point and critic gap above is fixed, or reported with a reason.
+- A newcomer can tell in five seconds what needs them and what to press.
+- No reading text sits over a visible photo edge, in any room.
+- The room picker feels like a place, shows all rooms at once, and works with 12+ rooms.
+- The screenshots, the critic's score and a short list of what you did not verify are reported to the owner.

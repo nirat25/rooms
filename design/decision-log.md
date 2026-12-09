@@ -198,5 +198,9 @@ Rules:
 
 Round 7 critic: 6.5. Real gaps it found: photo edges show through reading text (needs a solid reading sheet); the "Needs you" card half-overlaps the panel; the panel has the same size and place in every view; an empty decision list column when there are few decisions; the phone loses the room; status words in the Leads log look alike ("Holding" unexplained); identical sample times; open decisions should read as questions; "Claim" should be a text button. Kept against the critic: two initials from first and last name (owner decision), short panel captions.
 
+## Round 8 feedback (9 Dec 2026), handed to another builder
+Owner: "First of all, I agree with all the real gaps that the critic found. We have to fix those. Also, some of the labels should be as simple as possible. When we say "checks" and then "check failed 18 Feb John, even I find it hard to understand what "check" means, right? It has to be in very simple language, which people can understand. At the same time, not like a bomb, cluttering the screen with words. "Needs you" is opening as a layer on top of decisions. Maybe that could be fixed. If you look at the leads-only room, maybe we label it more clearly as "humans only" or something, or "off-limits for AI." In that room, because of the ceiling texture, that whole transparency or translucency was not very effective, as I could not read through properly. Another peeve I have is this room navigation via dropdown. I know that's the scalable way, but can it be more intuitive as well? Maybe we are in a hall and we see all the rooms or something, or maybe we land in an elevator and we can just press the button for a particular room. The elevator panel could show all the rooms, something like that."
+Handoff brief: design/handoff-round-8.md.
+
 ## Open
 - Round 6: one draft: glass panels in front of the birch room.
