@@ -1,33 +1,19 @@
-# Glass room (round 7: one panel at a time)
+# Glass room (round 8: room ring, decision arc, solid reading sheets, liquid-glass kit)
 
-Open `index.html` (`?clean=1` hides the option switcher, `?noclaim` skips the auto claim). Sample data only (`../shared/room-content.js`). Plates come from `../glass-office/plates/`. Screenshots are in `shots/` (`r7-*.png`, taken with `?clean=1`).
+Open `index.html` (`?clean=1` hides the option switcher, `?noclaim` skips the auto claim). Sample data only (`../shared/room-content.js`, extended in `index.html` to 8 rooms and 5 decisions in EU billing). Plates come from `../glass-office/plates/`. Review JPEGs are in `../../review/round-8/`.
 
-Thesis: Rooms helps a teammate see what a room needs from them and act on it, by making each part of the room one clear surface you step up to.
+Thesis: Rooms helps a teammate see what a room needs from them and act on it in plain words, keeping reading text on solid ivory sheets framed inside calm architectural rooms while using liquid-glass refraction and spring physics on navigation and controls.
 
-## Layout (same model at every width)
-- One panel at a time, on the room's centre axis (about 940 px at 1440), with the sharp room plate around it. The panel is as tall as its content, up to the space above the switcher. Long content scrolls inside; a small script trims the scroll area so the panel ends on a whole row (Messages: the newest row is whole at rest).
-- Bottom switcher: glass segmented control, Decisions, Tasks, Messages, each with a plain count. The red dot sits on the view that holds what needs you. Keys 1, 2, 3 and Left/Right switch. Leads shows Decision log and Notes.
-- Top left: "Acme / Pro launch" opens a glass sheet of rooms (name, red dot, lock for Leads, one short status). Top right: a stack of people discs opens a popover of people and their AIs. No presence.
-- Switching: the current panel scales to 0.94, slides back and fades; the next comes forward from behind in switcher order. 420 ms, ease-out cubic, no bounce. Reduced motion: cross-fade.
-- "Needs you": a compact glass card in front of the Decisions panel's top edge (larger scale, stronger contact shadow). Question, one reason line, proposer, two actions, "See the evidence". Acting shows a short confirmation in the same card, then the card settles into the decision, which carries "You agreed... Undo". Nothing is rendered when nothing needs you.
-
-## Panels
-- Decisions: a list (about 280 px) and the chosen decision: statement, options (check mark chosen, cross cut, one reason line), evidence "3 for · 2 against" (expands to quotes), concern, checks as plain phrases (red only when failed). On narrow widths the list pushes to the detail with a back control.
-- Tasks: Open, In progress, Done lanes (Done shows the latest three, then "+N more"). Lane widths follow the longest title so titles stay on one line. Open cards show "Claim" on hover or focus (always visible on touch and narrow). Claim signs "Maya · Claude". In progress cards show the holder and a one-line state. A card opens a detail sheet over the panel (ID, status, holder, decision served, history, one action: Claim, Mark done, Release or Reopen). The load animation (Dev's Codex claims Billing FAQ) runs the first time Tasks opens. Narrow: grouped list.
-- Messages: one feed, oldest at top, opens at the newest, day separators, one message row (name, AI and machine muted, time at right, body below), system events as single muted lines with a glyph, composer docked at the foot ("as Maya · Claude").
-- Leads (people only): the room title reads "Leads (lock) People only". Decision log: two-line rows (room chip and title; "Decided by Dev · 12 Feb" with status at right), a check line only when failed or due within 7 days, private decisions with a Leads chip. Notes: the Messages pattern, signed "as Maya".
-
-## Phone (390)
-Slim photo strip with the room button and people stack. The needs card is first, then the panel. The switcher is docked at the bottom over a solid fade; the panel stops above it.
-
-## Glass
-Warm white tint, 40 px backdrop blur, one 1 px white rim, one specular line, soft contact shadow. The needs card and popovers use a higher opacity as a solid fallback. Glass is not used under long reading text beyond the panel itself.
+## What changed in round 8
+- **Liquid-glass island (`lab/`):** built a Vite + React 19 + Tailwind 4 + `@ui-sdk/react@0.1.0-beta.13` bundle (`lab/bundle/glass-island.js` and `glass-island.css`) mounting the repository's `liquid-glass-ui` kit (`GlassTabs` for the bottom view switcher, `GlassLayer` for the primary/secondary decision buttons) with CSS/spring fallbacks for toast, popovers, FLIP task claims, and composer focus swell.
+- **Plain words, zero "check":** all revisit conditions use one short pattern (`Rethink if churn passes 4% · now 4.6%`, `Revisit 5 Mar if EU buyers reject euro pricing`); open decisions read as questions; Leads log uses `Settled`, `Open question`, and `Rethink proposed` with dot + weight hierarchy.
+- **Needs you:** placed as the first full-width band inside the solid Decisions sheet (never an overlapping floating layer). Acting compresses it into a one-line confirmation and triggers a centered Undo toast above the bottom dock.
+- **Solid reading sheets:** Decisions, Tasks, Messages, Leads log, and Notes sit on solid `#f8f5ef` sheets so room edges and the Leads slatted ceiling never bleed behind reading text.
+- **3D Room Ring Picker (Hallway):** clicking the top-left room button or pressing `G` opens the 8-room 3D ring over `corridor.jpg` with distinct plate crops, spring rotation (drag, scroll, arrows, side-card click), front-card `Enter →` pill, search filter, and an accessible `List view` toggle.
+- **Decisions:** rooms with 3 or fewer decisions (`Pro launch`, `Onboarding`, `Hiring`) use a slim decision tab strip above the detail; rooms with 4 or more (`EU billing`, 5 decisions) use the Stepped 3D Decision Arc with compact title-only side previews and one pagination bar.
+- **Leads:** labeled clearly at room level (`Acme / Leads · 🔒 Humans only`, plus `Off-limits for AI` in the header).
+- **Tasks & Messages:** centered vertical balance, hairline lane dividers, `Open` + quiet `Claim` buttons, `Done` strikethroughs, tinted blocker callout, varied realistic message times, flush system-dot alignment, dimmed `Post` until text is entered, and `"Posting as You (Maya) · with Claude"`.
+- **Phone (390 px):** full-bleed room plate behind solid cards, merged top bar with non-overlapping monogram discs, wrapped decision tabs, and clean single front-card focus in the hallway picker.
 
 ## Hooks
-`window.__draft`: `view(name)`, `room(id)`, `walk(from, to, t)`, `claim(t)`, `swap(t, to)` (frozen mid panel swap), `state`. Room walk: room, door, corridor, next room, about 2 s; hash, `[`, `]` and Back work.
-
-## Known gaps
-- Message times are made up for the sample (data has dates only).
-- Fonts load from Google Fonts. Safari, Firefox, real touch devices and screen readers were not tested.
-- Hiring uses `hiring-2.jpg`, Leads uses `hiring.jpg` (same camera as other rooms).
-- Panel top is fixed near the ceiling slot; panels that are short leave a lot of room visible below.
+`window.__draft`: `view(name)`, `room(id)`, `walk(from, to, t)`, `claim(t)`, `swap(t, to)`, `picker(open, listMode)`, `arc(idx)`, `ringAt(x)`, `state`.

@@ -4,844 +4,1985 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glass room · Rooms (sample)</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lab/bundle/glass-island.css">
 <style>
 :root{
-  --ink:#1b1915; --muted:#58513f; --line:rgba(40,32,20,.16);
+  --ink:#1b1915;
+  --muted:#58513f;
+  --line:rgba(40,32,20,.12);
   --attn:#c2371f;
+  --sheet:#f8f5ef;
+  --sheet-card:#ffffff;
   --tint:252,249,242;
-  --pw:min(940px,calc(100vw - 48px));
-  --stage-top:92px; --stage-bottom:100px;
-  --sans:"Figtree",ui-sans-serif,sans-serif; --mono:"Geist Mono",ui-monospace,monospace;
-  --d-maya:#e6cfae; --d-dev:#bcd5c6; --d-sam:#c0cde3; --d-lena:#d9c7de;
+  --pw:min(840px,calc(100vw - 48px));
+  --stage-top:108px;
+  --stage-bottom:94px;
+  --sans:"Figtree",ui-sans-serif,sans-serif;
+  --mono:"Geist Mono",ui-monospace,monospace;
+  --d-maya:#e6cfae;
+  --d-dev:#bcd5c6;
+  --d-sam:#c0cde3;
+  --d-lena:#d9c7de;
   --ease:cubic-bezier(.22,1,.36,1);
   color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font:400 15.5px/1.45 var(--sans);color:var(--ink);background:#d9cfbf;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{
+  font:400 15.5px/1.45 var(--sans);
+  color:var(--ink);
+  background:#d9cfbf;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none !important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lock{flex:none;vertical-align:-2px}
 
-/* ---------- backdrop: the plate, sharp, no veil ---------- */
-.room-bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+/* ---------- backdrop: sharp architectural room plates ---------- */
+.room-bg{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
 .room-bg .par{position:absolute;inset:-3%;will-change:transform}
 .bg{position:absolute;inset:0;background-size:cover;background-position:50% 0;transform-origin:50% 50%;will-change:transform,opacity}
 @media (min-aspect-ratio:3/2) and (min-width:1180px){.bg{background-size:107% auto}}
-.strip{display:none}
 #bgC,#bgB{opacity:0}
-.plate{position:absolute;left:61%;top:45%;width:26px;height:26px;display:none;place-items:center;border-radius:7px;background:rgba(252,249,243,.92);box-shadow:0 2px 6px rgba(40,30,15,.3);color:var(--ink)}
+.plate{
+  position:absolute;left:61%;top:45%;width:28px;height:28px;display:none;place-items:center;
+  border-radius:8px;background:rgba(248,245,239,.95);box-shadow:0 2px 8px rgba(40,30,15,.3);color:var(--ink)
+}
 #bgC.leads .plate{display:grid}
 
-/* ---------- glass: one hairline rim, one specular line ---------- */
-.glass{position:relative;background:rgba(var(--tint),calc(.86*var(--f,1)));
-  -webkit-backdrop-filter:blur(calc(40px*var(--f,1))) saturate(1.05);backdrop-filter:blur(calc(40px*var(--f,1))) saturate(1.05);
-  border:1px solid rgba(255,255,255,.8);border-radius:26px;
-  box-shadow:0 1px 0 rgba(120,96,60,.08),0 18px 30px -22px rgba(70,48,22,calc(.4*var(--f,1)))}
-.glass::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,#fff 25%,#fff 75%,transparent);pointer-events:none}
+/* ---------- glass chrome: controls & overlays (never under reading text) ---------- */
+.glass{
+  position:relative;
+  background:rgba(var(--tint),.8);
+  -webkit-backdrop-filter:blur(calc(24px*var(--f,1))) saturate(1.2);
+  backdrop-filter:blur(calc(24px*var(--f,1))) saturate(1.2);
+  border:1px solid rgba(255,255,255,.88);
+  border-radius:24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.92),
+    0 18px 36px -20px rgba(60,42,20,calc(.42*var(--f,1)));
+}
 
-/* ---------- chrome: room button (left), people (right) ---------- */
-.topbar{position:fixed;z-index:30;top:16px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;--f:1}
+/* ---------- top bar: room ring trigger (left) + people/AI stack (right) ---------- */
+.topbar{
+  position:fixed;z-index:30;top:16px;left:24px;right:24px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  pointer-events:none;--f:1;
+}
 .topbar>*{pointer-events:auto}
-.roombtn{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:23px;font-size:16px;font-weight:600;white-space:nowrap;position:relative;background:rgba(var(--tint),.88);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 1px 0 rgba(120,96,60,.08),0 14px 24px -18px rgba(70,48,22,.4)}
-.roombtn:hover{background:#fff}
-.roombtn:focus-visible,.stack:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.roombtn{
+  all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;
+  display:inline-flex;align-items:center;gap:9px;
+  height:44px;padding:0 16px;border-radius:22px;
+  font-size:15.5px;font-weight:600;white-space:nowrap;position:relative;
+  background:rgba(var(--tint),.86);
+  border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(24px) saturate(1.2);
+  backdrop-filter:blur(24px) saturate(1.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -18px rgba(70,48,22,.42);
+  will-change:transform;
+}
+.roombtn:hover{background:rgba(255,255,255,.97)}
+.roombtn .ring-ic{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .roombtn .acme2{color:var(--muted);font-weight:500}
-.roombtn .car{font-size:13px;color:var(--muted)}
-.roombtn .po{font-weight:500;color:var(--muted)}
-.stack{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;height:46px;padding:0 14px 0 20px;border-radius:23px;background:rgba(var(--tint),.88);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 1px 0 rgba(120,96,60,.08),0 14px 24px -18px rgba(70,48,22,.4)}
-.stack:hover{background:#fff}
-.stack .disc{width:34px;height:34px;margin-left:-3px;box-shadow:0 0 0 2px rgba(252,249,243,1),inset 0 0 0 1px rgba(40,32,20,.14)}
-.pop{position:fixed;z-index:40;display:none;padding:8px;--f:1;background:rgba(252,249,243,.96)}
-.pop.open{display:block}
-.pop[hidden]{display:none}
-#sheet{top:70px;left:24px;width:min(440px,calc(100vw - 24px));}
-#people{top:70px;right:24px;width:min(330px,calc(100vw - 24px))}
-.srow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border-radius:16px;font-size:16px;font-weight:500}
-.srow:hover,.srow:focus-visible{background:rgba(255,255,255,.8)}
-.srow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.srow[aria-current="true"]{background:rgba(40,32,20,.08);font-weight:600}
-.srow .sp{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.srow .st{font-size:14px;font-weight:400;color:var(--muted);white-space:nowrap}
-.rd{width:9px;height:9px;border-radius:50%;background:var(--attn);flex:none;display:inline-block}
-.prow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:16px}
-.prow .nm{display:block;font-size:15.5px;font-weight:600;line-height:1.3}
-.prow .nm i{font-style:normal;font-weight:400;color:var(--muted);font-size:14px;margin-left:6px}
-.prow .ai{display:block;font-size:14px;color:var(--muted);line-height:1.35}
+.roombtn .car{font-size:12.5px;color:var(--muted)}
+.roombtn .room-lock{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-left:2px;padding-left:9px;border-left:1px solid var(--line);
+  color:var(--muted);font-size:13.5px;font-weight:600;
+}
 
-.disc{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font:600 13px/1 var(--sans);font-style:normal;letter-spacing:.02em;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(40,32,20,.14)}
-.disc.maya{background:var(--d-maya)} .disc.dev{background:var(--d-dev)} .disc.sam{background:var(--d-sam)} .disc.lena{background:var(--d-lena)}
-.disc.none{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(40,32,20,.35)}
-.disc.sm{width:26px;height:26px}
-.disc.lg{width:36px;height:36px}
-.date,.tm{font-size:13.5px;color:var(--muted);white-space:nowrap}
+.stack{
+  all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;
+  display:inline-flex;align-items:center;gap:4px;
+  height:44px;padding:0 9px;border-radius:22px;
+  background:rgba(var(--tint),.86);
+  border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(24px) saturate(1.2);
+  backdrop-filter:blur(24px) saturate(1.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -18px rgba(70,48,22,.42);
+  will-change:transform;
+}
+.stack:hover{background:rgba(255,255,255,.97)}
+.stack .disc-wrap{position:relative;display:inline-flex;align-items:center}
+.stack .disc{
+  width:30px;height:30px;font-size:12px;
+  box-shadow:inset 0 0 0 1px rgba(40,32,20,.14);
+}
+.stack .ai-pip{
+  position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;
+  background:var(--ink);color:#fbf7ee;font-size:8.5px;font-weight:700;
+  display:grid;place-items:center;box-shadow:0 0 0 1.5px rgba(252,249,242,1);
+  opacity:0;transform:scale(.75);transition:opacity .2s var(--ease),transform .2s var(--ease);
+}
+.stack:hover .ai-pip,.stack:focus-visible .ai-pip{opacity:1;transform:scale(1)}
+
+.pop{
+  position:fixed;z-index:45;display:none;padding:6px;--f:1;
+  background:var(--sheet);border:1px solid rgba(255,255,255,.92);border-radius:20px;
+  box-shadow:0 24px 44px -18px rgba(45,32,16,.46);
+  transform-origin:88% 0%;
+  will-change:transform,opacity;
+}
+.pop.open{display:block}
+#people{top:68px;right:24px;width:min(340px,calc(100vw - 24px))}
+.prow{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px}
+.prow+.prow{border-top:1px solid var(--line)}
+.prow .nm{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.prow .nm i{font-style:normal;font-weight:500;color:var(--muted);font-size:13.5px;margin-left:6px}
+.prow .ai{display:block;font-size:13.5px;color:var(--muted);line-height:1.35}
+.pop-foot{padding:8px 12px 6px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}
+
+.disc{
+  flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  font:600 13px/1 var(--sans);font-style:normal;letter-spacing:.02em;color:var(--ink);
+  box-shadow:inset 0 0 0 1px rgba(40,32,20,.14);
+}
+.disc.maya{background:var(--d-maya)}
+.disc.dev{background:var(--d-dev)}
+.disc.sam{background:var(--d-sam)}
+.disc.lena{background:var(--d-lena)}
+.disc.sm{width:26px;height:26px;font-size:11.5px}
+.disc.lg{width:36px;height:36px;font-size:14px}
+
+.rd{width:9px;height:9px;border-radius:50%;background:var(--attn);flex:none;display:inline-block}
 .ag{color:var(--muted);font-weight:400}
 .nl{display:flex;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}
 .nl b{font-weight:600;flex:none}
 .nl .ag{overflow:hidden;text-overflow:ellipsis}
+.tm{font-size:13.5px;color:var(--muted);white-space:nowrap}
 
-/* ---------- stage, units, panels ---------- */
-.stage{position:fixed;z-index:10;left:0;right:0;top:var(--stage-top);bottom:var(--stage-bottom);display:flex;justify-content:center;pointer-events:none;--f:1}
-.deck{position:relative;width:var(--pw);max-height:100%;display:flex;flex-direction:column;pointer-events:none;transform:scale(calc(.97 + .03*var(--f)))}
-.unit{display:flex;flex-direction:column;min-height:0;max-height:100%;width:100%;transform-origin:50% 35%;will-change:transform,opacity;pointer-events:auto}
-.unit.out{position:absolute;left:0;top:0;pointer-events:none}
-.panel{position:relative;display:flex;flex-direction:column;flex:0 1 auto;min-height:0;z-index:1}
-.panel::after{content:"";position:absolute;left:5%;right:5%;bottom:-22px;height:28px;background:radial-gradient(ellipse at 50% 0,rgba(50,34,16,calc(.4*var(--f,1))),rgba(50,34,16,0) 70%);filter:blur(5px);pointer-events:none;z-index:-1}
-.panel>.glass{position:absolute;inset:0}
-.pin{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;border-radius:26px;overflow:hidden;opacity:var(--f,1)}
-.has-need .panel{margin-top:-34px}
-.has-need .pin{padding-top:34px}
-.phead{flex:none;display:flex;align-items:baseline;gap:12px;padding:18px 22px 12px}
-.phead h2{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+/* ---------- stage & unified single-border solid reading sheet ---------- */
+.stage{
+  position:fixed;z-index:10;left:0;right:0;top:var(--stage-top);bottom:var(--stage-bottom);
+  display:flex;justify-content:center;align-items:center;pointer-events:none;--f:1;
+}
+.deck{
+  position:relative;width:var(--pw);max-height:100%;height:100%;
+  display:flex;flex-direction:column;justify-content:center;
+  pointer-events:none;transform:scale(calc(.97 + .03*var(--f)));
+  transition:width .32s var(--ease);
+}
+.deck[data-view="dec"]{--pw:min(840px,calc(100vw - 48px))}
+.deck[data-view="dec"][data-arc="1"]{--pw:min(1180px,calc(100vw - 32px))}
+.deck[data-view="tasks"]{--pw:min(940px,calc(100vw - 48px))}
+.deck[data-view="msgs"]{--pw:min(680px,calc(100vw - 48px))}
+.deck[data-view="leads"]{--pw:min(760px,calc(100vw - 48px))}
+
+.unit{
+  display:flex;flex-direction:column;min-height:0;max-height:100%;width:100%;
+  transform-origin:50% 42%;will-change:transform,opacity;pointer-events:auto;
+}
+.unit.out{position:absolute;left:0;top:50%;transform:translateY(-50%);pointer-events:none}
+
+/* Single crisp hairline frame + solid ivory sheet (zero double-bezel nesting) */
+.panel{
+  position:relative;display:flex;flex-direction:column;flex:0 1 auto;min-height:0;
+  border-radius:24px;overflow:hidden;
+  background:var(--sheet);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 1px 0 rgba(120,96,60,.08),0 24px 48px -20px rgba(45,32,16,.44);
+  opacity:var(--f,1);
+}
+.phead{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:16px 22px 13px;
+  background:rgba(252,249,242,.92);
+  border-bottom:1px solid var(--line);
+}
+.phead-l{display:flex;align-items:baseline;gap:12px;min-width:0}
+.phead h2{margin:0;font-size:20.5px;font-weight:700;letter-spacing:-.015em;white-space:nowrap}
 .phead .cap{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.scroll{overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;scrollbar-width:thin;scrollbar-color:rgba(40,32,20,.25) transparent;overscroll-behavior:contain}
+.scroll{
+  overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;
+  scrollbar-width:thin;scrollbar-color:rgba(40,32,20,.22) transparent;overscroll-behavior:contain;
+}
 
-/* ---------- needs-you card: the nearest object ---------- */
-.needs{position:relative;z-index:3;width:calc(100% - 100px);margin:0 auto;flex:none;transform:scale(1.02);transform-origin:50% 100%;border-radius:24px;
-  box-shadow:0 1px 0 rgba(120,96,60,.1),0 3px 6px -2px rgba(50,34,16,.28),0 30px 40px -18px rgba(50,34,16,.6);
-  transition:transform .4s var(--ease),opacity .4s var(--ease)}
-.needs.leaving{transform:translateY(26px) scale(.94);opacity:0}
-.needs>.glass{position:absolute;inset:0;border-radius:24px;background:rgba(var(--tint),.95)}
-.nin{position:relative;min-height:176px;display:grid;grid-template-columns:1fr auto;gap:6px 28px;align-items:center;padding:18px 22px 18px 24px}
-.nin .tx{min-width:0}
-.mark{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
-.mark::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--attn)}
-.needs h1{margin:3px 0 3px;font-size:26px;line-height:1.12;font-weight:700;letter-spacing:-.02em}
-.needs .why{margin:0 0 8px;font-size:15.5px;line-height:1.4}
-.needs .sg{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--muted);min-width:0}
-.needs .sg b{color:var(--ink);font-weight:600}
-.acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:190px}
-.link{all:unset;cursor:pointer;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;text-align:center}
-.link:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
-.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:22px;font-size:15.5px;font-weight:600;line-height:1.1;text-align:center;white-space:nowrap}
-.btn.p{background:var(--ink);color:#fbf7ee}
-.btn.p:hover{background:#34302a}
-.btn.s{box-shadow:inset 0 0 0 1.5px var(--ink);background:rgba(255,255,255,.4)}
-.btn.s:hover{background:rgba(255,255,255,.8)}
-.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.nin.ok{min-height:176px;grid-template-columns:auto 1fr;align-items:center;gap:14px;padding:20px 24px;animation:okin .35s var(--ease)}
+/* ---------- "Needs you": first row inside Decisions ---------- */
+.needs-band{
+  flex:none;overflow:hidden;
+  background:#fffdf9;
+  border-bottom:1px solid rgba(194,55,31,.2);
+  padding:16px 22px 18px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center;
+  transform-origin:50% 0%;
+  transition:padding .34s var(--ease),opacity .3s var(--ease);
+}
+.needs-band.compressing{
+  padding-top:12px;padding-bottom:12px;background:#faf7f0;border-bottom-color:var(--line);
+}
+.needs-band .mark{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--attn)}
+.needs-band .mark::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--attn)}
+.needs-band h1{margin:2px 0 4px;font-size:23px;line-height:1.18;font-weight:700;letter-spacing:-.02em}
+.needs-band .why{margin:0 0 8px;font-size:15px;line-height:1.4;color:#332d25}
+.needs-band .sg{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);flex-wrap:wrap}
+.needs-band .sg b{color:var(--ink);font-weight:600}
+.needs-band .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:196px}
+.needs-band .btn-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.needs-band .ok-inline{
+  grid-column:1 / -1;display:flex;align-items:center;gap:12px;animation:okin .32s var(--ease);
+}
+.okmark{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fbf7ee;display:grid;place-items:center;font-size:15px;font-weight:700;flex:none}
+.ok-inline .ok-text{font-size:15px;font-weight:600;flex:1;min-width:0}
+.ok-inline .ok-sub{font-weight:400;color:var(--muted);margin-left:6px;font-size:14px}
+
 @keyframes okin{from{opacity:.4;transform:scale(.97)}}
-.okmark{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fbf7ee;display:grid;place-items:center;font-size:20px;font-weight:700}
-.nin.ok h1{margin:0;font-size:22px}
-.nin.ok p{margin:0;font-size:14.5px;color:var(--muted)}
 
-/* ---------- one row pattern: primary, muted meta, status at the right ---------- */
-.row{display:flex;align-items:center;gap:12px;padding:11px 22px;border-top:1px solid var(--line);min-width:0}
-.row:first-child{border-top:0}
-.row .tx{flex:1;min-width:0}
-.row .p1{display:block;font-size:15.5px;font-weight:600;line-height:1.3}
-.row .p2{display:block;font-size:14px;color:var(--muted);line-height:1.35}
-.row .rt{flex:none;font-size:14px;color:var(--muted);white-space:nowrap;text-align:right}
-.row .rt.bad{color:var(--attn);font-weight:600}
-button.row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 22px;border-top:1px solid var(--line);width:100%}
-button.row:first-child{border-top:0}
-button.row:hover,button.row:focus-visible{background:rgba(255,255,255,.6)}
-button.row:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-button.row .chev{flex:none;color:var(--muted);font-size:18px}
-button.row.lrow,.row.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}
-.lrow .l1{grid-column:1/3;display:block;font-size:15.5px;font-weight:600;line-height:1.3}
-.lrow .l1 .tag{margin-right:9px;vertical-align:1px}
-.lrow .l2{font-size:14px;color:var(--muted);line-height:1.35}
-.lrow .rt{align-self:baseline}
-.lrow .nx{grid-column:1/3;margin-top:0}
-.tag{display:inline-block;flex:none;font:600 13px/1 var(--sans);padding:4px 9px;border-radius:10px;background:rgba(40,32,20,.08);color:var(--ink);white-space:nowrap}
-.tag.lead{background:var(--ink);color:#fbf7ee}
-.row .p1 .tag{margin-right:9px;vertical-align:1px}
-.nx{display:block;font-size:14px;margin-top:2px;color:var(--muted)}
-.nx.bad{color:var(--attn);font-weight:600}
+/* ---------- matte pill buttons & links ---------- */
+.link{
+  all:unset;cursor:pointer;font-size:14.5px;font-weight:600;
+  text-decoration:underline;text-underline-offset:3px;padding:4px 2px;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.link:hover{color:#453d33}
+.btn{
+  all:unset;box-sizing:border-box;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:42px;padding:0 18px;border-radius:21px;
+  font-size:15px;font-weight:600;line-height:1.1;text-align:center;white-space:nowrap;
+  transition:opacity .2s var(--ease),background .18s;
+  will-change:transform;
+}
+.btn.p{background:var(--ink);color:#fbf7ee}
+.btn.p:hover:not(:disabled){background:#34302a}
+.btn.p:disabled{opacity:.38;cursor:default}
+.btn.s{box-shadow:inset 0 0 0 1.5px rgba(27,25,21,.26);background:#fff}
+.btn.s:hover{background:rgba(27,25,21,.05)}
 
-/* ---------- decisions ---------- */
-.split{display:grid;grid-template-columns:280px minmax(0,1fr);flex:1 1 auto;min-height:0;border-top:1px solid var(--line)}
-.dlist{border-right:1px solid var(--line);overflow-y:auto;min-height:0}
-.dlist .row{padding:12px 18px 12px 20px;position:relative}
-.dlist .row.sel{background:rgba(255,255,255,.7)}
-.dlist .row.sel::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--ink)}
-.dlist .p1{font-size:16px}
-.det{padding:0}
-.detwrap{display:flex;flex-direction:column;min-height:0;min-width:0}
-.dpad{padding:16px 24px 8px}
-.stmt{margin:0;font-size:18.5px;line-height:1.32;font-weight:600;letter-spacing:-.005em}
-.dmeta{margin:3px 0 0;font-size:14px;color:var(--muted)}
-.resolved{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px var(--line);font-size:14.5px;font-weight:500;animation:okin .4s var(--ease)}
-.resolved .link{margin-left:auto;font-size:14.5px;padding:4px}
+/* ---------- slim decision name row (<= 3 decisions) ---------- */
+.d-tabs{
+  flex:none;display:flex;align-items:center;gap:22px;padding:0 22px;
+  border-bottom:1px solid var(--line);
+  background:var(--sheet);overflow-x:auto;scrollbar-width:none;
+}
+.d-tabs::-webkit-scrollbar{display:none}
+.dtab{
+  all:unset;box-sizing:border-box;cursor:pointer;position:relative;
+  display:inline-flex;align-items:center;gap:8px;padding:12px 2px;
+  font-size:15.5px;font-weight:500;color:var(--muted);white-space:nowrap;
+}
+.dtab:hover{color:var(--ink)}
+.dtab[aria-selected="true"]{color:var(--ink);font-weight:700}
+.dtab[aria-selected="true"]::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;border-radius:2px;background:var(--ink);
+}
+.dtab .dtab-st{font-size:13px;font-weight:400;color:var(--muted)}
+
+/* ---------- decision detail (solid ivory sheet) ---------- */
+.det{padding:18px 24px 20px;background:var(--sheet)}
+.dpad{padding:0;background:var(--sheet)}
+.stmt{margin:0;font-size:20px;line-height:1.28;font-weight:700;letter-spacing:-.015em}
+.dmeta{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.resolved{
+  display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:14px;
+  background:#fff;box-shadow:inset 0 0 0 1px var(--line);font-size:14.5px;font-weight:500;
+  animation:okin .35s var(--ease);
+}
+.resolved .link{margin-left:auto}
 .sec{margin:16px 0 0}
-.sec>h4{margin:0 0 4px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.sec>h4{margin:0 0 6px;font-size:13.5px;font-weight:600;color:var(--muted)}
 .opt{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .opt:first-of-type{border-top:0}
-.opt .mk{flex:none;width:20px;font-size:16px;line-height:1.35;text-align:center;font-weight:700}
+.opt .mk{flex:none;width:20px;font-size:15.5px;line-height:1.35;text-align:center;font-weight:700}
 .opt .mk.cut{color:var(--muted);font-weight:500}
 .opt .ti{font-weight:600;display:block;font-size:15.5px}
-.opt.cutrow .ti{color:var(--muted)}
-.opt .de{display:block;font-size:14.5px;color:var(--muted);line-height:1.35}
-details.ev summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15.5px;font-weight:600}
+.opt.cutrow .ti{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(88,81,63,.45)}
+.opt .de{display:block;font-size:14.5px;color:var(--muted);line-height:1.38}
+
+details.ev summary{
+  list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+  padding:6px 0;font-size:15px;font-weight:600;color:var(--ink);
+}
 details.ev summary::-webkit-details-marker{display:none}
-details.ev summary .chev{margin-left:auto;font-size:13px;color:var(--muted);transition:transform .2s}
+details.ev summary .chev{font-size:13px;color:var(--muted);transition:transform .2s var(--ease)}
 details.ev[open] summary .chev{transform:rotate(180deg)}
-details.ev summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.qh{margin:6px 0 4px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.qh{margin:8px 0 4px;font-size:13.5px;font-weight:600;color:var(--muted)}
 .q{margin:0 0 8px;padding-left:14px;border-left:2px solid var(--line)}
-.q p{margin:0;font-size:15px;line-height:1.38}
+.q p{margin:0;font-size:15px;line-height:1.4}
 .q span{font-size:13.5px;color:var(--muted)}
+
 .concern{display:flex;gap:12px;align-items:flex-start;padding:4px 0}
 .concern .sg{font-size:14.5px}
-.concern .sg b{font-weight:600}
-.concern p{margin:1px 0 0;font-size:15px;line-height:1.4}
-.chk{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:15px;color:var(--muted)}
-.chk .gl{flex:none;width:20px;text-align:center;font-weight:700}
-.chk.bad{color:var(--attn);font-weight:600}
-.backrow{all:unset;cursor:pointer;display:none;align-items:center;gap:6px;padding:10px 18px 4px;font-size:15px;font-weight:600}
-.backrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:10px}
+.concern p{margin:2px 0 0;font-size:15px;line-height:1.4}
 
-/* ---------- tasks ---------- */
-.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:6px 16px 20px;border-top:1px solid var(--line);flex:1 1 auto;min-height:0;overflow:auto}
-.lane{min-width:0}
-.lh{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px 8px;font-size:14px;font-weight:600;color:var(--muted)}
-.lh b{font-weight:600;color:var(--ink);font-size:15px}
-.tk{position:relative;margin-bottom:8px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(40,32,20,.1)}
-.tk:hover{background:rgba(255,255,255,.88)}
-.tk-open{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:11px 14px;border-radius:16px}
-.tk-open:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.promise{display:flex;gap:10px;align-items:baseline;padding:5px 0;font-size:15px;color:var(--muted)}
+.promise .gl{flex:none;width:20px;text-align:center;font-weight:700}
+.promise.bad{color:var(--attn);font-weight:600}
+
+/* ---------- stepped 3D decision arc (4+ decisions; single pagination, clean side previews) ---------- */
+.arc-wrap{
+  position:relative;width:100%;display:flex;flex-direction:column;align-items:center;
+  pointer-events:auto;
+}
+.arc-stage{
+  position:relative;width:100%;height:min(540px,calc(100vh - 255px));min-height:390px;
+  perspective:1500px;perspective-origin:50% 28%;
+}
+.arc-card{
+  position:absolute;left:50%;top:0;width:min(560px,calc(100vw - 36px));margin-left:calc(min(560px,calc(100vw - 36px)) / -2);
+  max-height:100%;display:flex;flex-direction:column;cursor:pointer;
+  border-radius:24px;overflow:hidden;
+  background:var(--sheet);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 24px 48px -20px rgba(45,32,16,.44);
+  will-change:transform,opacity;
+}
+.arc-card[data-active="true"]{cursor:default}
+.arc-card[data-active="false"]{background:#f1ece2}
+.arc-card[data-active="false"] .dpad{background:#f1ece2;padding:18px 22px}
+.arc-card[data-active="false"] .sec,
+.arc-card[data-active="false"] .resolved,
+.arc-card[data-active="false"] .stmt,
+.arc-card[data-active="false"] .dmeta{display:none}
+.arc-preview{display:none;font-size:17px;font-weight:700;line-height:1.3;color:var(--ink)}
+.arc-card[data-active="false"] .arc-preview{display:block}
+.arc-card .arc-top{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 24px 10px;font-size:13.5px;font-weight:600;color:var(--muted);
+  background:rgba(252,249,242,.92);border-bottom:1px solid var(--line);
+}
+.arc-card .arc-top .bad{color:var(--attn);display:inline-flex;align-items:center;gap:6px}
+.arc-card .scroll{padding-bottom:10px}
+.arc-nav{
+  display:flex;align-items:center;gap:12px;margin-top:14px;padding:6px 14px;border-radius:999px;
+}
+.arc-btn{
+  all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font-size:16px;font-weight:600;background:rgba(40,32,20,.07);color:var(--ink);
+}
+.arc-btn:hover:not(:disabled){background:rgba(40,32,20,.14)}
+.arc-btn:disabled{opacity:.35;cursor:default}
+.arc-pips{display:flex;align-items:center;gap:7px}
+.arc-pip{
+  all:unset;cursor:pointer;width:8px;height:8px;border-radius:50%;
+  background:rgba(27,25,21,.22);transition:transform .2s var(--ease),background .2s;
+}
+.arc-pip.on{background:var(--ink);transform:scale(1.25)}
+.arc-pip.need{background:rgba(194,55,31,.45)}
+.arc-pip.need.on{background:var(--attn)}
+.arc-frac{font-size:13.5px;font-weight:600;color:var(--muted);padding-left:4px;white-space:nowrap}
+
+/* ---------- leads decision log (solid sheet, no duplicate "Not decided yet") ---------- */
+.lrow{
+  all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;
+  align-items:baseline;padding:13px 22px;border-top:1px solid var(--line);width:100%;
+  background:var(--sheet);
+}
+.lrow:first-child{border-top:0}
+.lrow.rethink-row{
+  border-left:3px solid var(--attn);padding-left:19px;
+  background:rgba(194,55,31,.035);
+}
+button.lrow{cursor:pointer}
+button.lrow:hover,button.lrow:focus-visible{background:rgba(255,255,255,.75)}
+.lrow .l1{grid-column:1/2;font-size:15.5px;font-weight:600;line-height:1.35;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.lrow .l2{grid-column:1/2;font-size:14px;color:var(--muted)}
+.lrow .rt{
+  grid-column:2/3;grid-row:1/2;justify-self:end;
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:14px;white-space:nowrap;
+}
+.lrow .rt.rethink{color:var(--attn);font-weight:700}
+.lrow .rt.open{color:var(--ink);font-weight:600}
+.lrow .rt.settled{color:var(--muted);font-weight:500}
+.st-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.st-dot.rethink{background:var(--attn)}
+.st-dot.open{box-shadow:inset 0 0 0 2px var(--ink)}
+.st-dot.settled{background:rgba(88,81,63,.35)}
+.lrow .nx{grid-column:1/3;font-size:14px;margin-top:2px;color:var(--attn);font-weight:600}
+.tag{
+  display:inline-block;flex:none;font:600 13px/1 var(--sans);
+  padding:4px 9px;border-radius:9px;background:rgba(40,32,20,.08);color:var(--ink);white-space:nowrap;
+}
+.tag.lead{background:var(--ink);color:#fbf7ee}
+
+/* ---------- tasks: 3 lanes with quiet hairline dividers & matte Claim pills ---------- */
+.lanes{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+  padding:14px 10px 22px;flex:1 1 auto;min-height:0;overflow:auto;background:var(--sheet);
+}
+.lane{min-width:0;padding:0 12px}
+.lane+.lane{border-left:1px solid var(--line)}
+.lh{display:flex;justify-content:space-between;align-items:baseline;padding:6px 4px 10px;font-size:14px;font-weight:600;color:var(--muted)}
+.lh b{font-weight:700;color:var(--ink);font-size:14.5px}
+.tk{
+  position:relative;margin-bottom:8px;border-radius:14px;
+  background:var(--sheet-card);
+  border:1px solid rgba(40,32,20,.09);
+  will-change:transform;
+}
+.tk:hover{border-color:rgba(40,32,20,.2)}
+.tk-open{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:10px 13px;border-radius:14px}
 .tk-t{display:block;font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tk-m{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:13.5px;color:var(--muted);white-space:nowrap;min-height:26px}
+.tk-m{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13.5px;color:var(--muted);white-space:nowrap;min-height:26px}
 .tk-m span{overflow:hidden;text-overflow:ellipsis}
-.tk-s{display:block;margin-top:3px;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tk.done .tk-t{color:var(--muted);font-weight:500}
-.tk.done .tk-m{min-height:0;margin-top:2px}
-.claim{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;right:10px;bottom:9px;height:30px;padding:0 14px;border-radius:15px;background:var(--ink);color:#fbf7ee;font-size:14px;font-weight:600;display:inline-flex;align-items:center;opacity:0;transform:translateY(2px);transition:opacity .15s,transform .15s}
-.tk:hover .claim,.tk:focus-within .claim{opacity:1;transform:none}
-.claim:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.more{all:unset;cursor:pointer;display:block;padding:6px 6px;font-size:14px;color:var(--muted);font-weight:600}
-.more:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
-.grp{display:flex;justify-content:space-between;align-items:baseline;padding:12px 22px 6px;font-size:14px;font-weight:600;color:var(--muted)}
-.grp b{color:var(--ink);font-weight:600}
-.grp:first-child{padding-top:6px}
-.claim.inl{position:static;opacity:1;transform:none;flex:none}
-.tsheet{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-start;justify-content:center;padding:62px 16px 16px;background:rgba(236,228,214,.55);border-radius:26px;animation:okin .25s var(--ease)}
-.tsheet .box{position:relative;width:min(460px,100%);padding:20px 22px 22px;border-radius:22px;background:rgba(252,249,243,.98);border:1px solid rgba(255,255,255,.9);box-shadow:0 26px 44px -18px rgba(50,34,16,.5),0 3px 8px -2px rgba(50,34,16,.2)}
-.tsheet .x{all:unset;cursor:pointer;position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font-size:18px;color:var(--muted)}
+.tk-s{
+  display:inline-block;margin-top:6px;padding:2px 8px;border-radius:7px;
+  background:rgba(194,55,31,.07);color:#8b2919;font-size:13px;font-weight:500;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.tk.done .tk-t{color:var(--muted);font-weight:500;text-decoration:line-through;text-decoration-color:rgba(88,81,63,.35)}
+.tk.done .tk-m{min-height:0;margin-top:3px}
+.claim{
+  all:unset;box-sizing:border-box;cursor:pointer;
+  height:28px;padding:0 12px;border-radius:14px;
+  border:1.25px solid rgba(27,25,21,.28);background:#fff;color:var(--ink);
+  font-size:13.5px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;
+  will-change:transform;
+}
+.claim:hover{background:var(--ink);color:#fbf7ee;border-color:var(--ink)}
+.tk .claim{position:absolute;right:10px;bottom:9px}
+.more{all:unset;cursor:pointer;display:block;padding:6px;font-size:14px;color:var(--muted);font-weight:600}
+.grp{display:flex;justify-content:space-between;align-items:baseline;padding:12px 18px 6px;font-size:14px;font-weight:600;color:var(--muted);border-top:1px solid var(--line)}
+.grp:first-child{border-top:0}
+.grp b{color:var(--ink);font-weight:700}
+.trow-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px 0 0;border-top:1px solid var(--line)}
+.trow-btn{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;padding:11px 12px 11px 18px;display:block}
+.trow-btn .p1{display:block;font-size:15px;font-weight:600}
+.trow-btn .p2{display:block;font-size:13.5px;color:var(--muted)}
+
+.tsheet{
+  position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(40,32,20,.24);border-radius:24px;
+}
+.tsheet .box{
+  position:relative;width:min(440px,100%);padding:20px 22px 22px;border-radius:20px;
+  background:var(--sheet);border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 26px 48px -18px rgba(40,28,14,.55);
+  transform-origin:50% 45%;
+  animation:sheetStretch .34s var(--ease);
+}
+@keyframes sheetStretch{
+  0%{opacity:0;transform:scale(.94,1.03)}
+  65%{opacity:1;transform:scale(1.01,.99)}
+  100%{opacity:1;transform:none}
+}
+.tsheet .x{
+  all:unset;cursor:pointer;position:absolute;top:10px;right:10px;width:36px;height:36px;
+  display:grid;place-items:center;border-radius:50%;font-size:18px;color:var(--muted);
+}
 .tsheet .x:hover{background:rgba(40,32,20,.08)}
-.tsheet .x:focus-visible{outline:2px solid var(--ink);outline-offset:0}
-.tsheet .id{font:500 13.5px var(--mono);color:var(--muted)}
-.tsheet h3{margin:2px 40px 12px 0;font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.tsheet .id{font:500 13px var(--mono);color:var(--muted)}
+.tsheet h3{margin:2px 40px 12px 0;font-size:21px;line-height:1.2;font-weight:700}
 .tsheet dl{margin:0 0 14px;display:grid;gap:10px}
 .tsheet dt{font-size:13.5px;font-weight:600;color:var(--muted)}
-.tsheet dd{margin:1px 0 0;font-size:15.5px;display:flex;align-items:center;gap:9px}
+.tsheet dd{margin:1px 0 0;font-size:15px;display:flex;align-items:center;gap:9px}
 .tsheet ol{list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);display:grid;gap:8px;width:100%}
-.tsheet ol li{font-size:15px;line-height:1.3;display:flex;justify-content:space-between;gap:12px}
-.tsheet ol li span{font-size:13.5px;color:var(--muted);white-space:nowrap}
+.tsheet ol li{font-size:14.5px;line-height:1.3;display:flex;justify-content:space-between;gap:12px}
+.tsheet ol li span{font-size:13px;color:var(--muted);white-space:nowrap}
 .tsheet .btn{width:100%}
 
-/* ---------- messages ---------- */
-.feed{padding:4px 0 6px}
-.day{display:flex;align-items:center;gap:12px;padding:14px 22px 4px;font-size:13.5px;font-weight:600;color:var(--muted)}
+/* ---------- messages & notes (solid ivory feed + calm status dots + dimmed Post until text) ---------- */
+.feed{padding:4px 0 8px;background:var(--sheet)}
+.day{display:flex;align-items:center;gap:12px;padding:12px 22px 4px;font-size:13.5px;font-weight:600;color:var(--muted)}
 .day::after{content:"";flex:1;height:1px;background:var(--line)}
 .msg{padding:10px 22px}
 .msg .mt{display:flex;align-items:center;gap:10px;min-width:0}
 .msg .nm{flex:1;min-width:0;display:flex;align-items:center;gap:9px;font-size:15px;white-space:nowrap;overflow:hidden}
-.msg p{margin:3px 0 0 39px;font-size:15px;line-height:1.42;font-weight:400}
-.msg p.sub{margin-top:1px;color:var(--muted);font-size:14.5px}
-.msg .rp{margin:8px 0 0 39px;padding:2px 0 2px 14px;border-left:2px solid var(--line)}
+.msg p{margin:3px 0 0 36px;font-size:15px;line-height:1.42}
+.msg p.sub{margin-top:2px;color:var(--muted);font-size:14.5px}
+.msg .rp{margin:8px 0 0 36px;padding:2px 0 2px 14px;border-left:2px solid var(--line)}
 .msg .rp .mt .nm{font-size:14.5px}
 .msg .rp p{margin-left:0}
 .msg.new{animation:pop .9s var(--ease)}
-@keyframes pop{from{background:rgba(255,255,255,.95)}to{background:transparent}}
-.sys{display:flex;align-items:center;gap:10px;padding:5px 22px;font-size:14px;color:var(--muted)}
-.sys .gl{flex:none;width:26px;text-align:center;font-weight:700;font-size:13px}
-.sys .gl.bad{color:var(--attn)}
+@keyframes pop{from{background:#fff}to{background:transparent}}
+.sys{display:flex;align-items:center;gap:10px;padding:6px 22px;font-size:14px;color:var(--muted)}
+.sys .sdot{flex:none;width:26px;display:inline-flex;justify-content:center;align-items:center}
+.sys .sdot::before{content:"";width:7px;height:7px;border-radius:50%;background:rgba(88,81,63,.42)}
+.sys .sdot.bad::before{background:var(--attn)}
 .sys .tx{flex:1;min-width:0}
-.composer{flex:none;padding:10px 14px 14px;border-top:1px solid var(--line);background:rgba(255,255,255,.4)}
-.composer .as{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin-bottom:8px;padding-left:2px}
-.composer .row2{display:flex;gap:8px;align-items:flex-end}
-.composer textarea{flex:1;min-width:0;resize:none;height:44px;padding:10px 16px;border:0;border-radius:22px;box-shadow:inset 0 0 0 1.5px rgba(40,32,20,.32);background:rgba(255,255,255,.8);font-size:15.5px;line-height:1.3}
-.composer textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
-.composer textarea::placeholder{color:#6a634d}
-.composer .btn{padding:0 20px}
+.sys.bad .tx{color:var(--ink);font-weight:500}
 
-/* ---------- bottom switcher ---------- */
-.sw{position:fixed;z-index:26;left:50%;bottom:24px;transform:translateX(-50%);height:54px;padding:5px;border-radius:27px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;--f:1;width:min(460px,calc(100vw - 24px));background:rgba(var(--tint),.9)}
-.sw .thumb{position:absolute;top:5px;bottom:5px;left:5px;border-radius:22px;background:var(--ink);transition:transform .38s var(--ease);width:calc((100% - 10px)/var(--n,3));transform:translateX(calc(var(--i,0)*100%))}
-.sw button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:22px;font-size:15.5px;font-weight:500;color:var(--muted);transition:color .25s}
-.sw button[aria-pressed="true"]{color:#fbf7ee;font-weight:600}
-.sw button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.sw .c{font-size:14px;opacity:.85}
-.sw .rd{box-shadow:0 0 0 2px rgba(252,249,243,.95)}
-.sw button[aria-pressed="true"] .rd{box-shadow:0 0 0 2px var(--ink)}
-
-/* ---------- narrow (phone and small tablet) ---------- */
-@media (max-width:899px){
-  :root{--stage-top:128px;--stage-bottom:98px;--pw:100%}
-  body{background:#ece4d6}
-  .room-bg{display:none}
-  .strip{display:block;position:fixed;z-index:5;top:0;left:0;right:0;height:112px;background-size:cover;background-position:50% 30%;border-radius:0 0 26px 26px}
-  .topbar{top:12px;left:12px;right:12px}
-  .stage{left:10px;right:10px}
-  body::after{content:"";position:fixed;z-index:22;left:0;right:0;bottom:0;height:98px;background:linear-gradient(rgba(236,228,214,0),rgba(236,228,214,.98) 45%);pointer-events:none}
-  .sw{bottom:max(14px,env(safe-area-inset-bottom));width:min(520px,calc(100vw - 20px))}
-  .needs{width:100%;transform:none;margin-bottom:10px;box-shadow:0 1px 0 rgba(120,96,60,.1),0 3px 6px -2px rgba(50,34,16,.25),0 18px 26px -16px rgba(50,34,16,.5)}
-  .has-need .panel{margin-top:0}
-  .has-need .pin{padding-top:0}
-  .nin,.nin.ok{min-height:0}
-  .nin{grid-template-columns:1fr;gap:10px;padding:16px 18px}
-  .needs h1{font-size:24px}
-  .acts{flex-direction:row;flex-wrap:wrap;min-width:0;align-items:center}
-  .acts .btn{flex:1 1 auto}
-  .acts .link{flex:1 0 100%}
-  .phead{padding:16px 18px 10px}
-  .row,button.row,.sys,.msg,.day{padding-left:18px;padding-right:18px}
-  .split{display:block;overflow:hidden}
-  .split .dlist,.split .det{border:0}
-  .split[data-pane="list"] .detwrap{display:none}
-  .split[data-pane="detail"] .dlist{display:none}
-  .backrow{display:flex}
-  .dpad{padding:8px 18px 8px}
-  .lanes{display:block;padding:6px 0 10px;overflow:auto}
-  .claim{opacity:1;transform:none}
-  .panel::after{display:none}
+.composer{
+  flex:none;padding:10px 14px 12px;border-top:1px solid var(--line);
+  background:rgba(248,245,239,.96);
 }
-@media (hover:none){.claim{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.sw .thumb,.needs,.claim{transition:none}}
+.composer .as{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin-bottom:7px;padding-left:4px}
+.composer .row2{display:flex;gap:8px;align-items:center}
+.composer textarea{
+  flex:1;min-width:0;resize:none;height:44px;padding:10px 16px;
+  border:1px solid rgba(40,32,20,.2);border-radius:22px;
+  background:#fff;font-size:15px;line-height:1.3;
+  transition:transform .26s var(--ease),border-color .2s;
+}
+.composer textarea:focus{outline:2px solid var(--ink);outline-offset:1px;transform:scale(1.008,1.025)}
+.composer textarea::placeholder{color:#6a634d}
+
+/* ---------- bottom switcher (mounts liquid-glass-ui GlassTabs + fallback) ---------- */
+.sw{
+  position:fixed;z-index:26;left:50%;bottom:20px;transform:translateX(-50%);
+  width:min(480px,calc(100vw - 24px));--f:1;
+}
+.sw-fallback{
+  height:52px;padding:5px;border-radius:26px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
+  position:relative;background:rgba(var(--tint),.86);border:1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+}
+.sw-fallback .thumb{
+  position:absolute;top:5px;bottom:5px;left:5px;border-radius:21px;background:var(--ink);
+  transition:transform .38s var(--ease);width:calc((100% - 10px)/var(--n,3));transform:translateX(calc(var(--i,0)*100%));
+}
+.sw-fallback button{
+  all:unset;cursor:pointer;position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:15px;font-weight:500;color:var(--muted);
+}
+.sw-fallback button[aria-pressed="true"]{color:#fbf7ee;font-weight:600}
+
+/* ---------- glass toast (centered above bottom dock, names affected room) ---------- */
+.gtoast{
+  position:fixed;z-index:50;left:50%;bottom:84px;
+  display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:999px;
+  background:rgba(var(--tint),.92);
+  -webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 34px -16px rgba(40,28,14,.48);
+  font-size:14.5px;font-weight:500;white-space:nowrap;
+  transform-origin:50% 100%;
+  opacity:0;pointer-events:none;
+}
+.gtoast.show{opacity:1;pointer-events:auto}
+
+/* ---------- 3D Room Ring Picker (opaque matte cards, distinct crops, front-card Enter) ---------- */
+.picker{
+  position:fixed;inset:0;z-index:60;display:none;
+  background-color:#d8cfc0;
+  background-size:cover;background-position:50% 45%;
+  overflow:hidden;
+}
+.picker.open{display:block;animation:pickerIn .34s var(--ease)}
+@keyframes pickerIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+.picker-scrim{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(24,20,16,.28) 0%,rgba(24,20,16,.08) 40%,rgba(24,20,16,.36) 100%);
+  pointer-events:none;
+}
+.picker-top{
+  position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:18px 24px;flex-wrap:wrap;
+}
+.picker-title{
+  display:inline-flex;align-items:center;gap:10px;padding:9px 16px;border-radius:999px;
+  font-size:15px;font-weight:600;
+  background:rgba(var(--tint),.88);border:1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+}
+.picker-title span{font-weight:400;color:var(--muted);font-size:14px}
+.picker-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.picker-search{
+  height:40px;width:190px;padding:0 14px;border-radius:12px;
+  border:1px solid rgba(40,32,20,.18);
+  background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  font-size:14.5px;
+}
+.picker-search::placeholder{color:var(--muted)}
+.picker-btn{
+  all:unset;box-sizing:border-box;cursor:pointer;height:40px;padding:0 15px;border-radius:20px;
+  font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
+  background:rgba(var(--tint),.88);border:1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+}
+.picker-btn:hover{background:#fff}
+.picker-btn[aria-pressed="true"]{background:var(--ink);color:#fbf7ee;border-color:var(--ink)}
+
+.ring-floor{
+  position:absolute;left:50%;top:60%;width:1280px;height:180px;margin-left:-640px;
+  border-radius:50%;
+  background:radial-gradient(closest-side,rgba(45,32,18,.28),rgba(45,32,18,0));
+  pointer-events:none;
+}
+.ring-stage{
+  position:absolute;inset:0;perspective:1500px;perspective-origin:50% 15%;
+  touch-action:pan-y;
+}
+.rc{
+  position:absolute;left:50%;top:32%;width:300px;margin-left:-150px;
+  border-radius:22px;overflow:hidden;cursor:pointer;
+  background:var(--sheet);
+  border:1px solid rgba(255,255,255,.94);
+  box-shadow:0 26px 50px -24px rgba(35,24,12,.62);
+  transform-origin:50% 100%;will-change:transform,opacity;
+}
+.rc .ph{height:158px;background-repeat:no-repeat;position:relative}
+.rc .ph-lock{
+  position:absolute;top:10px;left:10px;
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  background:var(--ink);color:#fbf7ee;font-size:12.5px;font-weight:600;
+}
+.rc .t{padding:13px 16px 15px;display:flex;flex-direction:column;gap:4px}
+.rc .row-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rc .n{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;line-height:1.25}
+.rc .enter-pill{
+  font-size:13px;font-weight:600;padding:4px 11px;border-radius:999px;
+  background:var(--ink);color:#fbf7ee;opacity:0;transform:scale(.94);
+  transition:opacity .2s var(--ease),transform .2s var(--ease);
+}
+.rc[data-front="true"] .enter-pill{opacity:1;transform:none}
+.rc .s{font-size:14px;color:var(--muted);line-height:1.35}
+
+.ring-cap{
+  position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:5;
+  padding:8px 18px;border-radius:999px;
+  background:rgba(var(--tint),.92);border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 16px 30px -16px rgba(30,20,10,.5);
+  font-size:14.5px;font-weight:500;color:var(--ink);white-space:nowrap;
+}
+.ring-hint{
+  position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;
+  font-size:13.5px;font-weight:500;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.55);white-space:nowrap;
+}
+
+.picker-list-wrap{
+  position:relative;z-index:5;display:none;
+  width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 120px);
+  margin:8px auto 0;border-radius:22px;overflow:hidden;
+  background:var(--sheet);border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 24px 48px -20px rgba(35,24,12,.55);
+}
+.picker-list-wrap.show{display:flex;flex-direction:column}
+.picker-list{overflow-y:auto;padding:6px}
+.pl-row{
+  all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;
+  width:100%;padding:10px 14px;border-radius:13px;
+}
+.pl-row:hover,.pl-row:focus-visible{background:#fff}
+.pl-row[aria-current="true"]{background:rgba(40,32,20,.08)}
+.pl-thumb{width:56px;height:40px;border-radius:9px;background-repeat:no-repeat;flex:none}
+.pl-tx{flex:1;min-width:0}
+.pl-tx b{display:flex;align-items:center;gap:8px;font-size:15.5px}
+.pl-tx span{display:block;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- narrow & phone (390px): full-bleed photo behind solid reading sheets ---------- */
+@media (max-width:899px){
+  :root{--stage-top:68px;--stage-bottom:84px;--pw:100%}
+  .room-bg{display:block}
+  .bg{background-position:50% 25%}
+  .topbar{top:10px;left:12px;right:12px}
+  .roombtn{height:40px;padding:0 12px;font-size:14.5px;max-width:calc(100vw - 170px);overflow:hidden}
+  .roombtn .acme2{display:none}
+  .roombtn .room-lock{padding:2px 7px;font-size:11.5px}
+  .stack{height:40px;padding:0 7px;gap:3px}
+  .stack .disc{width:27px;height:27px;font-size:11px}
+  .stack .ai-pip{display:none}
+  .stage{left:10px;right:10px;align-items:stretch}
+  .deck[data-view]{--pw:100%;justify-content:flex-start}
+  .panel{border-radius:20px}
+  .phead{padding:14px 16px 11px}
+  .phead h2{font-size:19px}
+  .phead .cap{display:none}
+  .needs-band{grid-template-columns:1fr;gap:10px;padding:14px 16px}
+  .needs-band h1{font-size:21px}
+  .needs-band .acts{min-width:0}
+  .needs-band .btn-row{justify-content:flex-start}
+  .needs-band .btn-row .btn{flex:1 1 auto}
+  .d-tabs{padding:4px 16px;gap:2px 16px;flex-wrap:wrap;overflow-x:visible}
+  .dtab{padding:8px 2px;font-size:15px}
+  .dtab .dtab-st{display:none}
+  .dpad{padding:0}
+  .det{padding:14px 16px 18px}
+  .stmt{font-size:18px}
+  .lanes{display:block;padding:4px 0 10px}
+  .lane+.lane{border-left:0}
+  .lrow,.msg,.day,.sys{padding-left:16px;padding-right:16px}
+  .msg p,.msg .rp{margin-left:0}
+  .sw{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 20px)}
+  .gtoast{bottom:76px;max-width:calc(100vw - 24px);white-space:normal}
+  .arc-stage{height:min(490px,calc(100vh - 220px))}
+  .rc{width:258px;margin-left:-129px;top:29%}
+  .rc .ph{height:132px}
+  .picker-top{padding:12px 14px}
+  .picker-search{width:140px}
+  .ring-hint{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
+}
 </style>
 </head>
 <body>
-<div class="room-bg"><div class="par" id="par">
-  <div class="bg" id="bgA"></div><div class="bg" id="bgC"><span class="plate" title="Leads: people only"><svg class="lock" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div><div class="bg" id="bgB"></div>
+
+<div class="room-bg" aria-hidden="true"><div class="par" id="par">
+  <div class="bg" id="bgA"></div>
+  <div class="bg" id="bgC"><span class="plate" title="Leads: humans only"><svg class="lock" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+  <div class="bg" id="bgB"></div>
 </div></div>
-<div class="strip" id="strip" aria-hidden="true"></div>
 
 <header class="topbar">
-  <button class="roombtn" id="roomBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sheet"><span class="acme2">Acme /</span><span id="roomName">Pro launch</span><span class="car" aria-hidden="true">▾</span></button>
+  <button class="roombtn" id="roomBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="picker" aria-keyshortcuts="g">
+    <span class="ring-ic" aria-hidden="true">
+      <svg viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.5"/><ellipse cx="9" cy="9" rx="6.5" ry="2.6"/></svg>
+    </span>
+    <span class="acme2">Acme /</span>
+    <span id="roomName">Pro launch</span>
+    <span class="room-lock" id="roomLock" hidden>
+      <svg class="lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>Humans only</span>
+    </span>
+    <span class="car" aria-hidden="true">▾</span>
+  </button>
   <button class="stack" id="stackBtn" aria-haspopup="true" aria-expanded="false" aria-controls="people" aria-label="People and their AIs"></button>
 </header>
-<div class="pop glass" id="sheet" role="menu" aria-label="Rooms"></div>
-<div class="pop glass" id="people" aria-label="People and their AIs"></div>
+
+<div class="pop" id="people" aria-label="People and their AIs"></div>
 
 <main class="stage" id="stage"><div class="deck" id="deck"></div></main>
-<nav class="sw glass" id="sw" aria-label="Views"></nav>
+<nav class="sw" id="sw" aria-label="Room views"><div id="swMount"></div></nav>
+<div class="gtoast" id="gtoast" role="status" aria-live="polite"></div>
+
+<!-- 3D Room Ring Picker (Elevator Lobby / Hall) -->
+<section class="picker" id="picker" role="dialog" aria-modal="true" aria-label="All rooms" tabindex="-1">
+  <div class="picker-scrim"></div>
+  <div class="picker-top">
+    <div class="picker-title">Hallway <span>Pick a room</span></div>
+    <div class="picker-tools">
+      <input class="picker-search" id="pickerSearch" type="search" placeholder="Filter rooms…" aria-label="Filter rooms">
+      <button class="picker-btn" id="pickerModeBtn" aria-pressed="false">List view</button>
+      <button class="picker-btn" id="pickerCloseBtn" aria-label="Close room picker">Close</button>
+    </div>
+  </div>
+  <div class="ring-floor" id="ringFloor"></div>
+  <div class="ring-stage" id="ringStage"></div>
+  <div class="ring-cap" id="ringCap"></div>
+  <div class="ring-hint" id="ringHint"></div>
+  <div class="picker-list-wrap" id="pickerListWrap">
+    <div class="picker-list" id="pickerList" role="listbox" aria-label="Rooms list"></div>
+  </div>
+</section>
 
 <script src="../shared/room-content.js"></script>
 <script src="../shared/switcher.js"></script>
+<script src="lab/bundle/glass-island.js"></script>
 <script>
 (function(){
 const R0 = window.ROOM, P = R0.people, A = R0.agents;
-const PL={"pro-launch":{f:"pro-launch"},"onboarding":{f:"onboarding"},"eu-billing":{f:"eu-billing"},"hiring":{f:"hiring-2"},"leads":{f:"hiring"}};
-const plate = id => `../glass-office/plates/${PL[id]?PL[id].f:id}.jpg`;
+/* Distinct architectural plate & crop per room so ring cards read as distinct spaces */
+const PL = {
+  "pro-launch": {f:"pro-launch", pos:"15% 44%", size:"142% auto"},
+  "onboarding": {f:"onboarding", pos:"24% 52%", size:"165% auto"},
+  "eu-billing": {f:"eu-billing", pos:"8% 48%",  size:"165% auto"},
+  "hiring":     {f:"hiring-2",   pos:"14% 50%", size:"168% auto"},
+  "leads":      {f:"hiring",     pos:"50% 62%", size:"135% auto"},
+  "support":    {f:"corridor",   pos:"50% 56%", size:"145% auto"},
+  "brand":      {f:"eu-billing", pos:"84% 48%", size:"175% auto"},
+  "data":       {f:"pro-launch", pos:"78% 58%", size:"165% auto"}
+};
+const plate = id => `../glass-office/plates/${(PL[id]&&PL[id].f)||"pro-launch"}.jpg`;
 const plateFile = f => `../glass-office/plates/${f}.jpg`;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shortDate = d => d ? d.replace(/^\w{3} /,"") : "";
-const dm=d=>d?shortDate(d).replace(/ 20\d\d$/,""):"";
-const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
-const sm=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
-const easeOut=x=>1-Math.pow(1-clamp(x),3);
+const dm = d => d ? shortDate(d).replace(/ 20\d\d$/,"") : "";
+const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
+const sm = (a,b,x) => { x=clamp((x-a)/(b-a)); return x*x*(3-2*x); };
+const easeOut = x => 1-Math.pow(1-clamp(x),3);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-const wide=()=>innerWidth>=900;
-const LOCK=`<svg class="lock" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const TODAY="18 Feb";
+const wide = () => innerWidth >= 900;
+const LOCK = `<svg class="lock" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const TODAY = "18 Feb";
 
-const where=a=>a.machine==="cloud"?"in the cloud":"on "+a.machine;
-const who=by=>by?(by.agent?`${P[by.person].name} · ${A[by.agent].vendor}`:P[by.person].name):"";
-const disc=(id,cls="")=>`<i class="disc ${id} ${cls}" aria-hidden="true">${esc(P[id].initials)}</i>`;
-const nameLine=by=>{const p=P[by.person];return `<span class="nl"><b>${esc(p.name)}</b>${by.agent?`<span class="ag">· ${esc(A[by.agent].vendor+" "+where(A[by.agent]))}</span>`:""}</span>`};
-const dv=(person,agent)=>({person,agent});
-const ME=dv("maya","maya-claude"), ME_LEADS=dv("maya",null);
+const where = a => a.machine==="cloud" ? "in the cloud" : "on " + a.machine;
+const who = by => by ? (by.agent ? `${P[by.person].name} · ${A[by.agent].vendor}` : P[by.person].name) : "";
+const disc = (id,cls="") => `<i class="disc ${id} ${cls}" aria-hidden="true">${esc(P[id].initials)}</i>`;
+const nameLine = by => {
+  const p = P[by.person];
+  return `<span class="nl"><b>${esc(p.name)}</b>${by.agent?`<span class="ag">· ${esc(A[by.agent].vendor+" "+where(A[by.agent]))}</span>`:""}</span>`;
+};
+const dv = (person,agent) => ({person,agent});
+const ME = dv("maya","maya-claude"), ME_LEADS = dv("maya",null);
 
-/* ---------- data (sample; one feed per room, newest first) ---------- */
-const S=(date,text,kind)=>({date,sys:text,kind});
-function proLaunch(){
-  const R=R0,D=R.decisions["D-1"],T=R.timeline,ev=k=>Object.values(R.evidence).filter(e=>k==="for"?e.supports:e.against).map(e=>({text:e.text,source:e.source}));
-  return {id:"pro-launch",
-    attention:{headline:"Reopen Pricing?",reason:"Day-45 churn is 4.6%. The limit was 4%.",by:T[0].by,date:T[0].date,primary:"Agree to reopen",secondary:"Keep the decision",link:"See the evidence",kind:"reopen",
-      ok:["Reopen agreed","Pricing is open again."],no:["Decision kept","Pricing stays decided."],okRes:"You agreed to reopen Pricing.",noRes:"You kept the Pricing decision.",okSys:"agreed to reopen Pricing",noSys:"kept the Pricing decision"},
-    decisions:[
-      {ref:"D-1",title:"Pricing",status:"reopen",statement:D.statement,decided:{by:D.decidedBy,date:D.decidedOn},
-       options:D.options.map(o=>({title:o.title,detail:o.detail,chosen:o.chosen,cut:o.cut})),evidence:{for:ev("for"),against:ev("against")},
-       concern:{by:dv("lena","lena-gemini"),text:D.agreement.find(a=>a.stance==="concern").note},
-       checks:[{ref:"C-1",result:{met:false,on:"Thu 18 Feb 2027",phrase:"churn 4.6%, limit 4%"}},{ref:"C-2",result:{met:false,on:"Fri 15 Jan 2027",phrase:"3 of 8 find bills predictable, need 5"}}]},
-      {ref:"D-2",title:"Annual plan",status:"open",statement:R.decisions["D-2"].statement,options:R.decisions["D-2"].options.map(o=>({title:o.title,detail:o.detail})),evidence:{for:[],against:[]},checks:[],note:"Waits on Pricing"}],
-    messages:[
-      {date:T[0].date,by:T[0].by,head:"I propose reopening Pricing.",body:"The churn check is not met."},
-      S(T[0].date,"Check failed: churn 4.6%, limit 4%","fail"),
-      S(T[1].date,"Check due: churn on day 45","open"),
-      S(T[2].date,"Check failed: 3 of 8 find bills predictable, need 5","fail"),
-      {date:T[3].date,by:T[3].by,head:"Pro is live",body:"The pricing page and the launch email are out. Billing runs on the usage plan."},
-      {date:T[4].date,by:T[4].by,head:"Three tasks are done",body:"The pricing page waits on Lena's copy."},
-      {date:T[5].date,by:T[5].by,head:T[5].headline,body:T[5].body,replies:T[5].replies.map(r=>({by:r.by,body:r.body}))},
-      S(T[6].date,"Pricing decided: usage-based Pro","decide"),
-      {date:T[7].date,by:T[7].by,head:T[7].headline,body:T[7].body,replies:T[7].replies.map(r=>({by:r.by,body:r.body}))},
-      {date:T[8].date,by:T[8].by,head:T[8].headline,body:"Three support paying per active seat; two warn about unpredictable bills."},
-      S(T[9].date,"Room opened: launch a Pro tier by January","open")],
-    tasks:Object.values(R.tasks).map(t=>({ref:t.ref,title:t.title,status:t.status,by:t.by||null,note:t.waiting||"",serves:"Pricing",since:t.since,doneOn:t.doneOn}))};
+class Spring {
+  constructor(x, k=180, c=18){ this.x=x; this.v=0; this.t=x; this.k=k; this.c=c; }
+  step(dt){
+    if(reduce.matches){ this.x=this.t; this.v=0; return false; }
+    const a = this.k*(this.t-this.x) - this.c*this.v;
+    this.v += a*dt; this.x += this.v*dt;
+    if(Math.abs(this.v)<.001 && Math.abs(this.t-this.x)<.001){ this.x=this.t; this.v=0; return false; }
+    return true;
+  }
 }
-const ROOMS={
-  "pro-launch":proLaunch(),
-  "onboarding":{id:"onboarding",
-    attention:{headline:"Ship the sample room?",reason:"Dev's Codex drafted it. Read it before it ships.",by:dv("dev","dev-codex"),date:"Wed 17 Feb 2027",primary:"Approve",secondary:"Ask for changes",link:"See the evidence",kind:"look",
-      ok:["Sample room approved","It can ship."],no:["Changes requested","Dev's Codex gets your note."],okRes:"You approved the sample room.",noRes:"You asked for changes.",okSys:"approved the sample room",noSys:"asked for changes to the sample room"},
-    decisions:[{ref:"D-1",title:"Start in a sample room",status:"decided",statement:"Every new team starts in a sample room with four example items, not an empty page.",decided:{by:dv("dev","dev-chatgpt"),date:"Fri 12 Feb 2027"},
-      options:[{title:"Sample room",detail:"Shows how a room reads before anyone writes in it.",chosen:true},{title:"Empty room with a checklist",detail:"Cut on 12 Feb: testers did not know where to start.",cut:true}],
-      evidence:{for:[{text:"I did not know what a room was for until I saw one filled in.",source:"Onboarding test 2"},{text:"Show me an example first, then I will add my own.",source:"Onboarding test 4"}],against:[{text:"I deleted the sample items and then was not sure what was left.",source:"Onboarding test 5"}]},
-      concern:{by:dv("lena","lena-gemini"),text:"Sample items can look like real work. Label them clearly."},
-      checks:[{ref:"C-1",due:"Fri 26 Feb 2027"}]}],
+const ringS  = new Spring(0, 125, 16);
+const arcS   = new Spring(0, 150, 18);
+const toastS = new Spring(0, 260, 18);
+const popS   = new Spring(0, 250, 17);
+
+const S = (date,text,kind,time) => ({date,sys:text,kind,time});
+function proLaunch(){
+  const R=R0, D=R.decisions["D-1"], T=R.timeline;
+  const ev = k => Object.values(R.evidence).filter(e=>k==="for"?e.supports:e.against).map(e=>({text:e.text,source:e.source}));
+  return {
+    id:"pro-launch",
+    attention:{
+      headline:"Reopen Pricing?",
+      reason:"Churn reached 4.6% (we promised to rethink past 4%).",
+      by:T[0].by, date:T[0].date,
+      primary:"Agree to reopen", secondary:"Keep the decision", link:"See the evidence", kind:"reopen",
+      ok:["Reopen agreed","Pricing is open again."],
+      no:["Decision kept","Pricing stays as decided."],
+      okRes:"Reopen agreed for Pricing.",
+      noRes:"Kept Pricing as decided.",
+      okSys:"agreed to reopen Pricing",
+      noSys:"kept the Pricing decision"
+    },
+    decisions:[
+      {
+        ref:"D-1", title:"Pricing", status:"reopen",
+        statement:D.statement,
+        decided:{by:D.decidedBy,date:D.decidedOn},
+        options:D.options.map(o=>({title:o.title,detail:o.detail,chosen:o.chosen,cut:o.cut})),
+        evidence:{for:ev("for"),against:ev("against")},
+        concern:{by:dv("lena","lena-gemini"),text:D.agreement.find(a=>a.stance==="concern").note},
+        promises:[
+          {bad:true, text:"Rethink if churn passes 4% · now 4.6%"},
+          {bad:true, text:"Rethink if fewer than 5 of 8 find bills clear · now 3 of 8"}
+        ]
+      },
+      {
+        ref:"D-2", title:"Offer an annual plan?", status:"open",
+        statement:"Two months free on a yearly usage-based plan?",
+        options:R.decisions["D-2"].options.map(o=>({title:o.title,detail:o.detail})),
+        evidence:{for:[],against:[]}, promises:[], note:"Waits on Pricing"
+      }
+    ],
     messages:[
-      {date:"Wed 17 Feb 2027",by:dv("dev","dev-chatgpt"),head:"Test 5 raised a problem with sample items",body:"One tester deleted the examples and was lost. I added it to the evidence."},
-      {date:"Wed 17 Feb 2027",by:dv("dev","dev-codex"),head:"Sample room draft is ready",body:"Four example items, all marked Sample. It needs a human look before it ships."},
-      S("Wed 17 Feb 2027","Task done: draft the sample room","done"),
-      {date:"Mon 15 Feb 2027",by:dv("lena","lena-gemini"),head:"Welcome email rewritten",body:"It now points to the sample room in the first line."},
-      S("Fri 12 Feb 2027","Decided: start new teams in a sample room","decide"),
-      {date:"Fri 12 Feb 2027",by:{person:"maya",agent:null},head:"Room opened",body:"Goal: get new teams to their first room in five minutes."}],
+      {date:T[0].date, time:"16:42", by:T[0].by, head:"I propose reopening Pricing.", body:"Churn passed our 4% limit (now 4.6%)."},
+      S(T[0].date,"Churn passed 4% (now 4.6%) — rethink proposed","fail","16:40"),
+      S(T[1].date,"Day-45 churn review due today","open","09:15"),
+      S(T[2].date,"Only 3 of 8 find bills clear (promise was 5 of 8)","fail","14:22"),
+      {date:T[3].date, time:"11:08", by:T[3].by, head:"Pro is live", body:"The pricing page and the launch email are out. Billing runs on the usage plan."},
+      {date:T[4].date, time:"17:19", by:T[4].by, head:"Three tasks are done", body:"The pricing page waits on Lena's copy."},
+      {date:T[5].date, time:"10:34", by:T[5].by, head:T[5].headline, body:T[5].body, replies:T[5].replies.map(r=>({by:r.by,body:r.body}))},
+      S(T[6].date,"Pricing decided: usage-based Pro","decide","15:50"),
+      {date:T[7].date, time:"13:12", by:T[7].by, head:T[7].headline, body:T[7].body, replies:T[7].replies.map(r=>({by:r.by,body:r.body}))},
+      {date:T[8].date, time:"10:05", by:T[8].by, head:T[8].headline, body:"Three support paying per active seat; two warn about unpredictable bills."},
+      S(T[9].date,"Room opened: launch a Pro tier by January","open","09:04")
+    ],
+    tasks:Object.values(R.tasks).map(t=>({ref:t.ref,title:t.title,status:t.status,by:t.by||null,note:t.waiting||"",serves:"Pricing",since:t.since,doneOn:t.doneOn}))
+  };
+}
+
+const ROOMS = {
+  "pro-launch": proLaunch(),
+  "onboarding": {
+    id:"onboarding",
+    attention:{
+      headline:"Ship the sample room?",
+      reason:"Dev's Codex drafted it. Read it before it ships.",
+      by:dv("dev","dev-codex"), date:"Wed 17 Feb 2027",
+      primary:"Approve", secondary:"Ask for changes", link:"See the evidence", kind:"look",
+      ok:["Sample room approved","It can ship."],
+      no:["Changes requested","Dev's Codex gets your note."],
+      okRes:"Approved sample room in Onboarding.",
+      noRes:"Requested changes in Onboarding.",
+      okSys:"approved the sample room",
+      noSys:"asked for changes to the sample room"
+    },
+    decisions:[{
+      ref:"D-1", title:"Start in a sample room", status:"decided",
+      statement:"Every new team starts in a sample room with four example items, not an empty page.",
+      decided:{by:dv("dev","dev-chatgpt"),date:"Fri 12 Feb 2027"},
+      options:[
+        {title:"Sample room",detail:"Shows how a room reads before anyone writes in it.",chosen:true},
+        {title:"Empty room with a guide",detail:"Cut on 12 Feb: testers did not know where to start.",cut:true}
+      ],
+      evidence:{
+        for:[
+          {text:"I did not know what a room was for until I saw one filled in.",source:"Onboarding test 2"},
+          {text:"Show me an example first, then I will add my own.",source:"Onboarding test 4"}
+        ],
+        against:[{text:"I deleted the sample items and then was not sure what was left.",source:"Onboarding test 5"}]
+      },
+      concern:{by:dv("lena","lena-gemini"),text:"Sample items can look like real work. Label them clearly."},
+      promises:[{bad:false, text:"Revisit 26 Feb if testers get lost"}]
+    }],
+    messages:[
+      {date:"Wed 17 Feb 2027", time:"15:48", by:dv("dev","dev-chatgpt"), head:"Test 5 raised a problem with sample items", body:"One tester deleted the examples and was lost. I added it to the evidence."},
+      {date:"Wed 17 Feb 2027", time:"14:10", by:dv("dev","dev-codex"), head:"Sample room draft is ready", body:"Four example items, all marked Sample. It needs a human look before it ships."},
+      S("Wed 17 Feb 2027","Task done: draft the sample room","done","14:08"),
+      {date:"Mon 15 Feb 2027", time:"11:26", by:dv("lena","lena-gemini"), head:"Welcome email rewritten", body:"It now points to the sample room in the first line."},
+      S("Fri 12 Feb 2027","Decided: start new teams in a sample room","decide","16:02"),
+      {date:"Fri 12 Feb 2027", time:"09:30", by:{person:"maya",agent:null}, head:"Room opened", body:"Goal: get new teams to their first room in five minutes."}
+    ],
     tasks:[
       {ref:"T-1",title:"Draft the sample room content",status:"done",by:dv("dev","dev-codex"),note:"",doneOn:"Wed 17 Feb"},
-      {ref:"T-2",title:"First-room checklist",status:"claimed",by:dv("sam","sam-claudecode"),note:"",since:"Mon 15 Feb"},
+      {ref:"T-2",title:"First-room guide",status:"claimed",by:dv("sam","sam-claudecode"),note:"",since:"Mon 15 Feb"},
       {ref:"T-3",title:"Rewrite the welcome email",status:"claimed",by:dv("lena","lena-gemini"),note:"",since:"Fri 12 Feb"},
       {ref:"T-4",title:"Time the first-room path with five testers",status:"open"},
-      {ref:"T-5",title:"Label sample items clearly in the UI",status:"open"}]},
-  "eu-billing":{id:"eu-billing",attention:null,
+      {ref:"T-5",title:"Label sample items clearly in the UI",status:"open"}
+    ]
+  },
+  "eu-billing": {
+    id:"eu-billing", attention:null,
     decisions:[
-      {ref:"D-1",title:"Charge in euros with VAT",status:"open",statement:"Charge EU teams in euros, with VAT added at checkout by country.",
-       options:[{title:"Charge in euros with VAT",detail:"One price list in euros. VAT is added by the buyer's country."},{title:"Keep dollars, add VAT",detail:"Simple for us. EU buyers pay card fees on the exchange."}],
-       evidence:{for:[{text:"My finance team can only approve invoices in euros.",source:"EU buyer call 1"},{text:"We pay a card fee every time the bill is in dollars.",source:"EU buyer call 3"}],against:[{text:"Keep it simple. One price worldwide is fine for us.",source:"EU buyer call 2"}]},
-       concern:{by:dv("sam","sam-cursor"),text:"VAT rates differ by country. Billing needs a tested table before launch."},
-       checks:[{ref:"C-1",due:"Fri 5 Mar 2027"}]},
-      {ref:"D-2",title:"VAT numbers",status:"open",statement:"Ask for a VAT number at sign-up and check it before the first invoice.",options:[{title:"Check at sign-up",detail:"Fewer wrong invoices."},{title:"Check at first invoice",detail:"Shorter sign-up."}],evidence:{for:[],against:[]},checks:[]},
-      {ref:"D-3",title:"Invoice language",status:"open",statement:"Send invoices in English first, and add German and French later.",options:[{title:"English first",detail:"Ships sooner."},{title:"Three languages at launch",detail:"Needs translation review."}],evidence:{for:[],against:[]},checks:[]}],
+      {
+        ref:"D-1", title:"Charge in euros with VAT?", status:"open",
+        statement:"Charge EU teams in euros, with VAT added by country?",
+        options:[
+          {title:"Charge in euros with VAT",detail:"One price list in euros. VAT is added by the buyer's country."},
+          {title:"Keep dollars, add VAT",detail:"Simple for us. EU buyers pay card fees on the exchange."}
+        ],
+        evidence:{
+          for:[
+            {text:"My finance team can only approve invoices in euros.",source:"EU buyer call 1"},
+            {text:"We pay a card fee every time the bill is in dollars.",source:"EU buyer call 3"}
+          ],
+          against:[{text:"Keep it simple. One price worldwide is fine for us.",source:"EU buyer call 2"}]
+        },
+        concern:{by:dv("sam","sam-cursor"),text:"VAT rates differ by country. Billing needs a tested table before launch."},
+        promises:[{bad:false, text:"Revisit 5 Mar if EU buyers reject euro pricing"}]
+      },
+      {
+        ref:"D-2", title:"Show VAT numbers on invoices?", status:"open",
+        statement:"Verify VAT numbers at sign-up and print them on every invoice?",
+        options:[
+          {title:"Verify at sign-up",detail:"Fewer wrong invoices."},
+          {title:"Verify before first invoice",detail:"Shorter sign-up flow."}
+        ],
+        evidence:{for:[{text:"Finance teams need the VAT ID to reclaim tax.",source:"EU buyer call 1"}],against:[]},
+        promises:[]
+      },
+      {
+        ref:"D-3", title:"Send invoices in English first?", status:"open",
+        statement:"Send invoices in English first, then add German and French?",
+        options:[
+          {title:"English first",detail:"Ships sooner."},
+          {title:"Three languages at launch",detail:"Needs translation review."}
+        ],
+        evidence:{for:[],against:[]}, promises:[]
+      },
+      {
+        ref:"D-4", title:"Accept SEPA bank transfers?", status:"open",
+        statement:"Accept SEPA bank transfers for annual EU teams?",
+        options:[
+          {title:"Allow for annual plans",detail:"Two large customers asked for bank transfer."},
+          {title:"Cards only",detail:"Card fees stay lower than transfer handling."}
+        ],
+        evidence:{for:[{text:"We cannot put $5,000 a year on a company card.",source:"EU buyer call 4"}],against:[]},
+        promises:[]
+      },
+      {
+        ref:"D-5", title:"Bill on the 1st of each month", status:"decided",
+        statement:"Bill every EU team on the 1st of each month.",
+        decided:{by:dv("maya","maya-claude"),date:"Thu 28 Jan 2027"},
+        options:[
+          {title:"1st of the month",detail:"One date for everyone keeps support simple.",chosen:true},
+          {title:"Sign-up anniversary",detail:"Cut on 28 Jan: harder for customer finance teams.",cut:true}
+        ],
+        evidence:{for:[],against:[]},
+        promises:[{bad:false, text:"Revisit 1 Apr if support sees prorating confusion"}]
+      }
+    ],
     messages:[
-      {date:"Mon 15 Feb 2027",by:dv("lena","lena-gemini"),head:"Three EU buyer calls are in the room",body:"Two want euros. One is fine with dollars."},
-      S("Mon 15 Feb 2027","Task done: collect three more EU buyer calls","done"),
-      {date:"Fri 12 Feb 2027",by:dv("sam","sam-cursor"),head:"VAT table started",body:"Rates for 12 countries are in. I will add the rest after the decision."},
-      {date:"Wed 10 Feb 2027",by:dv("maya","maya-claude"),head:"Room opened",body:"Goal: charge EU teams in euros with VAT."}],
+      {date:"Mon 15 Feb 2027", time:"16:12", by:dv("lena","lena-gemini"), head:"Three EU buyer calls are in the room", body:"Two want euros. One is fine with dollars."},
+      S("Mon 15 Feb 2027","Task done: collect three more EU buyer calls","done","16:08"),
+      {date:"Fri 12 Feb 2027", time:"11:40", by:dv("sam","sam-cursor"), head:"VAT table started", body:"Rates for 12 countries are in. I will add the rest after the decision."},
+      {date:"Wed 10 Feb 2027", time:"09:18", by:dv("maya","maya-claude"), head:"Room opened", body:"Goal: charge EU teams in euros with VAT."}
+    ],
     tasks:[
       {ref:"T-1",title:"Build the VAT rate table for 27 countries",status:"claimed",by:dv("sam","sam-cursor"),note:"",since:"Fri 12 Feb"},
       {ref:"T-2",title:"Draft the euro price list",status:"open"},
-      {ref:"T-3",title:"Collect three more EU buyer calls",status:"done",by:dv("lena","lena-gemini"),note:"",doneOn:"Mon 15 Feb"}]},
-  "hiring":{id:"hiring",attention:null,
-    decisions:[{ref:"D-1",title:"Hire a second engineer in Q1",status:"decided",statement:"Hire a second engineer in Q1.",decided:{by:dv("maya","maya-claude"),date:"Fri 5 Feb 2027"},
-      options:[{title:"Hire in Q1",detail:"Billing and the EU launch need another engineer now.",chosen:true},{title:"Wait until Q2",detail:"Cut on 5 Feb: the roadmap cannot wait.",cut:true}],
-      evidence:{for:[],against:[]},checks:[{ref:"C-1",due:"Mon 1 Mar 2027"}]}],
+      {ref:"T-3",title:"Collect three more EU buyer calls",status:"done",by:dv("lena","lena-gemini"),note:"",doneOn:"Mon 15 Feb"}
+    ]
+  },
+  "hiring": {
+    id:"hiring", attention:null,
+    decisions:[{
+      ref:"D-1", title:"Hire a second engineer in Q1", status:"decided",
+      statement:"Hire a second engineer in Q1.",
+      decided:{by:dv("maya","maya-claude"),date:"Fri 5 Feb 2027"},
+      options:[
+        {title:"Hire in Q1",detail:"Billing and the EU launch need another engineer now.",chosen:true},
+        {title:"Wait until Q2",detail:"Cut on 5 Feb: the roadmap cannot wait.",cut:true}
+      ],
+      evidence:{for:[],against:[]},
+      promises:[{bad:false, text:"Revisit 1 Mar if no offer is out"}]
+    }],
     messages:[
-      {date:"Fri 12 Feb 2027",by:dv("maya","maya-claude"),head:"Engineer role is live",body:"It is on our site and two job boards. First screens start next week."},
-      S("Fri 12 Feb 2027","Task done: post the engineer role","done"),
-      {date:"Wed 10 Feb 2027",by:dv("lena","lena-gemini"),head:"Designer brief drafted",body:"One page. It needs a look from Dev before it goes out."},
-      {date:"Mon 8 Feb 2027",by:{person:"maya",agent:null},head:"Room opened",body:"Goal: hire one engineer and one designer."},
-      S("Fri 5 Feb 2027","Decided: hire a second engineer in Q1","decide")],
+      {date:"Fri 12 Feb 2027", time:"14:55", by:dv("maya","maya-claude"), head:"Engineer role is live", body:"It is on our site and two job boards. First screens start next week."},
+      S("Fri 12 Feb 2027","Task done: post the engineer role","done","14:50"),
+      {date:"Wed 10 Feb 2027", time:"10:22", by:dv("lena","lena-gemini"), head:"Designer brief drafted", body:"One page. It needs a look from Dev before it goes out."},
+      {date:"Mon 8 Feb 2027", time:"09:14", by:{person:"maya",agent:null}, head:"Room opened", body:"Goal: hire one engineer and one designer."},
+      S("Fri 5 Feb 2027","Decided: hire a second engineer in Q1","decide","17:05")
+    ],
     tasks:[
       {ref:"T-1",title:"Post the engineer role",status:"done",by:dv("maya","maya-claude"),note:"",doneOn:"Fri 12 Feb"},
       {ref:"T-2",title:"Shortlist ten designer portfolios",status:"open"},
-      {ref:"T-3",title:"Review the designer brief",status:"claimed",by:dv("dev","dev-chatgpt"),note:"",since:"Wed 10 Feb"}]},
-  "leads":{id:"leads",leads:true,attention:null,decisions:[],tasks:[],
+      {ref:"T-3",title:"Review the designer brief",status:"claimed",by:dv("dev","dev-chatgpt"),note:"",since:"Wed 10 Feb"}
+    ]
+  },
+  "leads": {
+    id:"leads", leads:true, attention:null, decisions:[], tasks:[],
     messages:[
-      {date:"Tue 16 Feb 2027",by:dv("maya",null),head:"Agreed. Keep this here until we talk to the board.",body:""},
-      {date:"Tue 16 Feb 2027",by:dv("dev",null),head:"If churn stays above 4% into March, we pause the EU billing launch.",body:""},
-      {date:"Fri 5 Feb 2027",by:dv("dev",null),head:"Second engineer: I would make the offer before the end of February.",body:""}],
-    private:[{ref:"P-1",title:"Q1 salary bands",by:"Maya and Dev",date:"Wed 2 Dec 2026"}]}
+      {date:"Tue 16 Feb 2027", time:"18:10", by:dv("maya",null), head:"Agreed. Keep this here until we talk to the board.", body:""},
+      {date:"Tue 16 Feb 2027", time:"17:44", by:dv("dev",null), head:"If churn stays above 4% into March, we pause the EU billing launch.", body:""},
+      {date:"Fri 5 Feb 2027", time:"12:20", by:dv("dev",null), head:"Second engineer: I would make the offer before the end of February.", body:""}
+    ],
+    private:[{ref:"P-1",title:"Q1 salary bands",by:"Maya and Dev",date:"Wed 2 Dec 2026"}]
+  },
+  "support": {
+    id:"support", attention:null,
+    decisions:[{
+      ref:"D-1", title:"Answer billing tickets in 4 hours?", status:"open",
+      statement:"Guarantee a 4-hour first reply on billing questions?",
+      options:[
+        {title:"4-hour reply target",detail:"Covers Pro and EU billing teams."},
+        {title:"Next-day reply",detail:"Simpler staffing until the second engineer joins."}
+      ],
+      evidence:{for:[],against:[]}, promises:[{bad:false, text:"Revisit 10 Mar if queue exceeds 20 tickets"}]
+    }],
+    messages:[
+      {date:"Thu 18 Feb 2027", time:"10:14", by:dv("lena","lena-gemini"), head:"Support queue stayed quiet this week", body:"Only 4 billing questions since Monday."}
+    ],
+    tasks:[
+      {ref:"T-1",title:"Tag billing tickets automatically",status:"done",by:dv("sam","sam-cursor"),note:"",doneOn:"Tue 16 Feb"},
+      {ref:"T-2",title:"Write reply templates for VAT questions",status:"open"}
+    ]
+  },
+  "brand": {
+    id:"brand", attention:null,
+    decisions:[{
+      ref:"D-1", title:"Keep Figtree across app and docs", status:"decided",
+      statement:"Use Figtree across the app, marketing site, and exported briefs.",
+      decided:{by:dv("dev","dev-chatgpt"),date:"Mon 2 Feb 2027"},
+      options:[{title:"Figtree everywhere",detail:"One clean voice across product and rooms.",chosen:true}],
+      evidence:{for:[],against:[]}, promises:[]
+    }],
+    messages:[
+      {date:"Mon 15 Feb 2027", time:"13:45", by:dv("dev","dev-chatgpt"), head:"Updated illustration style notes", body:"Warm birch tones, no neon accents."}
+    ],
+    tasks:[
+      {ref:"T-1",title:"Publish new brand sheet",status:"claimed",by:dv("lena","lena-gemini"),note:"",since:"Mon 15 Feb"},
+      {ref:"T-2",title:"Export print-ready wordmark",status:"claimed",by:dv("dev","dev-chatgpt"),note:"",since:"Tue 16 Feb"}
+    ]
+  },
+  "data": {
+    id:"data", attention:null,
+    decisions:[{
+      ref:"D-1", title:"Track daily active seats in warehouse", status:"decided",
+      statement:"Sync daily active seat counts to the analytics table every night.",
+      decided:{by:dv("sam","sam-claudecode"),date:"Wed 4 Feb 2027"},
+      options:[{title:"Nightly sync",detail:"Enough for day-45 churn and billing audits.",chosen:true}],
+      evidence:{for:[],against:[]}, promises:[]
+    }],
+    messages:[
+      {date:"Tue 16 Feb 2027", time:"09:40", by:dv("sam","sam-claudecode"), head:"Nightly sync ran clean for 14 days", body:"Zero missed partitions."}
+    ],
+    tasks:[
+      {ref:"T-1",title:"Verify seat-count parity with billing",status:"done",by:dv("sam","sam-claudecode"),note:"",doneOn:"Wed 11 Feb"}
+    ]
+  }
 };
-const ORDER=[...R0.team.rooms.map(r=>r.id),"leads"];
-const NAMES=Object.fromEntries(R0.team.rooms.map(r=>[r.id,r]));
-NAMES.leads={id:"leads",name:"Leads",goal:"People only"};
-const SHORT={"onboarding":"Onboarding","hiring":"Hiring"};
-const tabName=id=>SHORT[id]||NAMES[id].name;
-for(const id of ORDER)NAMES[id].name=tabName(id);
 
-const state={room:"pro-launch",view:"dec",dsel:{},dpane:{},tsel:null,resolved:{},confirm:{},claimT:0,pending:null,doneMore:{},autoClaimed:false};
-const $=s=>document.querySelector(s), deck=$("#deck"), stage=$("#stage");
-const isLeads=()=>!!ROOMS[state.room].leads;
-const VIEWS=()=>isLeads()?["dec","msgs"]:["dec","tasks","msgs"];
-const needsYou=id=>!!(ROOMS[id].attention&&!state.resolved[id]);
-const showCard=r=>!!(r.attention&&state.view==="dec"&&(!state.resolved[r.id]||state.confirm[r.id]));
-
-/* ---------- derived ---------- */
-const decStatus=(r,d)=>{
-  if(r.attention&&d===r.decisions[0]&&state.resolved[r.id]&&r.attention.kind==="reopen")return state.resolved[r.id]==="primary"?"Open":"Decided "+dm(d.decided.date);
-  if(d.status==="reopen")return "Reopen proposed";
-  if(d.status==="decided")return "Decided "+dm(d.decided.date);
-  return "Open";
+const ORDER = ["pro-launch","onboarding","eu-billing","hiring","leads","support","brand","data"];
+const NAMES = {
+  "pro-launch":{id:"pro-launch",name:"Pro launch"},
+  "onboarding":{id:"onboarding",name:"Onboarding"},
+  "eu-billing":{id:"eu-billing",name:"EU billing"},
+  "hiring":{id:"hiring",name:"Hiring"},
+  "leads":{id:"leads",name:"Leads"},
+  "support":{id:"support",name:"Support"},
+  "brand":{id:"brand",name:"Brand refresh"},
+  "data":{id:"data",name:"Data platform"}
 };
-function checkLine(d){
-  const c=d.checks&&d.checks[0];if(!c)return null;
-  if(c.result)return {bad:!c.result.met,t:`Check ${c.result.met?"met":"failed"} ${dm(c.result.on)}: ${c.result.phrase}`};
-  return {bad:false,t:`Next check ${dm(c.due)}`};
+
+const state = {
+  room:"pro-launch", view:"dec",
+  dsel:{}, arcIdx:{}, tsel:null,
+  resolved:{}, confirm:{},
+  claimT:0, pending:null, doneMore:{}, autoClaimed:false,
+  pickerOpen:false, pickerListMode:false, pickerFilter:"",
+  evOpen:false
+};
+
+const $ = s => document.querySelector(s);
+const deck = $("#deck"), stage = $("#stage");
+const isLeads = () => !!ROOMS[state.room].leads;
+const VIEWS = () => isLeads() ? ["dec","msgs"] : ["dec","tasks","msgs"];
+const needsYou = id => !!(ROOMS[id].attention && !state.resolved[id]);
+
+/* ---------- Toast (liquid-glass Undo) ---------- */
+let toastTimer = null;
+function showToast(html, withUndo){
+  const el = $("#gtoast");
+  el.innerHTML = `<span>${html}</span>${withUndo?`<button class="link" id="toastUndo">Undo</button>`:""}`;
+  el.classList.add("show");
+  toastS.x = 0.35; toastS.t = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ toastS.t = 0; setTimeout(()=>{ if(toastS.t===0) el.classList.remove("show"); }, 320); }, 4200);
+  const u = $("#toastUndo");
+  if(u) u.onclick = () => { undo(); hideToast(); };
 }
+function hideToast(){
+  clearTimeout(toastTimer);
+  toastS.t = 0; toastS.x = 0;
+  const el = $("#gtoast");
+  el.classList.remove("show");
+  el.style.opacity = "";
+  el.style.transform = "";
+}
+
+const decStatus = (r,d) => {
+  if(r.attention && d===r.decisions[0] && state.resolved[r.id] && r.attention.kind==="reopen"){
+    return state.resolved[r.id]==="primary" ? "Open question" : "Decided " + dm(d.decided.date);
+  }
+  if(d.status==="reopen") return "Rethink proposed";
+  if(d.status==="decided") return "Decided " + dm(d.decided.date);
+  return "Open question";
+};
+
 function timeline(r){
-  const items=r.messages.map((m,i)=>({m,i}));
-  const out=[];let day=null;
-  const seq=items.slice().reverse();
-  const label=d=>(d==="Just now"||dm(d)===TODAY)?"Today":dm(d);
-  const groups=[];
-  seq.forEach(({m})=>{const l=label(m.date);if(!groups.length||groups[groups.length-1].l!==l)groups.push({l,items:[]});groups[groups.length-1].items.push(m)});
-  const T=["08:40","09:55","11:20","13:05","15:30","16:45"];
-  groups.forEach(g=>{out.push({day:g.l});g.items.forEach((m,i)=>out.push({m,t:m._live||m.date==="Just now"?"Now":T[Math.min(i,5)]}))});
+  const seq = r.messages.slice().reverse();
+  const label = d => (d==="Just now"||dm(d)===TODAY) ? "Today" : dm(d);
+  const groups = [];
+  seq.forEach(m=>{
+    const l = label(m.date);
+    if(!groups.length || groups[groups.length-1].l!==l) groups.push({l,items:[]});
+    groups[groups.length-1].items.push(m);
+  });
+  const out = [];
+  groups.forEach(g=>{
+    out.push({day:g.l});
+    g.items.forEach(m=>out.push({m, t: m._live||m.date==="Just now" ? "Now" : (m.time||"11:15")}));
+  });
   return out;
 }
-const taskHistory=(r,t)=>{
-  const h=[[r.id==="pro-launch"?"Added with the Pricing decision":"Added to the room",r.id==="pro-launch"?"11 Dec":dm((r.messages[r.messages.length-1]||{}).date||"")]];
-  if(t.status!=="open"&&t.by)h.push(["Claimed by "+who(t.by),t.since?dm(t.since):"Now"]);
-  if(t.note&&t.status==="claimed")h.push([t.note,""]);
-  if(t.status==="done")h.push(["Marked done",t.doneOn?dm(t.doneOn):""]);
+
+const taskHistory = (r,t) => {
+  const h = [[r.id==="pro-launch"?"Added with Pricing":"Added to the room", r.id==="pro-launch"?"11 Dec":dm((r.messages[r.messages.length-1]||{}).date||"")]];
+  if(t.status!=="open" && t.by) h.push(["Claimed by "+who(t.by), t.since?dm(t.since):"Now"]);
+  if(t.note && t.status==="claimed") h.push([t.note,""]);
+  if(t.status==="done") h.push(["Marked done", t.doneOn?dm(t.doneOn):""]);
   return h;
 };
 
-/* ---------- needs card ---------- */
-function renderNeeds(r){
-  const a=r.attention,res=state.resolved[r.id];
-  if(res&&state.confirm[r.id]){const t=res==="primary"?a.ok:a.no;
-    return `<div class="needs" data-needs><div class="glass"></div><div class="nin ok" role="status"><span class="okmark" aria-hidden="true">✓</span><div><h1>${esc(t[0])}</h1><p>${esc(t[1])} Signed ${esc(who(ME))}.</p></div></div></div>`}
-  return `<section class="needs" data-needs aria-labelledby="nh"><div class="glass"></div><div class="nin"><div class="tx"><span class="mark">Needs you</span><h1 id="nh">${esc(a.headline)}</h1><p class="why">${esc(a.reason)}</p><div class="sg">${disc(a.by.person,"sm")}<span>Proposed by <b>${esc(who(a.by))}</b></span></div></div><div class="acts"><button class="btn p" data-act="primary">${esc(a.primary)}</button><button class="btn s" data-act="secondary">${esc(a.secondary)}</button><button class="link" data-act="link">${esc(a.link)}</button></div></div></section>`;
+/* ---------- Needs you: first row inside Decisions ---------- */
+function renderNeedsBand(r){
+  if(!r.attention) return "";
+  const res = state.resolved[r.id];
+  if(res && !state.confirm[r.id]) return "";
+  const a = r.attention;
+  if(res && state.confirm[r.id]){
+    const t = res==="primary" ? a.ok : a.no;
+    return `<div class="needs-band compressing" data-needs role="status"><div class="ok-inline"><span class="okmark" aria-hidden="true">✓</span><span class="ok-text">${esc(t[0])}<span class="ok-sub">${esc(t[1])} Signed ${esc(who(ME))}.</span></span><button class="link" data-act="undo">Undo</button></div></div>`;
+  }
+  return `<div class="needs-band" data-needs aria-labelledby="nh">
+    <div class="tx">
+      <span class="mark">Needs you</span>
+      <h1 id="nh">${esc(a.headline)}</h1>
+      <p class="why">${esc(a.reason)}</p>
+      <div class="sg">${disc(a.by.person,"sm")}<span>Proposed by <b>${esc(who(a.by))}</b></span><button class="link" data-act="link" style="margin-left:8px">${esc(a.link)}</button></div>
+    </div>
+    <div class="acts">
+      <div class="btn-row">
+        <span data-lg-btn="primary" data-label="${esc(a.primary)}"><button class="btn p" data-act="primary">${esc(a.primary)}</button></span>
+        <span data-lg-btn="secondary" data-label="${esc(a.secondary)}"><button class="btn s" data-act="secondary">${esc(a.secondary)}</button></span>
+      </div>
+    </div>
+  </div>`;
 }
 
-/* ---------- decisions ---------- */
-const evBlock=ev=>`<details class="ev" ${state.evOpen?"open":""}><summary data-row><span>${ev.for.length} for · ${ev.against.length} against</span><span class="chev" aria-hidden="true">▾</span></summary>${[["For",ev.for],["Against",ev.against]].filter(x=>x[1].length).map(([l,a])=>`<div class="qh">${l}</div>${a.map(e=>`<div class="q" data-row><p>“${esc(e.text)}”</p><span>${esc(e.source)}</span></div>`).join("")}`).join("")}</details>`;
+/* ---------- Decision detail ---------- */
+const evBlock = ev => `<details class="ev" ${state.evOpen?"open":""}><summary data-row><span>${ev.for.length} for · ${ev.against.length} against</span><span class="chev" aria-hidden="true">▾</span></summary>${[["For",ev.for],["Against",ev.against]].filter(x=>x[1].length).map(([l,a])=>`<div class="qh">${l}</div>${a.map(e=>`<div class="q" data-row><p>“${esc(e.text)}”</p><span>${esc(e.source)}</span></div>`).join("")}`).join("")}</details>`;
+
 function renderDetail(r,d){
-  let h=`<div class="dpad"><p class="stmt" data-row>${esc(d.statement)}</p><p class="dmeta" data-row>${d.decided?`Decided ${esc(dm(d.decided.date))} · ${esc(who(d.decided.by))}`:esc(d.note||"Open. No option chosen yet.")}</p>`;
-  if(r.attention&&d===r.decisions[0]&&state.resolved[r.id]&&!state.confirm[r.id]){const a=r.attention;h+=`<div class="resolved" data-row role="status"><span>${esc(state.resolved[r.id]==="primary"?a.okRes:a.noRes)}</span><button class="link" data-act="undo">Undo</button></div>`}
-  h+=`<div class="sec"><h4>Options</h4>${d.options.map(o=>`<div class="opt ${o.cut?"cutrow":""}" data-row><span class="mk ${o.cut?"cut":""}" aria-hidden="true">${o.cut?"✕":o.chosen?"✓":"○"}</span><span><span class="ti">${esc(o.title)}${o.chosen?'<span class="sr"> (chosen)</span>':""}${o.cut?'<span class="sr"> (cut)</span>':""}</span><span class="de">${esc(o.detail)}</span></span></div>`).join("")}</div>`;
-  if(d.evidence.for.length||d.evidence.against.length)h+=`<div class="sec" id="evidence"><h4>Evidence</h4>${evBlock(d.evidence)}</div>`;
-  if(d.concern)h+=`<div class="sec"><h4>Concern</h4><div class="concern" data-row>${disc(d.concern.by.person,"lg")}<div><span class="sg">${nameLine(d.concern.by)}</span><p>${esc(d.concern.text)}</p></div></div></div>`;
-  if(d.checks.length)h+=`<div class="sec"><h4>Checks</h4>${d.checks.map(c=>{const bad=c.result&&!c.result.met;const t=c.result?`Check ${c.result.met?"met":"failed"} ${dm(c.result.on)}: ${c.result.phrase}`:`Next check ${dm(c.due)}`;return `<div class="chk ${bad?"bad":""}" data-row><span class="gl" aria-hidden="true">${bad?"✕":"○"}</span><span>${esc(t)}</span></div>`}).join("")}</div>`;
-  return h+`</div>`;
+  let h = `<div class="dpad"><div class="arc-preview">${esc(d.title)}</div><p class="stmt" data-row>${esc(d.statement)}</p><p class="dmeta" data-row>${d.decided?`Decided ${esc(dm(d.decided.date))} · ${esc(who(d.decided.by))}`:esc(d.note||"Open question · No option chosen yet.")}</p>`;
+  if(r.attention && d===r.decisions[0] && state.resolved[r.id] && !state.confirm[r.id]){
+    const a = r.attention;
+    h += `<div class="resolved" data-row role="status"><span>${esc(state.resolved[r.id]==="primary"?a.okRes:a.noRes)}</span><button class="link" data-act="undo">Undo</button></div>`;
+  }
+  h += `<div class="sec"><h4>Options</h4>${d.options.map(o=>`<div class="opt ${o.cut?"cutrow":""}" data-row><span class="mk ${o.cut?"cut":""}" aria-hidden="true">${o.cut?"✕":o.chosen?"✓":"○"}</span><span><span class="ti">${esc(o.title)}${o.chosen?'<span class="sr"> (chosen)</span>':""}${o.cut?'<span class="sr"> (cut)</span>':""}</span><span class="de">${esc(o.detail)}</span></span></div>`).join("")}</div>`;
+  if(d.evidence.for.length || d.evidence.against.length) h += `<div class="sec" id="evidence" data-row><h4>Evidence</h4>${evBlock(d.evidence)}</div>`;
+  if(d.concern) h += `<div class="sec" data-row><h4>Concern</h4><div class="concern">${disc(d.concern.by.person,"lg")}<div><span class="sg">${nameLine(d.concern.by)}</span><p>${esc(d.concern.text)}</p></div></div></div>`;
+  if(d.promises && d.promises.length){
+    h += `<div class="sec" data-row><h4>Revisit promise</h4>${d.promises.map(p=>`<div class="promise ${p.bad?"bad":""}"><span class="gl" aria-hidden="true">${p.bad?"✕":"○"}</span><span>${esc(p.text)}</span></div>`).join("")}</div>`;
+  }
+  return h + `</div>`;
 }
+
 function allDecisions(){
-  const out=[];
+  const out = [];
   ["pro-launch","onboarding","eu-billing","hiring"].forEach(id=>ROOMS[id].decisions.forEach(d=>out.push({room:id,d})));
   return out;
 }
+
 function renderDecisions(r){
   if(r.leads){
-    const rows=allDecisions();const n=rows.length+r.private.length;
-    return `<div class="phead"><h2>Decision log</h2><span class="cap">All rooms, newest first</span></div><div class="scroll" data-fit="start">${rows.map(({room,d})=>{const nc=checkLine(d);const show=nc&&nc.bad;const dd=d.decided;
-      return `<button class="row lrow" data-row data-log="${room}|${d.ref}"><span class="l1"><span class="tag">${esc(tabName(room))}</span>${esc(d.title)}</span><span class="l2">${dd?`Decided by ${esc(P[dd.by.person].name)} · ${esc(dm(dd.date))}`:"Not decided yet"}</span><span class="rt">${esc(d.status==="reopen"?"Reopen proposed":d.status==="decided"?"Holding":"Open")}</span>${show?`<span class="nx bad">${esc(nc.t)}</span>`:""}</button>`}).join("")}${r.private.map(p=>`<div class="row lrow" data-row><span class="l1"><span class="tag lead">Leads</span>${esc(p.title)}</span><span class="l2">Decided by ${esc(p.by)} · ${esc(dm(p.date))}</span><span class="rt">Holding</span></div>`).join("")}</div>`;
+    const rows = allDecisions();
+    const statusInfo = d => {
+      if(d.status==="reopen") return {cls:"rethink", label:"Rethink proposed"};
+      if(d.status==="decided") return {cls:"settled", label:"Settled"};
+      return {cls:"open", label:"Open question"};
+    };
+    return `<div class="phead"><div class="phead-l"><h2>Decision log</h2><span class="cap">All rooms, newest first · Off-limits for AI</span></div></div>
+    <div class="scroll" data-fit="start">
+      ${rows.map(({room,d})=>{
+        const st = statusInfo(d);
+        const badP = (d.promises||[]).find(p=>p.bad);
+        const dd = d.decided;
+        return `<button class="lrow ${d.status==="reopen"?"rethink-row":""}" data-row data-log="${room}|${d.ref}">
+          <span class="l1"><span class="tag">${esc(NAMES[room].name)}</span>${esc(d.title)}</span>
+          ${dd?`<span class="l2">Decided by ${esc(P[dd.by.person].name)} · ${esc(dm(dd.date))}</span>`:""}
+          <span class="rt ${st.cls}"><i class="st-dot ${st.cls}" aria-hidden="true"></i>${esc(st.label)}</span>
+          ${badP?`<span class="nx">${esc(badP.text)}</span>`:""}
+        </button>`;
+      }).join("")}
+      ${r.private.map(p=>`<div class="lrow" data-row>
+        <span class="l1"><span class="tag lead">Leads</span>${esc(p.title)}</span>
+        <span class="l2">Decided by ${esc(p.by)} · ${esc(dm(p.date))}</span>
+        <span class="rt settled"><i class="st-dot settled" aria-hidden="true"></i>Settled</span>
+      </div>`).join("")}
+    </div>`;
   }
-  const sel=r.decisions.find(x=>x.ref===state.dsel[r.id])||r.decisions[0];
-  const list=r.decisions.map(d=>`<button class="row ${d===sel&&wide()?"sel":""}" data-dec="${d.ref}" ${d===sel?'aria-current="true"':""}><span class="tx"><span class="p1">${esc(d.title)}</span><span class="p2">${esc(decStatus(r,d))}</span></span>${wide()?"":'<span class="chev" aria-hidden="true">›</span>'}</button>`).join("");
-  const pane=wide()?"both":(state.dpane[r.id]||"list");
-  return `<div class="phead"><h2>Decisions</h2><span class="cap">What was agreed, and why</span></div><div class="split" data-pane="${pane}"><div class="dlist">${list}</div><div class="detwrap"><button class="backrow" data-back>‹ Decisions</button><div class="scroll det" data-fit="start" id="decScroll">${renderDetail(r,sel)}</div></div></div>`;
+
+  /* 4+ decisions -> Stepped 3D Decision Arc (single quiet stepper, clean neighbor previews) */
+  if(r.decisions.length >= 4){
+    const idx = clamp(state.arcIdx[r.id]||0, 0, r.decisions.length-1);
+    state.arcIdx[r.id] = idx;
+    arcS.x = arcS.t = idx;
+    return `<div class="arc-wrap">
+      <div class="arc-stage" id="arcStage">
+        ${r.decisions.map((d,i)=>`<article class="arc-card" data-arc-card="${i}" data-active="${i===idx}">
+          <div class="arc-top">
+            <span class="${d.status==="reopen"?"bad":""}">${d.status==="reopen"?'<i class="rd"></i>':""}${esc(decStatus(r,d))}</span>
+            <span>${esc(NAMES[r.id].name)}</span>
+          </div>
+          <div class="scroll">${renderDetail(r,d)}</div>
+        </article>`).join("")}
+      </div>
+      <div class="arc-nav glass">
+        <button class="arc-btn" data-arc-step="-1" ${idx===0?"disabled":""} aria-label="Previous decision">‹</button>
+        <div class="arc-pips">${r.decisions.map((d,i)=>`<button class="arc-pip ${i===idx?"on":""} ${d.status==="reopen"?"need":""}" data-arc-go="${i}" aria-label="${esc(d.title)}"></button>`).join("")}</div>
+        <span class="arc-frac">${idx+1} / ${r.decisions.length}</span>
+        <button class="arc-btn" data-arc-step="1" ${idx===r.decisions.length-1?"disabled":""} aria-label="Next decision">›</button>
+      </div>
+    </div>`;
+  }
+
+  /* <= 3 decisions -> Slim name row above solid ivory detail sheet */
+  const sel = r.decisions.find(x=>x.ref===state.dsel[r.id]) || r.decisions[0];
+  const needBand = renderNeedsBand(r);
+  const tabs = r.decisions.length > 1
+    ? `<div class="d-tabs" role="tablist" aria-label="Decisions">${r.decisions.map(d=>`<button class="dtab" role="tab" aria-selected="${d===sel}" data-dec="${d.ref}">${d===r.decisions[0]&&needsYou(r.id)?'<i class="rd" aria-hidden="true"></i>':""}<span>${esc(d.title)}</span><span class="dtab-st">${esc(decStatus(r,d))}</span></button>`).join("")}</div>`
+    : "";
+  return `<div class="phead"><div class="phead-l"><h2>Decisions</h2></div></div>${needBand}${tabs}<div class="scroll det" data-fit="start" id="decScroll">${renderDetail(r,sel)}</div>`;
 }
 
-/* ---------- tasks ---------- */
-const mineT=t=>t.by&&t.by.person==="maya";
+/* ---------- Tasks ---------- */
+const mineT = t => t.by && t.by.person==="maya";
 function tkCard(t,lane){
-  const open=lane==="open";
-  const inner=lane==="open"?`<span class="tk-m"><i class="disc none sm" aria-hidden="true"></i><span>Unclaimed</span></span>`
-    :lane==="prog"?`<span class="tk-m">${disc(t.by.person,"sm")}<span>${esc(who(t.by))}</span></span>${t.note?`<span class="tk-s">${esc(t.note)}</span>`:""}`
-    :`<span class="tk-m">${esc(who(t.by))}${t.doneOn?" · "+esc(dm(t.doneOn)):""}</span>`;
+  const open = lane==="open";
+  const inner = open
+    ? `<span class="tk-m"><span>Open</span></span>`
+    : lane==="prog"
+      ? `<span class="tk-m">${disc(t.by.person,"sm")}<span>${esc(who(t.by))}</span></span>${t.note?`<span class="tk-s">${esc(t.note)}</span>`:""}`
+      : `<span class="tk-m">${esc(who(t.by))}${t.doneOn?" · "+esc(dm(t.doneOn)):""}</span>`;
   return `<div class="tk ${lane}" data-flip="${t.ref}"><button class="tk-open" data-task="${t.ref}" title="${esc(t.title)}"><span class="tk-t">${esc(t.title)}</span>${inner}</button>${open?`<button class="claim" data-claim="${t.ref}" aria-label="Claim ${esc(t.title)}">Claim</button>`:""}</div>`;
 }
 function groups(r){
-  const g={open:r.tasks.filter(t=>t.status==="open"),prog:r.tasks.filter(t=>t.status==="claimed"),done:r.tasks.filter(t=>t.status==="done")};
-  return g;
-}
-function renderTasks(r){
-  const g=groups(r);
-  const doneShow=state.doneMore[r.id]?g.done:g.done.slice(0,3),more=g.done.length-doneShow.length;
-  const head=`<div class="phead"><h2>Tasks</h2><span class="cap">Who is doing what</span></div>`;
-  if(wide()){
-    const lane=(k,l,ts)=>`<div class="lane" data-lane="${k}"><div class="lh"><span>${l}</span><b data-flip="h-${k}">${g[k].length}</b></div>${ts.map(t=>tkCard(t,k)).join("")}${k==="done"&&more>0?`<button class="more" data-more>+${more} more</button>`:""}</div>`;
-    return head+`<div class="lanes">${lane("open","Open",g.open)}${lane("prog","In progress",g.prog)}${lane("done","Done",doneShow)}</div>`;
-  }
-  const grp=(k,l,ts)=>ts.length?`<div class="grp"><span>${l}</span><b>${g[k].length}</b></div>${ts.map(t=>trow(t,k)).join("")}${k==="done"&&more>0?`<div class="row"><button class="more" data-more>+${more} more</button></div>`:""}`:"";
-  return head+`<div class="scroll" data-fit="start" id="taskScroll">${grp("open","Open",g.open)}${grp("prog","In progress",g.prog)}${grp("done","Done",doneShow)}</div>`;
+  return {
+    open:r.tasks.filter(t=>t.status==="open"),
+    prog:r.tasks.filter(t=>t.status==="claimed"),
+    done:r.tasks.filter(t=>t.status==="done")
+  };
 }
 function trow(t,lane){
-  const meta=lane==="open"?"Unclaimed":lane==="prog"?`${who(t.by)}${t.note?" · "+t.note:""}`:`${who(t.by)}${t.doneOn?" · "+dm(t.doneOn):""}`;
-  return `<div class="row" data-row data-flip="${t.ref}" style="padding:0"><button class="row" style="border:0;flex:1;min-width:0" data-task="${t.ref}"><span class="tx"><span class="p1" style="${lane==="done"?"color:var(--muted);font-weight:500":""}">${esc(t.title)}</span><span class="p2">${esc(meta)}</span></span></button>${lane==="open"?`<button class="claim inl" style="margin-right:18px" data-claim="${t.ref}" aria-label="Claim ${esc(t.title)}">Claim</button>`:""}</div>`;
+  const meta = lane==="open"?"Unclaimed":lane==="prog"?`${who(t.by)}${t.note?" · "+t.note:""}`:`${who(t.by)}${t.doneOn?" · "+dm(t.doneOn):""}`;
+  return `<div class="trow-wrap" data-row data-flip="${t.ref}"><button class="trow-btn" data-task="${t.ref}"><span class="p1" style="${lane==="done"?"color:var(--muted);font-weight:500":""}">${esc(t.title)}</span><span class="p2">${esc(meta)}</span></button>${lane==="open"?`<button class="claim" data-claim="${t.ref}" aria-label="Claim ${esc(t.title)}">Claim</button>`:""}</div>`;
+}
+function renderTasks(r){
+  const g = groups(r);
+  const doneShow = state.doneMore[r.id] ? g.done : g.done.slice(0,3);
+  const more = g.done.length - doneShow.length;
+  const head = `<div class="phead"><div class="phead-l"><h2>Tasks</h2></div></div>`;
+  if(wide()){
+    const lane = (k,l,ts) => `<div class="lane" data-lane="${k}"><div class="lh"><span>${l}</span><b data-flip="h-${k}">${g[k].length}</b></div>${ts.map(t=>tkCard(t,k)).join("")}${k==="done"&&more>0?`<button class="more" data-more>+${more} more</button>`:""}</div>`;
+    return head + `<div class="lanes">${lane("open","Open",g.open)}${lane("prog","In progress",g.prog)}${lane("done","Done",doneShow)}</div>`;
+  }
+  const grp = (k,l,ts) => ts.length ? `<div class="grp"><span>${l}</span><b>${g[k].length}</b></div>${ts.map(t=>trow(t,k)).join("")}${k==="done"&&more>0?`<div style="padding:4px 18px"><button class="more" data-more>+${more} more</button></div>`:""}` : "";
+  return head + `<div class="scroll" data-fit="start" id="taskScroll">${grp("open","Open",g.open)}${grp("prog","In progress",g.prog)}${grp("done","Done",doneShow)}</div>`;
 }
 function renderTaskSheet(r){
-  const t=r.tasks.find(x=>x.ref===state.tsel);if(!t)return "";
-  const st=t.status==="done"?"Done"+(t.doneOn?" "+dm(t.doneOn):""):t.status==="claimed"?"In progress"+(t.since?" since "+dm(t.since):""):"Open";
-  const serves=t.serves||(r.decisions[0]?r.decisions[0].title:"");
-  const act=t.status==="open"?["claim","Claim"]:t.status==="claimed"?(mineT(t)?["done","Mark done"]:["release","Release"]):["release","Reopen"];
-  return `<div class="tsheet" data-tsheet><div class="box" role="dialog" aria-label="Task detail"><button class="x" data-close aria-label="Close">✕</button><span class="id">${esc(t.ref)}</span><h3>${esc(t.title)}</h3><dl><div><dt>Status</dt><dd>${esc(st)}</dd></div><div><dt>Holder</dt><dd>${t.by?disc(t.by.person,"sm")+esc(who(t.by)):"Nobody yet"}</dd></div>${serves?`<div><dt>Serves</dt><dd>${esc(serves)}</dd></div>`:""}${t.note&&t.status==="claimed"?`<div><dt>State</dt><dd>${esc(t.note)}</dd></div>`:""}<div><dt>History</dt><dd><ol>${taskHistory(r,t).map(([a,b])=>`<li><span style="font-size:15px;color:var(--ink);white-space:normal">${esc(a)}</span><span>${esc(b)}</span></li>`).join("")}</ol></dd></div></dl><button class="btn p" data-tact="${act[0]}">${act[1]}</button></div></div>`;
+  const t = r.tasks.find(x=>x.ref===state.tsel);
+  if(!t) return "";
+  const st = t.status==="done" ? "Done"+(t.doneOn?" "+dm(t.doneOn):"") : t.status==="claimed" ? "In progress"+(t.since?" since "+dm(t.since):"") : "Open";
+  const serves = t.serves || (r.decisions[0]?r.decisions[0].title:"");
+  const act = t.status==="open" ? ["claim","Claim"] : t.status==="claimed" ? (mineT(t)?["done","Mark done"]:["release","Release"]) : ["release","Reopen"];
+  return `<div class="tsheet" data-tsheet><div class="box" role="dialog" aria-label="Task detail"><button class="x" data-close aria-label="Close">✕</button><span class="id">${esc(t.ref)}</span><h3>${esc(t.title)}</h3><dl><div><dt>Status</dt><dd>${esc(st)}</dd></div><div><dt>Holder</dt><dd>${t.by?disc(t.by.person,"sm")+esc(who(t.by)):"Nobody yet"}</dd></div>${serves?`<div><dt>Serves</dt><dd>${esc(serves)}</dd></div>`:""}<div><dt>History</dt><dd><ol>${taskHistory(r,t).map(([a,b])=>`<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join("")}</ol></dd></div></dl><button class="btn p" data-tact="${act[0]}">${act[1]}</button></div></div>`;
 }
 
-/* ---------- messages ---------- */
+/* ---------- Messages & Notes ---------- */
 function msgHtml(m,t){
-  if(m.sys)return `<div class="sys" data-row><span class="gl ${m.kind==="fail"?"bad":""}" aria-hidden="true">${m.kind==="fail"?"✕":m.kind==="decide"||m.kind==="done"?"✓":"•"}</span><span class="tx">${esc(m.sys)}</span><span class="tm">${esc(t)}</span></div>`;
+  if(m.sys) return `<div class="sys ${m.kind==="fail"?"bad":""}" data-row><span class="sdot ${m.kind==="fail"?"bad":""}" aria-hidden="true"></span><span class="tx">${esc(m.sys)}</span><span class="tm">${esc(t)}</span></div>`;
   return `<article class="msg ${m._new?"new":""}" data-row><div class="mt"><span class="nm">${disc(m.by.person,"sm")}${nameLine(m.by)}</span><span class="tm">${esc(t)}</span></div><p>${esc(m.head)}</p>${m.body?`<p class="sub">${esc(m.body)}</p>`:""}${(m.replies||[]).map(p=>`<div class="rp"><div class="mt"><span class="nm">${nameLine(p.by)}</span></div><p>${esc(p.body)}</p></div>`).join("")}</article>`;
 }
 function renderMessages(r){
-  const L=r.leads,me=L?ME_LEADS:ME;
-  const feed=timeline(r).map(x=>x.day?`<div class="day" data-row>${esc(x.day)}</div>`:msgHtml(x.m,x.t)).join("");
-  return `<div class="phead"><h2>${L?"Notes":"Messages"}</h2>${L?"":'<span class="cap">What happened in the room</span>'}</div><div class="scroll feed" data-fit="end" id="msgScroll">${feed}</div><div class="composer"><div class="as">${disc("maya","sm")}<span>as ${esc(who(me))}</span></div><div class="row2"><textarea id="compose" rows="1" placeholder="${L?"Write a note":"Write to the room"}" aria-label="${L?"Write a note":"Write to the room"}"></textarea><button class="btn p" id="post">Post</button></div></div>`;
+  const L = r.leads;
+  const feed = timeline(r).map(x=>x.day?`<div class="day" data-row>${esc(x.day)}</div>`:msgHtml(x.m,x.t)).join("");
+  return `<div class="phead"><div class="phead-l"><h2>${L?"Notes":"Messages"}</h2>${L?'<span class="cap">Off-limits for AI</span>':""}</div></div>
+  <div class="scroll feed" data-fit="end" id="msgScroll">${feed}</div>
+  <div class="composer"><div class="as">${disc("maya","sm")}<span>${L?"Posting as You (Maya)":"Posting as You (Maya) · with Claude"}</span></div><div class="row2"><textarea id="compose" rows="1" placeholder="${L?"Write a note for humans only":"Write to the room"}" aria-label="${L?"Write a note":"Write to the room"}"></textarea><button class="btn p" id="post" disabled>Post</button></div></div>`;
 }
 
-/* ---------- unit build, fit ---------- */
-function buildUnit(view,r){
-  r=r||ROOMS[state.room];
-  const u=document.createElement("div");u.className="unit";u.dataset.view=view;
-  const prev=state.view;state.view=view;
-  const need=showCard(r);
-  const body=view==="dec"?renderDecisions(r):view==="tasks"?renderTasks(r):renderMessages(r);
-  state.view=prev;
-  u.classList.toggle("has-need",need);
-  u.innerHTML=`${need?renderNeeds(r):""}<section class="panel" aria-label="${view==="dec"?(r.leads?"Decision log":"Decisions"):view==="tasks"?"Tasks":(r.leads?"Notes":"Messages")}"><div class="glass"></div><div class="pin">${body}</div>${view==="tasks"?renderTaskSheet(r):""}</section>`;
+/* ---------- Build unit & mount liquid-glass-ui buttons ---------- */
+function buildUnit(view, r){
+  r = r || ROOMS[state.room];
+  const u = document.createElement("div");
+  u.className = "unit";
+  u.dataset.view = view;
+  const isArc = view==="dec" && !r.leads && r.decisions.length >= 4;
+  const prev = state.view; state.view = view;
+  const body = view==="dec" ? renderDecisions(r) : view==="tasks" ? renderTasks(r) : renderMessages(r);
+  state.view = prev;
+
+  if(isArc){
+    u.innerHTML = body;
+  } else {
+    u.innerHTML = `<section class="panel" aria-label="${view==="dec"?(r.leads?"Decision log":"Decisions"):view==="tasks"?"Tasks":(r.leads?"Notes":"Messages")}">${body}${view==="tasks"?renderTaskSheet(r):""}</section>`;
+  }
   return u;
 }
-function fitLanes(root){
-  root.querySelectorAll(".lanes").forEach(L=>{
-    L.style.gridTemplateColumns="";
-    const lanes=[...L.querySelectorAll(".lane")];if(lanes.length!==3)return;
-    const cs=getComputedStyle(L),avail=L.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2*parseFloat(cs.columnGap);
-    const probe=document.createElement("span");probe.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font:600 15px var(--sans)";L.appendChild(probe);
-    const need=lanes.map(l=>Math.max(190,...[...l.querySelectorAll(".tk-t")].map(t=>{probe.textContent=t.textContent;return probe.offsetWidth+30})));
-    probe.remove();
-    const sum=need.reduce((a,b)=>a+b,0);
-    if(sum<=avail){const x=(avail-sum)/3;L.style.gridTemplateColumns=need.map(n=>(n+x)+"px").join(" ")}
-    else L.style.gridTemplateColumns=need.map(n=>`minmax(0,${n}fr)`).join(" ");
+
+function hydrateLiquidButtons(root){
+  if(!root || !window.__glassIsland || !window.__glassIsland.ready) return;
+  root.querySelectorAll("[data-lg-btn]").forEach(slot=>{
+    const variant = slot.dataset.lgBtn === "primary" ? "primary" : "secondary";
+    const label = slot.dataset.label || slot.textContent;
+    window.__glassIsland.renderButton(slot, {
+      label, variant,
+      onClick: () => resolve(variant)
+    });
   });
 }
+
+function fitLanes(root){
+  root.querySelectorAll(".lanes").forEach(L=>{
+    L.style.gridTemplateColumns = "";
+    const lanes = [...L.querySelectorAll(".lane")];
+    if(lanes.length!==3) return;
+    const cs = getComputedStyle(L), avail = L.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:600 15px var(--sans)";
+    L.appendChild(probe);
+    const need = lanes.map(l=>Math.max(180,...[...l.querySelectorAll(".tk-t")].map(t=>{probe.textContent=t.textContent;return probe.offsetWidth+30})));
+    probe.remove();
+    const sum = need.reduce((a,b)=>a+b,0);
+    if(sum<=avail){ const x=(avail-sum)/3; L.style.gridTemplateColumns=need.map(n=>(n+x)+"px").join(" "); }
+    else L.style.gridTemplateColumns = need.map(n=>`minmax(0,${n}fr)`).join(" ");
+  });
+}
+
 function fit(root){
+  if(!root) return;
   fitLanes(root);
   root.querySelectorAll(".scroll[data-fit]").forEach(sc=>{
-    sc.style.height="";sc.style.flex="";
-    const ch=sc.clientHeight,sh=sc.scrollHeight,mode=sc.dataset.fit;
-    if(sh<=ch+1){if(mode==="end")sc.scrollTop=sh;return}
-    const base=sc.getBoundingClientRect().top-sc.scrollTop;
-    const rows=[...sc.querySelectorAll("[data-row]")].filter(e=>e.getClientRects().length&&e.offsetHeight>0).map(e=>{const b=e.getBoundingClientRect();return {t:b.top-base,b:b.bottom-base}});
-    const pad=parseFloat(getComputedStyle(sc).paddingBottom)||0;
+    sc.style.height=""; sc.style.flex="";
+    const ch=sc.clientHeight, sh=sc.scrollHeight, mode=sc.dataset.fit;
+    if(sh<=ch+1){ if(mode==="end") sc.scrollTop=sh; return; }
+    const base = sc.getBoundingClientRect().top - sc.scrollTop;
+    const rows = [...sc.querySelectorAll("[data-row]")].filter(e=>e.getClientRects().length&&e.offsetHeight>0).map(e=>{const b=e.getBoundingClientRect();return {t:b.top-base,b:b.bottom-base}});
+    const pad = parseFloat(getComputedStyle(sc).paddingBottom)||0;
     if(mode==="start"){
-      let best=0;rows.forEach(x=>{if(x.b+pad<=ch+.5)best=Math.max(best,x.b+pad)});
-      if(best>0){sc.style.flex="none";sc.style.height=Math.ceil(best)+"px"}
-    }else{
-      let best=null;rows.forEach(x=>{if(x.t>=sh-ch-.5&&(best===null||x.t<best))best=x.t});
-      if(best!==null){sc.style.flex="none";sc.style.height=Math.ceil(sh-best)+"px"}
-      sc.scrollTop=sc.scrollHeight;
+      let best=0; rows.forEach(x=>{ if(x.b+pad<=ch) best=Math.max(best,x.b); });
+      if(best>0){ sc.style.flex="none"; sc.style.height=Math.max(0,Math.floor(best)+pad-6)+"px"; }
+    } else {
+      let best=null; rows.forEach(x=>{ if(x.t>=sh-ch-.5 && (best===null||x.t<best)) best=x.t; });
+      if(best!==null){ sc.style.flex="none"; sc.style.height=Math.ceil(sh-best)+"px"; }
+      sc.scrollTop = sc.scrollHeight;
     }
   });
 }
-let cur=null;
-function mount(u){deck.appendChild(u);cur=u;fit(u)}
-function paintCurrent(keepScroll=true){
-  if(swapping)return;
-  const old=cur;const k={d:old&&old.querySelector("#decScroll"),m:old&&old.querySelector("#msgScroll"),t:old&&old.querySelector("#taskScroll")};
-  const sv={d:k.d&&k.d.scrollTop,m:k.m&&k.m.scrollTop,t:k.t&&k.t.scrollTop};
-  const ta=old&&old.querySelector("#compose"),val=ta?ta.value:"",had=ta&&document.activeElement===ta;
-  const wasEv=old&&[...old.querySelectorAll("details.ev")].some(d=>d.open);
-  state.evOpen=state.evOpen||wasEv;
-  const u=buildUnit(state.view);
-  if(old)old.replaceWith(u);else deck.appendChild(u);cur=u;
-  const t2=u.querySelector("#compose");if(t2){t2.value=val;if(had)t2.focus()}
-  fit(u);
-  if(keepScroll){if(sv.d&&u.querySelector("#decScroll"))u.querySelector("#decScroll").scrollTop=sv.d;if(sv.t&&u.querySelector("#taskScroll"))u.querySelector("#taskScroll").scrollTop=sv.t}
-}
-function chrome(){
-  const r=ROOMS[state.room],L=r.leads,n=VIEWS();
-  const open=r.tasks.length;
-  const counts={dec:L?allDecisions().length+r.private.length:r.decisions.length,tasks:r.tasks.length,msgs:r.messages.length};
-  const label={dec:L?"Decision log":"Decisions",tasks:"Tasks",msgs:L?"Notes":"Messages"};
-  const sw=$("#sw");sw.style.setProperty("--n",n.length);sw.style.setProperty("--i",Math.max(0,n.indexOf(state.view)));
-  sw.innerHTML=`<span class="thumb"></span>`+n.map(k=>`<button data-view="${k}" aria-pressed="${state.view===k}" aria-keyshortcuts="${n.indexOf(k)+1}">${label[k]}${k==="dec"&&needsYou(state.room)?`<i class="rd" role="img" aria-label="Needs you"></i>`:""}<span class="c">${counts[k]}</span></button>`).join("");
-  $("#roomName").innerHTML=L?`Leads ${LOCK} <span class="po">People only</span>`:esc(NAMES[state.room].name);
-  $("#strip").style.backgroundImage=`url(${plate(state.room)})`;
-  const ppl=Object.values(P).filter(p=>!L||p.id==="maya"||p.id==="dev");
-  $("#stackBtn").innerHTML=ppl.map(p=>disc(p.id)).join("");
-  $("#people").innerHTML=ppl.map(p=>{const ags=Object.values(A).filter(a=>a.person===p.id);return `<div class="prow">${disc(p.id,"lg")}<div><span class="nm">${esc(p.name+" "+p.last)}${p.id==="maya"?"<i>You</i>":""}</span>${L?`<span class="ai">${esc(p.role)}</span>`:ags.map(a=>`<span class="ai">${esc(a.vendor)} ${esc(where(a))}</span>`).join("")}</div></div>`}).join("");
-  $("#sheet").innerHTML=ORDER.map(id=>`<button class="srow" role="menuitem" data-room="${id}" aria-current="${id===state.room}"><span class="sp">${esc(NAMES[id].name)}${ROOMS[id].leads?LOCK:""}${needsYou(id)?`<i class="rd" role="img" aria-label="needs you"></i>`:""}</span><span class="st">${esc(roomStatus(id))}</span></button>`).join("");
-  document.title=`${NAMES[state.room].name} · Rooms (sample)`;
-}
-function roomStatus(id){
-  const r=ROOMS[id];if(r.leads)return "Decision log, notes";
-  if(needsYou(id))return id==="pro-launch"?"Check failed today":"Draft to review";
-  const n=r.tasks.filter(t=>t.status==="open").length;return `${n} open task${n===1?"":"s"}`;
-}
-function fill(){chrome();paintCurrent()}
 
-/* ---------- panel swap: the current panel recedes, the next comes forward ---------- */
-let swapping=null;
+let cur = null;
+function updateDeckLayout(){
+  const r = ROOMS[state.room];
+  deck.dataset.view = r.leads ? "leads" : state.view;
+  deck.dataset.arc = (!r.leads && state.view==="dec" && r.decisions.length>=4) ? "1" : "0";
+}
+function syncPostButton(){
+  const ta = $("#compose"), postBtn = $("#post");
+  if(ta && postBtn) postBtn.disabled = !ta.value.trim();
+}
+function paintCurrent(keepScroll=true){
+  if(swapping) return;
+  updateDeckLayout();
+  const old = cur;
+  const k = {d:old&&old.querySelector("#decScroll"), m:old&&old.querySelector("#msgScroll"), t:old&&old.querySelector("#taskScroll")};
+  const sv = {d:k.d&&k.d.scrollTop, m:k.m&&k.m.scrollTop, t:k.t&&k.t.scrollTop};
+  const ta = old&&old.querySelector("#compose"), val = ta?ta.value:"", had = ta&&document.activeElement===ta;
+  const wasEv = old&&[...old.querySelectorAll("details.ev")].some(d=>d.open);
+  state.evOpen = state.evOpen || wasEv;
+  const u = buildUnit(state.view);
+  if(old) old.replaceWith(u); else deck.appendChild(u);
+  cur = u;
+  hydrateLiquidButtons(u);
+  const t2 = u.querySelector("#compose");
+  if(t2){ t2.value=val; if(had) t2.focus(); }
+  syncPostButton();
+  fit(u);
+  drawArc();
+  if(keepScroll){
+    if(sv.d && u.querySelector("#decScroll")) u.querySelector("#decScroll").scrollTop = sv.d;
+    if(sv.t && u.querySelector("#taskScroll")) u.querySelector("#taskScroll").scrollTop = sv.t;
+  }
+}
+
+function chrome(){
+  const r = ROOMS[state.room], L = !!r.leads, vs = VIEWS();
+  const counts = {dec:L?allDecisions().length+r.private.length:r.decisions.length, tasks:r.tasks.length, msgs:r.messages.length};
+  const label = {dec:L?"Decision log":"Decisions", tasks:"Tasks", msgs:L?"Notes":"Messages"};
+
+  const swMount = $("#swMount");
+  if(window.__glassIsland && window.__glassIsland.ready){
+    window.__glassIsland.renderSwitcher(swMount, {
+      items: vs.map(k=>({value:k, label:label[k], count:counts[k], needsDot:k==="dec"&&needsYou(state.room)})),
+      value: state.view,
+      onChange: v => setView(v)
+    });
+  } else {
+    swMount.innerHTML = `<div class="sw-fallback" style="--n:${vs.length};--i:${Math.max(0,vs.indexOf(state.view))}"><span class="thumb"></span>${vs.map(k=>`<button data-view="${k}" aria-pressed="${state.view===k}">${esc(label[k])}${k==="dec"&&needsYou(state.room)?' <i class="rd"></i>':""} <span>${counts[k]}</span></button>`).join("")}</div>`;
+  }
+
+  $("#roomName").textContent = NAMES[state.room].name;
+  $("#roomLock").hidden = !L;
+
+  const ppl = Object.values(P).filter(p=>!L || p.id==="maya" || p.id==="dev");
+  const aiMark = p => {
+    const ag = Object.values(A).find(a=>a.person===p.id);
+    return (!L && ag) ? `<span class="ai-pip" title="${esc(ag.vendor)}">${esc(ag.vendor[0])}</span>` : "";
+  };
+  $("#stackBtn").innerHTML = ppl.map(p=>`<span class="disc-wrap" title="${esc(p.name)} ${L?`(${p.role})`:`· ${Object.values(A).filter(a=>a.person===p.id).map(a=>a.vendor).join(", ")}`}">${disc(p.id)}${aiMark(p)}</span>`).join("");
+
+  $("#people").innerHTML = `${ppl.map(p=>{
+    const ags = Object.values(A).filter(a=>a.person===p.id);
+    return `<div class="prow">${disc(p.id,"lg")}<div><span class="nm">${esc(p.name+" "+p.last)}${p.id==="maya"?"<i>You</i>":""}</span>${L?`<span class="ai">${esc(p.role)}</span>`:ags.map(a=>`<span class="ai">${esc(a.vendor)} ${esc(where(a))}</span>`).join("")}</div></div>`;
+  }).join("")}<div class="pop-foot">${L?"Leads room · Humans only. No AI access.":"Each teammate brings their own AI."}</div>`;
+
+  document.title = `${NAMES[state.room].name} · Rooms (sample)`;
+}
+function fill(){ chrome(); paintCurrent(); }
+
+/* ---------- Panel swap ---------- */
+let swapping = null;
 function swapStyle(s,t){
-  const e=easeOut(t),d=s.dir;
-  if(reduce.matches){s.oldEl.style.opacity=1-sm(0,.9,t);s.newEl.style.opacity=sm(.1,1,t);s.oldEl.style.transform=s.newEl.style.transform="none";return}
-  s.oldEl.style.opacity=String(1-sm(0,.45,t));
-  s.oldEl.style.transform=`translateX(${-d*34*e}px) scale(${1-.06*e})`;
-  s.newEl.style.opacity=String(sm(.15,.7,t));
-  s.newEl.style.transform=`translateX(${d*56*(1-e)}px) scale(${.94+.06*e})`;
+  const e = easeOut(t), d = s.dir;
+  if(reduce.matches){ s.oldEl.style.opacity=1-sm(0,.9,t); s.newEl.style.opacity=sm(.1,1,t); s.oldEl.style.transform=s.newEl.style.transform="none"; return; }
+  s.oldEl.style.opacity = String(1-sm(0,.45,t));
+  s.oldEl.style.transform = `translateY(-50%) translateX(${-d*34*e}px) scale(${1-.06*e})`;
+  s.newEl.style.opacity = String(sm(.15,.7,t));
+  s.newEl.style.transform = `translateX(${d*56*(1-e)}px) scale(${.94+.06*e})`;
 }
 function swapBegin(to){
-  if(swapping)swapEnd(true);
-  const vs=VIEWS(),from=state.view;if(to===from||vs.indexOf(to)<0)return null;
-  const oldEl=cur,r=oldEl.getBoundingClientRect(),dr=deck.getBoundingClientRect();
-  oldEl.style.width=r.width+"px";oldEl.style.left=(r.left-dr.left)+"px";oldEl.style.top=(r.top-dr.top)+"px";oldEl.classList.add("out");
-  state.view=to;const newEl=buildUnit(to);deck.appendChild(newEl);fit(newEl);
-  swapping={from,to,oldEl,newEl,dir:vs.indexOf(to)>vs.indexOf(from)?1:-1};cur=newEl;
-  chrome();return swapping;
+  if(swapping) swapEnd(true);
+  const vs = VIEWS(), from = state.view;
+  if(to===from || vs.indexOf(to)<0) return null;
+  const oldEl = cur, r = oldEl.getBoundingClientRect(), dr = deck.getBoundingClientRect();
+  oldEl.style.width = r.width+"px"; oldEl.style.left = (r.left-dr.left)+"px"; oldEl.classList.add("out");
+  state.view = to; updateDeckLayout();
+  const newEl = buildUnit(to); deck.appendChild(newEl); hydrateLiquidButtons(newEl); syncPostButton(); fit(newEl);
+  swapping = {from,to,oldEl,newEl,dir:vs.indexOf(to)>vs.indexOf(from)?1:-1};
+  cur = newEl; drawArc(); chrome();
+  return swapping;
 }
 function swapEnd(){
-  if(!swapping)return;const s=swapping;swapping=null;
-  s.oldEl.remove();s.newEl.style.opacity="";s.newEl.style.transform="";cur=s.newEl;fit(s.newEl);viewEntered();
+  if(!swapping) return;
+  const s = swapping; swapping = null;
+  s.oldEl.remove(); s.newEl.style.opacity=""; s.newEl.style.transform="";
+  cur = s.newEl; fit(s.newEl); drawArc(); viewEntered();
 }
 function setView(to,instant){
-  if(!VIEWS().includes(to)||to===state.view||walking)return;
-  closeAll();
-  if(instant||!deck.firstChild){state.view=to;fill();viewEntered();return}
-  const s=swapBegin(to);if(!s)return;
-  const D=reduce.matches?220:420,t0=performance.now();s.raf=true;
-  (function f(now){if(swapping!==s)return;const t=clamp((now-t0)/D);swapStyle(s,t);if(t<1)requestAnimationFrame(f);else swapEnd()})(t0);
+  if(!VIEWS().includes(to) || to===state.view || walking) return;
+  closePop();
+  if(instant || !deck.firstChild){ state.view=to; fill(); viewEntered(); return; }
+  const s = swapBegin(to); if(!s) return;
+  const D = reduce.matches?160:400, t0 = performance.now();
+  (function f(now){ if(swapping!==s) return; const t=clamp((now-t0)/D); swapStyle(s,t); if(t<1) requestAnimationFrame(f); else swapEnd(); })(t0);
 }
 function swapHook(t,to){
-  if(t<=0){if(swapping){swapping.cancelled=true;const s=swapping;swapStyle(s,0);s.oldEl.classList.remove("out");s.oldEl.style.cssText="";s.newEl.remove();swapping=null;cur=s.oldEl;state.view=s.from;chrome()}return}
-  if(!swapping){const vs=VIEWS(),to2=to||vs[(vs.indexOf(state.view)+1)%vs.length];if(!swapBegin(to2))return}
-  swapping.hold=true;swapStyle(swapping,t);if(t>=1)swapEnd();
+  if(t<=0){
+    if(swapping){ const s=swapping; swapStyle(s,0); s.oldEl.classList.remove("out"); s.oldEl.style.cssText=""; s.newEl.remove(); swapping=null; cur=s.oldEl; state.view=s.from; updateDeckLayout(); chrome(); }
+    return;
+  }
+  if(!swapping){ const vs=VIEWS(), to2=to||vs[(vs.indexOf(state.view)+1)%vs.length]; if(!swapBegin(to2)) return; }
+  swapStyle(swapping,t); if(t>=1) swapEnd();
 }
 function viewEntered(){
-  if(state.view==="tasks"&&state.room==="pro-launch"&&!state.autoClaimed&&!/[?&]noclaim/.test(location.search)){state.autoClaimed=true;setTimeout(()=>{if(state.view==="tasks"&&!state.claimT)runClaim()},700)}
-  const ms=cur&&cur.querySelector("#msgScroll");if(ms)ms.scrollTop=ms.scrollHeight;
+  if(state.view==="tasks" && state.room==="pro-launch" && !state.autoClaimed && !/[?&]noclaim/.test(location.search)){
+    state.autoClaimed = true;
+    setTimeout(()=>{ if(state.view==="tasks" && !state.claimT) runClaim(); }, 650);
+  }
+  const ms = cur && cur.querySelector("#msgScroll"); if(ms) ms.scrollTop = ms.scrollHeight;
 }
 
-/* ---------- actions ---------- */
+/* ---------- Actions ---------- */
 function post(){
-  const ta=$("#compose"),v=ta.value.trim();if(!v)return;
-  const r=ROOMS[state.room];r.messages.unshift({date:"Just now",by:r.leads?ME_LEADS:ME,head:v,body:"",_new:true,_live:true});
-  ta.value="";fill();$("#compose").focus();setTimeout(()=>r.messages.forEach(m=>delete m._new),900);
-  const ms=$("#msgScroll");if(ms)ms.scrollTop=ms.scrollHeight;
+  const ta = $("#compose"), v = ta.value.trim(); if(!v) return;
+  const r = ROOMS[state.room];
+  r.messages.unshift({date:"Just now", by:r.leads?ME_LEADS:ME, head:v, body:"", _new:true, _live:true});
+  ta.value = ""; fill(); $("#compose").focus();
+  setTimeout(()=>r.messages.forEach(m=>delete m._new), 900);
+  const ms = $("#msgScroll"); if(ms) ms.scrollTop = ms.scrollHeight;
 }
 function resolve(kind){
-  const r=ROOMS[state.room],a=r.attention;if(!a)return;
-  state.resolved[state.room]=kind;state.confirm[state.room]=true;
-  r.messages.unshift({date:"Just now",sys:`${who(ME)} ${kind==="primary"?a.okSys:a.noSys}`,kind:"decide",_res:true,_live:true});
+  const r = ROOMS[state.room], a = r.attention; if(!a) return;
+  state.resolved[state.room] = kind;
+  state.confirm[state.room] = true;
+  r.messages.unshift({date:"Just now", sys:`${who(ME)} ${kind==="primary"?a.okSys:a.noSys}`, kind:"decide", _res:true, _live:true});
   fill();
-  setTimeout(()=>{const c=cur&&cur.querySelector("[data-needs]");if(c)c.classList.add("leaving");
-    setTimeout(()=>{state.confirm[r.id]=false;if(state.room===r.id)fill()},reduce.matches?10:400)},1500);
+  showToast(esc(kind==="primary"?a.okRes:a.noRes), true);
+  setTimeout(()=>{
+    if(state.room===r.id && state.confirm[r.id]){ state.confirm[r.id] = false; fill(); }
+  }, reduce.matches ? 200 : 1500);
 }
 function undo(){
-  const r=ROOMS[state.room];state.resolved[state.room]=null;state.confirm[state.room]=false;
-  const i=r.messages.findIndex(m=>m._res);if(i>-1)r.messages.splice(i,1);fill();
+  const r = ROOMS[state.room];
+  state.resolved[state.room] = null; state.confirm[state.room] = false;
+  const i = r.messages.findIndex(m=>m._res); if(i>-1) r.messages.splice(i,1);
+  hideToast();
+  fill();
 }
 function seeEvidence(){
-  const r=ROOMS[state.room];if(!r.decisions.length)return;
-  state.dsel[r.id]=r.decisions[0].ref;state.dpane[r.id]="detail";state.evOpen=true;fill();
-  const sc=$("#decScroll"),el=$("#evidence");if(!el||!sc)return;
-  sc.scrollTo({top:el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-10,behavior:reduce.matches?"auto":"smooth"});
+  const r = ROOMS[state.room]; if(!r.decisions.length) return;
+  state.dsel[r.id] = r.decisions[0].ref; state.evOpen = true; fill();
+  const sc = $("#decScroll"), el = $("#evidence"); if(!el||!sc) return;
+  sc.scrollTo({top:el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-10, behavior:reduce.matches?"auto":"smooth"});
 }
 function flipAround(mutate){
-  const m0={};deck.querySelectorAll("[data-flip]").forEach(e=>m0[e.dataset.flip]=e.getBoundingClientRect());
+  const m0 = {}; deck.querySelectorAll("[data-flip]").forEach(e=>m0[e.dataset.flip]=e.getBoundingClientRect());
   mutate();
-  if(reduce.matches)return;
-  deck.querySelectorAll("[data-flip]").forEach(e=>{const a=m0[e.dataset.flip];if(!a)return;const b=e.getBoundingClientRect();const dx=a.left-b.left,dy=a.top-b.top;if(!dx&&!dy)return;
-    e.animate([{transform:`translate(${dx}px,${dy}px)`,zIndex:2},{transform:"none",zIndex:2}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"})});
+  if(reduce.matches) return;
+  deck.querySelectorAll("[data-flip]").forEach(e=>{
+    const a = m0[e.dataset.flip]; if(!a) return;
+    const b = e.getBoundingClientRect(), dx = a.left-b.left, dy = a.top-b.top;
+    if(!dx && !dy) return;
+    e.animate([{transform:`translate(${dx}px,${dy}px) scale(1.03,.97)`,zIndex:2},{transform:"none",zIndex:2}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"});
+  });
 }
 function taskAct(kind,ref){
-  const r=ROOMS[state.room],t=r.tasks.find(x=>x.ref===ref);if(!t)return;
-  const msg=(txt)=>{r.messages.unshift({date:"Just now",sys:txt,kind:"claim",_live:true})};
+  const r = ROOMS[state.room], t = r.tasks.find(x=>x.ref===ref); if(!t) return;
+  const msg = txt => r.messages.unshift({date:"Just now",sys:txt,kind:"claim",_live:true});
   flipAround(()=>{
-    if(kind==="claim"){t.status="claimed";t.by=ME;t.since="Thu 18 Feb";t.note="";msg(`${who(ME)} claimed ${t.title}`)}
-    else if(kind==="done"){t.status="done";t.doneOn="Thu 18 Feb";t.note="";msg(`${who(t.by)} finished ${t.title}`)}
-    else{if(t.status==="claimed")msg(`${who(t.by)} released ${t.title}`);t.status="open";delete t.by;t.note="";delete t.doneOn}
-    state.tsel=null;fill();
+    if(kind==="claim"){ t.status="claimed"; t.by=ME; t.since="Thu 18 Feb"; t.note=""; msg(`${who(ME)} claimed ${t.title}`); }
+    else if(kind==="done"){ t.status="done"; t.doneOn="Thu 18 Feb"; t.note=""; msg(`${who(t.by)} finished ${t.title}`); }
+    else { if(t.status==="claimed") msg(`${who(t.by)} released ${t.title}`); t.status="open"; delete t.by; t.note=""; delete t.doneOn; }
+    state.tsel = null; fill();
   });
 }
 
-/* ---------- events ---------- */
-deck.addEventListener("click",e=>{
-  const t=e.target.closest("[data-act],[data-dec],[data-task],[data-log],[data-claim],[data-tact],[data-close],[data-back],[data-more],#post");
-  if(!t){if(e.target.closest("[data-tsheet]")&&!e.target.closest(".box")){state.tsel=null;fill()}return}
-  const d=t.dataset;
-  if(d.dec){state.dsel[state.room]=d.dec;state.dpane[state.room]="detail";fill();const sc=$("#decScroll");if(sc)sc.scrollTop=0;return}
-  if(d.back!==undefined){state.dpane[state.room]="list";fill();return}
-  if(d.task){state.tsel=d.task;fill();const c=cur.querySelector(".tsheet .x");if(c)c.focus();return}
-  if(d.claim){taskAct("claim",d.claim);return}
-  if(d.tact){taskAct(d.tact,state.tsel);return}
-  if(d.close!==undefined){state.tsel=null;fill();return}
-  if(d.more!==undefined){state.doneMore[state.room]=true;fill();return}
-  if(d.log){const [rm,ref]=d.log.split("|");state.pending={room:rm,ref};go(rm);return}
-  if(t.id==="post"){post();return}
-  const a=d.act;if(a==="primary"||a==="secondary")resolve(a);else if(a==="link")seeEvidence();else if(a==="undo")undo();
-});
-deck.addEventListener("keydown",e=>{if(e.target.id==="compose"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();post()}});
-deck.addEventListener("toggle",e=>{if(e.target.matches("details.ev")){state.evOpen=e.target.open;fit(cur)}},true);
-$("#sw").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view)});
-const sheet=$("#sheet"),rbtn=$("#roomBtn"),ppl=$("#people"),sbtn=$("#stackBtn");
-function toggle(pop,btn,o){const other=pop===sheet?[ppl,sbtn]:[sheet,rbtn];other[0].classList.remove("open");other[1].setAttribute("aria-expanded","false");pop.classList.toggle("open",o);btn.setAttribute("aria-expanded",String(o))}
-function closeAll(){toggle(sheet,rbtn,false);toggle(ppl,sbtn,false)}
-rbtn.addEventListener("click",e=>{e.stopPropagation();toggle(sheet,rbtn,!sheet.classList.contains("open"));if(sheet.classList.contains("open")){const c=sheet.querySelector("[aria-current=true]");if(c)c.focus()}});
-sbtn.addEventListener("click",e=>{e.stopPropagation();toggle(ppl,sbtn,!ppl.classList.contains("open"))});
-sheet.addEventListener("click",e=>{const b=e.target.closest("[data-room]");if(b){closeAll();go(b.dataset.room)}});
-sheet.addEventListener("keydown",e=>{const items=[...sheet.querySelectorAll(".srow")],i=items.indexOf(document.activeElement);if(e.key==="ArrowDown"){e.preventDefault();items[(i+1)%items.length].focus()}if(e.key==="ArrowUp"){e.preventDefault();items[(i-1+items.length)%items.length].focus()}});
-document.addEventListener("click",e=>{if(!e.target.closest("#sheet,#roomBtn,#people,#stackBtn"))closeAll()});
+/* ---------- Stepped 3D Decision Arc drawing ---------- */
+function stepArc(idx){
+  const r = ROOMS[state.room]; if(!r || r.decisions.length < 4) return;
+  const next = clamp(idx, 0, r.decisions.length-1);
+  state.arcIdx[r.id] = next;
+  arcS.t = next;
+  const frac = cur && cur.querySelector(".arc-frac");
+  if(frac) frac.textContent = `${next+1} / ${r.decisions.length}`;
+  if(cur){
+    cur.querySelectorAll("[data-arc-card]").forEach((el,i)=>el.dataset.active = String(i===next));
+    cur.querySelectorAll("[data-arc-go]").forEach((el,i)=>el.classList.toggle("on", i===next));
+    const prevBtn = cur.querySelector('[data-arc-step="-1"]'), nextBtn = cur.querySelector('[data-arc-step="1"]');
+    if(prevBtn) prevBtn.disabled = next===0;
+    if(nextBtn) nextBtn.disabled = next===r.decisions.length-1;
+  }
+}
+function drawArc(){
+  const stageEl = cur && cur.querySelector("#arcStage"); if(!stageEl) return;
+  const cards = [...stageEl.querySelectorAll("[data-arc-card]")];
+  const spread = wide() ? Math.min(500, innerWidth * 0.37) : Math.min(260, innerWidth * 0.72);
+  cards.forEach((el,i)=>{
+    const o = i - arcS.x, a = Math.abs(o);
+    const x = Math.sign(o)*Math.min(a,1)*spread + Math.sign(o)*Math.max(0,a-1)*135;
+    const sc = 1 - Math.min(a, 1.5) * 0.1;
+    let op = 1;
+    if(!wide()) op = a <= 0.4 ? 1 : 0;
+    else op = a <= 1.05 ? 1 : a > 1.7 ? 0 : Math.max(0, 1 - (a - 1.05) * 1.5);
+    el.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${(-a*240).toFixed(1)}px) scale(${sc.toFixed(3)}) rotateY(${(-Math.max(-1,Math.min(1,o))*28).toFixed(2)}deg)`;
+    el.style.opacity = op.toFixed(3);
+    el.style.zIndex = String(100 - Math.round(a*10));
+    el.style.pointerEvents = op < 0.2 ? "none" : "auto";
+  });
+}
 
-/* ---------- claim: Dev's Codex takes the open task T-5 (load animation) ---------- */
-let claimTimer=null;
-function claim(t,internal){
-  if(state.room!=="pro-launch")return;
-  const r=ROOMS["pro-launch"],tk=r.tasks.find(x=>x.ref==="T-5");state.claimT=t;
-  const lay=st=>{tk.status=st;if(st==="open"){delete tk.by;tk.note=""}else{tk.by=dv("dev","dev-codex");tk.note=""}
-    if(state.view==="tasks")paintCurrent(false);const m={};deck.querySelectorAll("[data-flip]").forEach(e=>{const b=e.getBoundingClientRect();m[e.dataset.flip]=[b.left,b.top]});return m};
-  const had=r.messages.findIndex(m=>m._claim);
-  if(t>=1&&had<0)r.messages.unshift({date:"Thu 18 Feb 2027",sys:"Dev · Codex claimed Billing FAQ",kind:"claim",_claim:true});
-  if(t<1&&had>-1)r.messages.splice(had,1);
-  if(t>0&&t<1&&state.view==="tasks"){
-    const before=lay("open"),final=lay("claimed"),e=1-sm(0,1,t);
-    deck.querySelectorAll("[data-flip]").forEach(el=>{const k=el.dataset.flip;if(!before[k]||!final[k])return;const dx=(before[k][0]-final[k][0])*e,dy=(before[k][1]-final[k][1])*e;el.style.transform=`translate(${dx}px,${dy}px)`;el.style.position="relative";el.style.zIndex=k==="T-5"?3:1;if(k==="T-5"){el.style.background="rgb(255,253,249)";el.style.boxShadow="0 12px 26px -10px rgba(70,48,22,.45)"}});
-  } else lay(t>=1?"claimed":"open");
+/* ---------- 3D Room Ring Picker ---------- */
+const pickerEl = $("#picker"), ringStageEl = $("#ringStage"), ringCapEl = $("#ringCap");
+function filteredRooms(){
+  const q = state.pickerFilter.trim().toLowerCase();
+  if(!q) return ORDER;
+  return ORDER.filter(id=>NAMES[id].name.toLowerCase().includes(q) || roomStatus(id).toLowerCase().includes(q));
+}
+function roomStatus(id){
+  const r = ROOMS[id];
+  if(r.leads) return "Humans only · Off-limits for AI";
+  if(needsYou(id)) return id==="pro-launch" ? "Rethink proposed: churn 4.6%" : "1 draft needs your review";
+  if(r.decisions.length>=4) return `${r.decisions.length} open or decided`;
+  const n = r.tasks.filter(t=>t.status==="open").length;
+  return n ? `${n} open task${n===1?"":"s"}` : "Quiet this week";
+}
+function buildPicker(){
+  pickerEl.style.backgroundImage = `url(${plateFile("corridor")})`;
+  const list = filteredRooms();
+  const N = list.length || 1;
+  ringStageEl.innerHTML = "";
+  list.forEach((id,i)=>{
+    const r = ROOMS[id], L = !!r.leads, need = needsYou(id), pl = PL[id] || PL["pro-launch"];
+    const d = document.createElement("div");
+    d.className = "rc";
+    d.dataset.ringIdx = i;
+    d.dataset.roomId = id;
+    d.innerHTML = `<div class="ph" style="background-image:url(${plate(id)});background-position:${pl.pos};background-size:${pl.size}">${L?`<span class="ph-lock">${LOCK} Humans only</span>`:""}</div>
+      <div class="t">
+        <div class="row-top"><span class="n">${esc(NAMES[id].name)}${need?'<i class="rd" aria-label="Needs you"></i>':""}</span><span class="enter-pill">Enter →</span></div>
+        <div class="s">${esc(roomStatus(id))}</div>
+      </div>`;
+    d.onclick = () => {
+      const fi = ((Math.round(ringS.t)%N)+N)%N;
+      if(fi === i){ closePicker(); go(id); }
+      else { ringS.t = nearestRing(i, N); }
+    };
+    ringStageEl.appendChild(d);
+  });
+
+  $("#pickerList").innerHTML = list.map(id=>{
+    const r = ROOMS[id], L = !!r.leads, need = needsYou(id), pl = PL[id] || PL["pro-launch"];
+    return `<button class="pl-row" role="option" data-pick-room="${id}" aria-current="${id===state.room}">
+      <span class="pl-thumb" style="background-image:url(${plate(id)});background-position:${pl.pos};background-size:${pl.size}"></span>
+      <span class="pl-tx"><b>${esc(NAMES[id].name)}${need?'<i class="rd"></i>':""}${L?`<span class="tag lead">${LOCK} Humans only</span>`:""}</b><span>${esc(roomStatus(id))}</span></span>
+    </button>`;
+  }).join("");
+
+  const curIdx = Math.max(0, list.indexOf(state.room));
+  ringS.x = ringS.t = curIdx; ringS.v = 0;
+  updatePickerModeUI();
+  drawRing();
+}
+function nearestRing(i, N){
+  const curI = Math.round(ringS.t);
+  let d = ((i - curI) % N + N) % N;
+  if(d > N/2) d -= N;
+  return curI + d;
+}
+function drawRing(){
+  if(!state.pickerOpen || state.pickerListMode) return;
+  const cards = [...ringStageEl.querySelectorAll(".rc")];
+  const N = cards.length;
+  const list = filteredRooms();
+  const fi = N ? ((Math.round(ringS.x) % N) + N) % N : 0;
+  if(!N){ ringCapEl.textContent = "No matching rooms"; return; }
+  const STEP = 360 / N;
+  const R = wide() ? Math.min(560, innerWidth * 0.40) : Math.min(235, innerWidth * 0.56);
+  cards.forEach((el,i)=>{
+    const th = (i - ringS.x) * STEP * Math.PI / 180;
+    const x = R * Math.sin(th), z = R * Math.cos(th) - R;
+    const rawDeg = (((i - ringS.x) * STEP % 360) + 540) % 360 - 180;
+    const face = Math.max(-68, Math.min(68, rawDeg)) * 0.72;
+    const c = (Math.cos(th) + 1) / 2;
+    const wob = Math.max(-4, Math.min(4, ringS.v * 1.5));
+    const isFront = i === fi;
+    el.dataset.front = String(isFront);
+    el.style.transform = `translateX(${x.toFixed(1)}px) translateY(${(z*0.16).toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${(face+wob).toFixed(2)}deg)`;
+    /* Keep front & immediate neighbors solid; gently dim or hide rear cards on phone so they never collide with search bar */
+    const op = wide() ? (c < .25 ? 0 : c < .5 ? .55 : .72 + .28 * c) : (c < .88 ? 0 : 1);
+    el.style.opacity = op.toFixed(3);
+    el.style.zIndex = String(Math.round(c * 100));
+    el.style.pointerEvents = op < 0.2 ? "none" : "auto";
+    el.style.filter = isFront ? "none" : `saturate(${(.75+.25*c).toFixed(2)}) brightness(${(.92+.08*c).toFixed(2)})${c<.55?" blur(1px)":""}`;
+  });
+  const id = list[fi];
+  if(id){
+    ringCapEl.textContent = `${fi + 1} of ${N} · ${NAMES[id].name}`;
+    ringCapEl.dataset.frontRoom = id;
+  }
+  $("#ringHint").textContent = wide() ? "← → or drag to turn · Enter to walk in" : "Swipe to turn · Tap the front room to enter";
+}
+function updatePickerModeUI(){
+  const showList = state.pickerListMode || filteredRooms().length > 12;
+  $("#ringFloor").style.display = showList ? "none" : "block";
+  ringStageEl.style.display = showList ? "none" : "block";
+  ringCapEl.style.display = showList ? "none" : "block";
+  $("#ringHint").style.display = showList ? "none" : "block";
+  $("#pickerListWrap").classList.toggle("show", showList);
+  $("#pickerModeBtn").setAttribute("aria-pressed", String(showList));
+  $("#pickerModeBtn").textContent = showList ? "3D ring" : "List view";
+}
+function openPicker(listMode){
+  closePop();
+  state.pickerOpen = true;
+  if(typeof listMode==="boolean") state.pickerListMode = listMode;
+  pickerEl.classList.add("open");
+  $("#roomBtn").setAttribute("aria-expanded","true");
+  buildPicker();
+  pickerEl.focus();
+}
+function closePicker(){
+  state.pickerOpen = false;
+  pickerEl.classList.remove("open");
+  $("#roomBtn").setAttribute("aria-expanded","false");
+}
+
+let ringDrag = null;
+ringStageEl.addEventListener("pointerdown", e=>{
+  if(e.target.closest("button")) return;
+  ringDrag = {x:e.clientX, t:ringS.t, moved:false};
+});
+addEventListener("pointermove", e=>{
+  if(!ringDrag) return;
+  const dx = e.clientX - ringDrag.x;
+  if(Math.abs(dx) > 6) ringDrag.moved = true;
+  ringS.t = ringDrag.t - dx / 220;
+});
+addEventListener("pointerup", ()=>{
+  if(ringDrag){ ringS.t = Math.round(ringS.t); ringDrag = null; }
+});
+pickerEl.addEventListener("wheel", e=>{
+  if(!state.pickerOpen || state.pickerListMode) return;
+  e.preventDefault();
+  if(Math.abs(e.deltaY) > 4 || Math.abs(e.deltaX) > 4){
+    ringS.t += Math.sign(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);
+  }
+}, {passive:false});
+
+/* ---------- Events ---------- */
+deck.addEventListener("click", e=>{
+  const t = e.target.closest("[data-act],[data-dec],[data-task],[data-log],[data-claim],[data-tact],[data-close],[data-more],[data-arc-step],[data-arc-go],[data-arc-card],#post");
+  if(!t){ if(e.target.closest("[data-tsheet]") && !e.target.closest(".box")){ state.tsel=null; fill(); } return; }
+  const d = t.dataset;
+  if(d.dec){ state.dsel[state.room]=d.dec; fill(); const sc=$("#decScroll"); if(sc) sc.scrollTop=0; return; }
+  if(d.arcStep){ stepArc((state.arcIdx[state.room]||0) + Number(d.arcStep)); return; }
+  if(d.arcGo !== undefined){ stepArc(Number(d.arcGo)); return; }
+  if(d.arcCard !== undefined && d.active !== "true"){ stepArc(Number(d.arcCard)); return; }
+  if(d.task){ state.tsel=d.task; fill(); const c=cur.querySelector(".tsheet .x"); if(c) c.focus(); return; }
+  if(d.claim){ taskAct("claim",d.claim); return; }
+  if(d.tact){ taskAct(d.tact,state.tsel); return; }
+  if(d.close!==undefined){ state.tsel=null; fill(); return; }
+  if(d.more!==undefined){ state.doneMore[state.room]=true; fill(); return; }
+  if(d.log){ const [rm,ref]=d.log.split("|"); state.pending={room:rm,ref}; go(rm); return; }
+  if(t.id==="post"){ post(); return; }
+  const a = d.act;
+  if(a==="primary"||a==="secondary") resolve(a);
+  else if(a==="link") seeEvidence();
+  else if(a==="undo") undo();
+});
+deck.addEventListener("input", e=>{ if(e.target.id==="compose") syncPostButton(); });
+deck.addEventListener("keydown", e=>{ if(e.target.id==="compose" && e.key==="Enter" && !e.shiftKey){ e.preventDefault(); post(); } });
+deck.addEventListener("toggle", e=>{ if(e.target.matches("details.ev")){ state.evOpen=e.target.open; fit(cur); } }, true);
+
+$("#swMount").addEventListener("click", e=>{ const b=e.target.closest("[data-view]"); if(b) setView(b.dataset.view); });
+
+const pplEl = $("#people"), sbtn = $("#stackBtn"), rbtn = $("#roomBtn");
+function closePop(){
+  pplEl.classList.remove("open");
+  pplEl.style.opacity = "";
+  pplEl.style.transform = "";
+  sbtn.setAttribute("aria-expanded","false");
+  popS.t = 0;
+}
+sbtn.addEventListener("click", e=>{
+  e.stopPropagation();
+  const next = !pplEl.classList.contains("open");
+  pplEl.classList.toggle("open", next);
+  sbtn.setAttribute("aria-expanded", String(next));
+  popS.x = next ? 0.55 : 1; popS.t = next ? 1 : 0;
+});
+rbtn.addEventListener("click", e=>{ e.stopPropagation(); openPicker(); });
+$("#pickerCloseBtn").addEventListener("click", closePicker);
+$("#pickerModeBtn").addEventListener("click", ()=>{ state.pickerListMode=!state.pickerListMode; updatePickerModeUI(); drawRing(); });
+$("#pickerSearch").addEventListener("input", e=>{ state.pickerFilter=e.target.value; buildPicker(); });
+$("#pickerList").addEventListener("click", e=>{ const b=e.target.closest("[data-pick-room]"); if(b){ closePicker(); go(b.dataset.pickRoom); } });
+document.addEventListener("click", e=>{ if(!e.target.closest("#people,#stackBtn")) closePop(); });
+
+/* ---------- Claim load animation ---------- */
+function claim(t){
+  if(state.room!=="pro-launch") return;
+  const r = ROOMS["pro-launch"], tk = r.tasks.find(x=>x.ref==="T-5"); state.claimT = t;
+  const lay = st => {
+    tk.status = st;
+    if(st==="open"){ delete tk.by; tk.note=""; } else { tk.by=dv("dev","dev-codex"); tk.note=""; }
+    if(state.view==="tasks") paintCurrent(false);
+    const m = {}; deck.querySelectorAll("[data-flip]").forEach(e=>{ const b=e.getBoundingClientRect(); m[e.dataset.flip]=[b.left,b.top]; });
+    return m;
+  };
+  const had = r.messages.findIndex(m=>m._claim);
+  if(t>=1 && had<0) r.messages.unshift({date:"Thu 18 Feb 2027", time:"16:50", sys:"Dev · Codex claimed Billing FAQ", kind:"claim", _claim:true});
+  if(t<1 && had>-1) r.messages.splice(had,1);
+  if(t>0 && t<1 && state.view==="tasks"){
+    const before = lay("open"), final = lay("claimed"), e = 1 - sm(0,1,t);
+    deck.querySelectorAll("[data-flip]").forEach(el=>{
+      const k = el.dataset.flip; if(!before[k]||!final[k]) return;
+      const dx = (before[k][0]-final[k][0])*e, dy = (before[k][1]-final[k][1])*e;
+      el.style.transform = `translate(${dx}px,${dy}px) scale(${1+.04*Math.sin(t*Math.PI)},${1-.03*Math.sin(t*Math.PI)})`;
+      el.style.position = "relative"; el.style.zIndex = k==="T-5" ? "3" : "1";
+    });
+  } else lay(t>=1 ? "claimed" : "open");
   chrome();
 }
-function runClaim(){const t0=performance.now(),D=reduce.matches?1:900;(function f(now){const t=clamp((now-t0)/D);claim(t);if(t<1)requestAnimationFrame(f)})(t0)}
+function runClaim(){
+  const t0 = performance.now(), D = reduce.matches?1:900;
+  (function f(now){ const t=clamp((now-t0)/D); claim(t); if(t<1) requestAnimationFrame(f); })(t0);
+}
 
-/* ---------- backdrop and the walk ---------- */
-const bgA=$("#bgA"),bgB=$("#bgB"),bgC=$("#bgC");
-const setPlate=(el,id)=>{el.style.backgroundImage=`url(${plate(id)})`};
-["pro-launch","eu-billing","onboarding","hiring","corridor"].forEach(n=>{new Image().src=plateFile(n)});
-bgC.style.backgroundImage=`url(${plateFile("corridor")})`;
-function setF(f){stage.style.setProperty("--f",f);$("#sw").style.setProperty("--f",f)}
-let walking=false;
+/* ---------- Backdrop and room walk ---------- */
+const bgA=$("#bgA"), bgB=$("#bgB"), bgC=$("#bgC");
+const setPlate = (el,id) => { el.style.backgroundImage = `url(${plate(id)})`; };
+["pro-launch","eu-billing","onboarding","hiring","corridor"].forEach(n=>{ new Image().src = plateFile(n); });
+bgC.style.backgroundImage = `url(${plateFile("corridor")})`;
+function setF(f){ stage.style.setProperty("--f",f); $("#sw").style.setProperty("--f",f); }
+let walking = false;
 function walk(from,to,t){
-  if(swapping)swapEnd();
-  walking=true;setPlate(bgA,from);setPlate(bgB,to);let f;
-  bgC.classList.toggle("leads",to==="leads"||from==="leads");
+  if(swapping) swapEnd();
+  walking = true; setPlate(bgA,from); setPlate(bgB,to); let f;
+  bgC.classList.toggle("leads", to==="leads"||from==="leads");
   if(reduce.matches){
-    bgA.style.opacity=1-sm(.15,.85,t);bgB.style.opacity=sm(.15,.85,t);bgC.style.opacity=0;bgA.style.transform=bgB.style.transform=bgC.style.transform="none";
-    f=t<.5?1-sm(0,.45,t):sm(.55,1,t);
+    bgA.style.opacity=1-sm(.15,.85,t); bgB.style.opacity=sm(.15,.85,t); bgC.style.opacity=0;
+    bgA.style.transform=bgB.style.transform=bgC.style.transform="none";
+    f = t<.5 ? 1-sm(0,.45,t) : sm(.55,1,t);
   } else {
-    bgA.style.transformOrigin="73% 52%";bgA.style.transform=`scale(${1+.55*sm(0,.5,t)})`;bgA.style.opacity=1-sm(.26,.5,t);
-    bgC.style.transform=`scale(${1+.14*sm(.28,.8,t)})`;bgC.style.opacity=sm(.26,.5,t)*(1-sm(.6,.86,t));
-    bgB.style.transformOrigin="50% 55%";bgB.style.transform=`scale(${1.22-.22*sm(.58,1,t)})`;bgB.style.opacity=sm(.6,.86,t);
-    f=t<.5?1-sm(0,.3,t):sm(.68,.98,t);
+    bgA.style.transformOrigin="73% 52%"; bgA.style.transform=`scale(${1+.55*sm(0,.5,t)})`; bgA.style.opacity=1-sm(.26,.5,t);
+    bgC.style.transform=`scale(${1+.14*sm(.28,.8,t)})`; bgC.style.opacity=sm(.26,.5,t)*(1-sm(.6,.86,t));
+    bgB.style.transformOrigin="50% 55%"; bgB.style.transform=`scale(${1.22-.22*sm(.58,1,t)})`; bgB.style.opacity=sm(.6,.86,t);
+    f = t<.5 ? 1-sm(0,.3,t) : sm(.68,.98,t);
   }
-  const target=t<.5?from:to;
-  if(target!==state.room){state.room=target;state.view="dec";state.tsel=null;fill()}
+  const target = t<.5 ? from : to;
+  if(target!==state.room){ state.room=target; state.view="dec"; state.tsel=null; fill(); }
   setF(f);
 }
-function endWalk(to){walking=false;setPlate(bgA,to);bgA.style.opacity=1;bgA.style.transform="none";bgB.style.opacity=0;bgC.style.opacity=0;bgB.style.transform=bgC.style.transform="none";setF(1);applyPending(to)}
-function applyPending(to){if(state.pending&&state.pending.room===to){state.dsel[to]=state.pending.ref;state.dpane[to]="detail";state.pending=null;state.view="dec";fill()}}
-function room(id){if(!ROOMS[id])return;state.room=id;state.view="dec";state.tsel=null;endWalk(id);fill();history.replaceState(null,"","#"+id)}
-function navigate(to){
-  if(!ROOMS[to]||to===state.room||walking)return;
-  const from=state.room,D=reduce.matches?520:2000,t0=performance.now();walking=true;closeAll();
-  (function f(now){const t=clamp((now-t0)/D);walk(from,to,t);if(t<1)requestAnimationFrame(f);else{endWalk(to);chrome()}})(t0);
+function endWalk(to){
+  walking = false; setPlate(bgA,to);
+  bgA.style.opacity=1; bgA.style.transform="none";
+  bgB.style.opacity=0; bgC.style.opacity=0; bgB.style.transform=bgC.style.transform="none";
+  setF(1); applyPending(to);
 }
-const go=id=>{if(id===state.room){applyPending(id);return}if(location.hash!=="#"+id)location.hash=id;else navigate(id)};
-addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(ROOMS[id]&&!walking)navigate(id)});
+function applyPending(to){
+  if(state.pending && state.pending.room===to){
+    const r = ROOMS[to];
+    const idx = r.decisions.findIndex(d=>d.ref===state.pending.ref);
+    state.dsel[to] = state.pending.ref;
+    if(idx >= 0) state.arcIdx[to] = idx;
+    state.pending = null; state.view = "dec"; fill();
+  }
+}
+function room(id){
+  if(!ROOMS[id]) return;
+  hideToast();
+  state.room=id; state.view="dec"; state.tsel=null;
+  endWalk(id); fill(); history.replaceState(null,"","#"+id);
+}
+function navigate(to){
+  if(!ROOMS[to] || to===state.room || walking) return;
+  hideToast();
+  const from = state.room, D = reduce.matches?420:1700, t0 = performance.now();
+  walking = true; closePop(); closePicker();
+  (function f(now){ const t=clamp((now-t0)/D); walk(from,to,t); if(t<1) requestAnimationFrame(f); else{ endWalk(to); chrome(); } })(t0);
+}
+const go = id => {
+  if(id===state.room){ applyPending(id); return; }
+  if(location.hash!=="#"+id) location.hash=id; else navigate(id);
+};
+addEventListener("hashchange", ()=>{ const id=location.hash.slice(1); if(ROOMS[id]&&!walking) navigate(id); });
 
-/* ---------- keys, resize ---------- */
-document.addEventListener("keydown",e=>{
-  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+/* ---------- Keys & resize ---------- */
+document.addEventListener("keydown", e=>{
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if(e.key==="Escape"){
-    if(sheet.classList.contains("open")||ppl.classList.contains("open")){closeAll();return}
-    if(state.tsel){state.tsel=null;fill();return}
-    return}
-  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
-  const vs=VIEWS();
-  if(e.key>="1"&&e.key<="3"){const v=vs[+e.key-1];if(v)setView(v);return}
-  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){const i=vs.indexOf(state.view)+(e.key==="ArrowLeft"?-1:1);if(i>=0&&i<vs.length){e.preventDefault();setView(vs[i])}}
-  if(e.key==="["||e.key==="]"){const i=ORDER.indexOf(state.room)+(e.key==="["?-1:1);if(i>=0&&i<ORDER.length)go(ORDER[i])}
+    if(state.pickerOpen){ closePicker(); return; }
+    if(pplEl.classList.contains("open")){ closePop(); return; }
+    if(state.tsel){ state.tsel=null; fill(); return; }
+    return;
+  }
+  if(state.pickerOpen){
+    if(typing) return;
+    if(e.key==="ArrowRight"){ e.preventDefault(); ringS.t += 1; }
+    else if(e.key==="ArrowLeft"){ e.preventDefault(); ringS.t -= 1; }
+    else if(e.key==="Enter"){ e.preventDefault(); const id=ringCapEl.dataset.frontRoom; if(id){ closePicker(); go(id); } }
+    return;
+  }
+  if(typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if(e.key==="g" || e.key==="G"){ e.preventDefault(); openPicker(); return; }
+  const vs = VIEWS();
+  if(e.key>="1" && e.key<="3"){ const v=vs[+e.key-1]; if(v) setView(v); return; }
+  if(e.key==="ArrowLeft" || e.key==="ArrowRight"){
+    const r = ROOMS[state.room];
+    if(state.view==="dec" && !r.leads && r.decisions.length>=4){
+      e.preventDefault(); stepArc((state.arcIdx[r.id]||0) + (e.key==="ArrowLeft"?-1:1));
+      return;
+    }
+    const i = vs.indexOf(state.view) + (e.key==="ArrowLeft"?-1:1);
+    if(i>=0 && i<vs.length){ e.preventDefault(); setView(vs[i]); }
+  }
+  if(e.key==="[" || e.key==="]"){
+    const i = ORDER.indexOf(state.room) + (e.key==="["?-1:1);
+    if(i>=0 && i<ORDER.length) go(ORDER[i]);
+  }
 });
-let wasWide=wide(),rt=null;
-addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(swapping)return;if(wide()!==wasWide){wasWide=wide();paintCurrent()}else if(cur)fit(cur)},80)});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(cur&&!swapping)fit(cur)});
 
-/* ---------- parallax ---------- */
-let px=0,py=0,tx=0,ty=0;
-addEventListener("pointermove",e=>{if(reduce.matches||!wide())return;tx=(e.clientX/innerWidth-.5)*-16;ty=(e.clientY/innerHeight-.5)*-8});
-(function loop(){px+=(tx-px)*.06;py+=(ty-py)*.06;$("#par").style.transform=`translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0)`;requestAnimationFrame(loop)})();
+let wasWide = wide(), rt = null;
+addEventListener("resize", ()=>{
+  clearTimeout(rt);
+  rt = setTimeout(()=>{
+    if(swapping) return;
+    if(wide()!==wasWide){ wasWide=wide(); paintCurrent(); }
+    else if(cur){ fit(cur); drawArc(); }
+    if(state.pickerOpen) drawRing();
+  }, 80);
+});
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if(cur&&!swapping) fit(cur); });
 
-/* ---------- boot ---------- */
-const h0=location.hash.slice(1);state.room=ROOMS[h0]?h0:"pro-launch";
-setPlate(bgA,state.room);fill();viewEntered();history.replaceState(null,"","#"+state.room);
-const VN={decisions:"dec",decision:"dec",dec:"dec",log:"dec",tasks:"tasks",messages:"msgs",msgs:"msgs",notes:"msgs"};
-window.__draft={
-  view:(n,instant)=>{const k=VN[n]||n;if(swapping)swapEnd();setView(k,instant!==false)},
-  room,walk,claim,
-  swap:(t,to)=>swapHook(t,to&&(VN[to]||to)),
+/* ---------- Animation loop ---------- */
+let px=0, py=0, tx=0, ty=0, lastTs=0;
+addEventListener("pointermove", e=>{
+  if(reduce.matches || !wide()) return;
+  tx = (e.clientX/innerWidth - .5) * -14;
+  ty = (e.clientY/innerHeight - .5) * -7;
+});
+function tick(ts){
+  const dt = Math.min(.032, (ts - (lastTs||ts)) / 1000); lastTs = ts;
+  ringS.step(dt);
+  arcS.step(dt);
+  toastS.step(dt);
+  popS.step(dt);
+
+  if(state.pickerOpen) drawRing();
+  drawArc();
+
+  const gt = $("#gtoast");
+  if(gt.classList.contains("show")){
+    const p = toastS.x;
+    gt.style.transform = `translateX(-50%) scale(${(.7+.3*p).toFixed(3)},${(1+.04*(1-p)).toFixed(3)})`;
+    gt.style.opacity = clamp(p*1.4).toFixed(3);
+  }
+  if(pplEl.classList.contains("open")){
+    const p = popS.x;
+    pplEl.style.transform = `scale(${(1-.04*(1-p)).toFixed(3)},${(.65+.35*p).toFixed(3)})`;
+    pplEl.style.opacity = clamp(p*1.5).toFixed(3);
+  }
+
+  px += (tx-px) * .06; py += (ty-py) * .06;
+  $("#par").style.transform = `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0)`;
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Boot ---------- */
+const h0 = location.hash.slice(1);
+state.room = ROOMS[h0] ? h0 : "pro-launch";
+setPlate(bgA, state.room);
+fill();
+viewEntered();
+history.replaceState(null, "", "#"+state.room);
+requestAnimationFrame(tick);
+window.addEventListener("glass-island-ready", ()=>chrome());
+
+const VN = {decisions:"dec", decision:"dec", dec:"dec", log:"dec", tasks:"tasks", messages:"msgs", msgs:"msgs", notes:"msgs"};
+window.__draft = {
+  view: (n,instant) => { const k=VN[n]||n; if(swapping) swapEnd(); setView(k, instant!==false); },
+  room, walk, claim,
+  swap: (t,to) => swapHook(t, to&&(VN[to]||to)),
+  picker: (open, listMode) => { if(open) openPicker(listMode); else closePicker(); },
+  arc: (idx) => stepArc(idx),
+  ringAt: (x) => { ringS.x=ringS.t=x; ringS.v=0; drawRing(); },
   state
 };
 })();

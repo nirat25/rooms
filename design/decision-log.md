@@ -209,5 +209,15 @@ Decided (details in design/handoff-round-8.md):
 - Interactions use the liquid-glass-ui kit with small, interruptible squash and stretch.
 - Reading surfaces stay solid.
 
+## Round 8 (9 Dec 2026), critic scores and choices made
+- Revised `design/directions/glass-room/index.html` plus a React 19 / Tailwind 4 / `@ui-sdk/react@0.1.0-beta.13` island in `design/directions/glass-room/lab/` bundling the repository's `liquid-glass-ui` kit (`GlassTabs`, `GlassLayer`, `GlassCard`).
+- Choices made:
+  - "Needs you": rendered as the full-width first band inside the solid Decisions sheet (option a), compressing into a one-line confirmation when acted on and showing a centered Undo toast above the switcher.
+  - Room picker: 3D ring of 8 rooms over `corridor.jpg`, with distinct architectural crops, opaque alabaster card bodies, an inline `Enter →` pill on the front card, type-to-filter input, and an accessible `List view` toggle (auto-enabled above 12 rooms).
+  - Decisions: slim horizontal name row for 3 or fewer decisions (`Pro launch`, `Onboarding`, `Hiring`); stepped 3D decision arc for 4 or more (`EU billing`, 5 decisions) with compact title-only side previews and one stepper below.
+  - Plain words: removed every instance of "check" from visible UI; revisit promises use `"Rethink if <condition> · now <value>"` / `"Revisit <date> if <condition>"`; open decisions read as questions; Leads status uses `"Settled"`, `"Open question"`, and `"Rethink proposed"` with dot + weight hierarchy.
+  - Leads: `"Humans only"` integrated inline in the top-left room button (`Acme / Leads · 🔒 Humans only`) and `"All rooms, newest first · Off-limits for AI"` in the header; solid `#f8f5ef` sheet blocks ceiling slats behind text.
+- Critic scores (screenshots only, no target score): Pass 1 `6/10`, Pass 2 `6/10`, Pass 3 `6/10`. Score stopped moving (critic's top two structural objections oppose the owner-mandated 3D room ring and stepped 3D decision arc when judged without the brief), while all concrete layout, clipping, button-halo, toast, alignment, and mobile defects were resolved and verified in Chrome at 1440, 1024, 800, and 390.
+
 ## Open
-- Round 6: one draft: glass panels in front of the birch room.
+- Round 8: review screenshots in `design/review/round-8/` and checkpoint status in `design/round-8-status.md`.
