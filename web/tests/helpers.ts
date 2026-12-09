@@ -14,10 +14,38 @@ export async function signUp(page: Page, name: string, email: string, password =
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
+/** Creates a team and lands in its hallway. Returns the team slug. */
 export async function createTeam(page: Page, name: string): Promise<string> {
   await expect(page.getByRole("heading", { name: "Create your team" })).toBeVisible();
   await page.getByLabel("Team name").fill(name);
   await page.getByRole("button", { name: "Create team" }).click();
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.locator(".hw-root[data-ready]")).toBeVisible();
   return new URL(page.url()).pathname.split("/")[2];
+}
+
+/** From the hallway: New room, then the form. Lands inside the new room. */
+export async function createRoom(page: Page, name: string, opts: { peopleOnly?: boolean } = {}): Promise<void> {
+  await expect(page.locator(".hw-root[data-ready]")).toBeVisible();
+  await page.getByRole("button", { name: "New room" }).click();
+  const dialog = page.getByRole("dialog", { name: "New room" });
+  await dialog.getByLabel("Room name").fill(name);
+  if (opts.peopleOnly) await dialog.getByLabel("People only (no AI)").check();
+  await dialog.getByRole("button", { name: "Create room" }).click();
+  await expect(page).toHaveURL(/\/r\/[^/]+/);
+}
+
+export async function openPeople(page: Page) {
+  await expect(page.locator(".rs-root[data-ready]")).toBeVisible();
+  await page.getByRole("button", { name: /Show who is in this room/ }).click();
+  const dialog = page.getByRole("dialog", { name: "People in this room" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+export async function openTeamMenu(page: Page) {
+  await expect(page.locator(".hw-root[data-ready]")).toBeVisible();
+  await page.getByRole("button", { name: "Team", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Team" });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }

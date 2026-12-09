@@ -1,0 +1,328 @@
+"use client";
+
+import "./shell.css";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { DiscStack, GlassButton, GlassPopover, GlassSearch, GlassSwitcher, PopoverSections, RoomIcon, ROOM_ICON_KEYS, ROOM_ICON_LABELS, ROOM_PLATES, StatusMark, suggestRoomIcons } from "@/ui";
+import { ActionForm } from "@/components/ActionForm";
+import { SignOutButton } from "@/components/AuthForms";
+import { Field, inputClass } from "@/components/ui";
+import type { FormState } from "@/server/actions";
+import type { Hallway as HallwayData, HallwayRoom } from "@/lib/shell-api";
+import { FocusTrap } from "./focus-trap";
+import { SearchIconGlyph } from "./glyphs";
+import { Ring, roomStats, toDisc } from "./Ring";
+
+type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  owner: boolean;
+}
+
+const NARROW = "(max-width: 639px)";
+const subscribeNarrow = (cb: () => void) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
+const FLOOR = 12;
+const noopSub = () => () => {};
+const useHydrated = () => useSyncExternalStore(noopSub, () => true, () => false);
+
+export function Hallway({
+  hall,
+  isOwner,
+  members,
+  createRoomAction,
+  setIdentityAction,
+  addTeamMemberAction,
+}: {
+  hall: HallwayData;
+  isOwner: boolean;
+  members: TeamMember[];
+  createRoomAction: Action;
+  setIdentityAction: Action;
+  addTeamMemberAction: Action;
+}) {
+  const router = useRouter();
+  const ready = useHydrated();
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const [query, setQuery] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [listMode, setListMode] = useState(false);
+  const [floor, setFloor] = useState(1);
+  const [newOpen, setNewOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [change, setChange] = useState<string | null>(null);
+  const newAnchor = useRef<HTMLSpanElement>(null);
+  const teamAnchor = useRef<HTMLSpanElement>(null);
+  const changeAnchor = useRef<HTMLElement | null>(null);
+
+  const floors = Math.max(1, ...hall.rooms.map((r) => r.floor));
+  const q = query.trim().toLowerCase();
+  const matches = (r: HallwayRoom) => r.name.toLowerCase().includes(q) || roomStats(r).toLowerCase().includes(q);
+  const onFloor = hall.rooms.filter((r) => r.floor === Math.min(floor, floors));
+  const visible = q ? hall.rooms.filter(matches) : onFloor;
+  const showList = listMode || visible.length > FLOOR;
+  const changing = hall.rooms.find((r) => r.id === change) ?? null;
+
+  const enter = useCallback((r: HallwayRoom) => router.push(`/t/${hall.team.slug}/r/${r.slug}`), [router, hall.team.slug]);
+  const onChange = useCallback((r: HallwayRoom, card: HTMLElement) => {
+    changeAnchor.current = card;
+    setChange((cur) => (cur === r.id ? null : r.id));
+  }, []);
+  const closeChange = useCallback(() => setChange(null), []);
+
+  const filterField = (
+    <div className="hw-searchbox">
+    <GlassSearch
+      value={query}
+      onChange={setQuery}
+      placeholder="Filter rooms"
+      aria-label="Filter rooms"
+      onClear={() => setQuery("")}
+      count={q ? `${visible.length} ${visible.length === 1 ? "room" : "rooms"}` : undefined}
+      className="hw-search"
+    />
+    </div>
+  );
+
+  return (
+    <div className="hw-root" data-ready={ready || undefined} style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
+      <header className="hw-top">
+        <h1 className="hw-title">
+          Hallway <span>Pick a room</span>
+        </h1>
+        <div className="hw-tools">
+          {narrow ? (
+            <button type="button" className="hw-iconbtn" aria-label="Filter rooms" aria-expanded={filterOpen} onClick={() => setFilterOpen((o) => !o)}>
+              <SearchIconGlyph />
+            </button>
+          ) : (
+            filterField
+          )}
+          <GlassButton variant="quiet" onClick={() => setListMode((m) => !m)} aria-expanded={showList}>
+            {showList && !listMode && visible.length > FLOOR ? "List view" : listMode ? "Ring view" : "List view"}
+          </GlassButton>
+          <span ref={newAnchor}>
+            <GlassButton variant="primary" aria-haspopup="dialog" aria-expanded={newOpen} onClick={() => setNewOpen((o) => !o)}>
+              New room
+            </GlassButton>
+          </span>
+          <span ref={teamAnchor}>
+            <GlassButton variant="quiet" aria-haspopup="dialog" aria-expanded={teamOpen} onClick={() => setTeamOpen((o) => !o)}>
+              Team
+            </GlassButton>
+          </span>
+        </div>
+        {narrow && filterOpen ? <div className="hw-filter-row">{filterField}</div> : null}
+      </header>
+
+      {floors > 1 ? (
+        <div className="hw-floors">
+          <GlassSwitcher
+            aria-label="Floors"
+            items={Array.from({ length: floors }, (_, i) => ({ value: String(i + 1), label: `Floor ${i + 1}`, count: hall.rooms.filter((r) => r.floor === i + 1).length }))}
+            value={String(Math.min(floor, floors))}
+            onChange={(v) => setFloor(Number(v))}
+          />
+        </div>
+      ) : null}
+
+      {hall.rooms.length === 0 ? (
+        <div className="hw-empty">
+          <h2>No rooms yet</h2>
+          <p>A room holds one project: its messages, tasks and decisions. Create the first one.</p>
+        </div>
+      ) : showList ? (
+        <div className="hw-listwrap">
+          <ul className="hw-list" aria-label="All rooms">
+            {visible.length === 0 ? <li className="hw-none">No matching rooms.</li> : null}
+            {visible.map((r) => {
+              const plate = ROOM_PLATES.find((p) => p.src === r.plate);
+              return (
+                <li key={r.id}>
+                  <Link href={`/t/${hall.team.slug}/r/${r.slug}`} className="hw-row">
+                    <span className="hw-row-ph" style={{ backgroundImage: `url(${r.plate})`, backgroundPosition: plate?.pos, backgroundSize: "cover" }} />
+                    <span className="hw-row-ic">
+                      <RoomIcon name={r.icon} size={22} />
+                    </span>
+                    <span className="hw-row-tx">
+                      <span className="hw-row-n">
+                        {r.name}
+                        {r.waitingOnYou > 0 ? <StatusMark>Waiting on you</StatusMark> : null}
+                        {r.peopleOnly ? <span className="hw-tag">Humans only</span> : null}
+                      </span>
+                      <span className="hw-row-s">{roomStats(r)}</span>
+                      <span className="hw-row-s">{r.latest ? `${r.latest.who}: ${r.latest.text}` : "No messages yet"}</span>
+                    </span>
+                    <DiscStack people={r.people.map(toDisc)} max={3} size="sm" ring="var(--sheet)" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : (
+        <Ring
+          rooms={visible}
+          canManageIdentity={true}
+          narrow={narrow}
+          onEnter={enter}
+          onChange={onChange}
+        />
+      )}
+      {!showList && visible.length === 0 && hall.rooms.length > 0 ? <p className="hw-cap">No matching rooms</p> : null}
+
+      <GlassPopover open={newOpen} onClose={() => setNewOpen(false)} anchorRef={newAnchor} placement="bottom" label="New room" width={340}>
+        <FocusTrap>
+          <NewRoomForm team={hall.team.slug} action={createRoomAction} onDone={() => setNewOpen(false)} />
+        </FocusTrap>
+      </GlassPopover>
+
+      <GlassPopover open={teamOpen} onClose={() => setTeamOpen(false)} anchorRef={teamAnchor} placement="bottom" label="Team" width={380}>
+        <FocusTrap>
+          <div className="rs-sheet">
+            <h5>
+              {hall.team.name} <span className="rs-n">{members.length}</span>
+            </h5>
+            <ul className="rs-members">
+              {members.map((m) => (
+                <li key={m.id}>
+                  <span className="rs-mt">
+                    <span className="rs-mn">{m.name}</span>
+                    <span className="rs-ais">
+                      {m.email}
+                      {m.owner ? ", owner" : ""}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {isOwner ? (
+              <ActionForm action={addTeamMemberAction} submitLabel="Add to team" className="rs-form">
+                <input type="hidden" name="team" value={hall.team.slug} />
+                <label htmlFor="rs-team-email" className="rs-label">
+                  Email of an existing account
+                </label>
+                <input id="rs-team-email" name="email" type="email" required autoComplete="off" className={inputClass} />
+              </ActionForm>
+            ) : null}
+            <p className="rs-links1">
+              <Link href={`/t/${hall.team.slug}/tokens`}>Agent tokens</Link> connect your AIs to this team.
+            </p>
+            <div className="rs-signout">
+              <SignOutButton />
+            </div>
+          </div>
+        </FocusTrap>
+      </GlassPopover>
+
+      {changing ? (
+        <GlassPopover open onClose={closeChange} anchorRef={changeAnchor} placement="right" label="Change icon and photo" width={360}>
+          <FocusTrap>
+            <ChangeLook team={hall.team.slug} room={changing} action={setIdentityAction} />
+          </FocusTrap>
+        </GlassPopover>
+      ) : null}
+    </div>
+  );
+}
+
+function NewRoomForm({ team, action, onDone }: { team: string; action: Action; onDone: () => void }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    start(async () => {
+      const r = await action({}, fd);
+      if (r.error) {
+        setError(r.error);
+        return;
+      }
+      setError(null);
+      onDone();
+      router.refresh();
+    });
+  };
+  return (
+    <form onSubmit={submit} className="rs-sheet rs-form">
+      <input type="hidden" name="team" value={team} />
+      <Field label="Room name" name="name" hint="One room per project." />
+      <label className="rs-check">
+        <input type="checkbox" name="peopleOnly" />
+        <span>
+          <strong>People only (no AI)</strong>
+          <span className="rs-quiet">No AI can read or write in this room.</span>
+        </span>
+      </label>
+      {error ? (
+        <p role="alert" className="rs-error">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" disabled={pending} className="hw-submit">
+        {pending ? "Working…" : "Create room"}
+      </button>
+    </form>
+  );
+}
+
+function ChangeLook({ team, room, action }: { team: string; room: HallwayRoom; action: Action }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const save = (field: "icon" | "plate", value: string) => {
+    const fd = new FormData();
+    fd.set("team", team);
+    fd.set("room", room.slug);
+    fd.set(field, value);
+    start(async () => {
+      const r = await action({}, fd);
+      setError(r.error ?? null);
+      router.refresh();
+    });
+  };
+  const suggested = suggestRoomIcons(room.name, room.icon);
+  const rest = ROOM_ICON_KEYS.filter((k) => !suggested.includes(k));
+  const icon = (k: string) => ({ value: k, label: ROOM_ICON_LABELS[k as keyof typeof ROOM_ICON_LABELS], checked: k === room.icon, icon: <RoomIcon name={k} size={22} /> });
+  return (
+    <div className="rs-sheet hw-change-sheet" aria-busy={pending}>
+      <h5>Photo</h5>
+      <div className="hw-photos" role="radiogroup" aria-label="Photo">
+        {ROOM_PLATES.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="radio"
+            aria-checked={p.src === room.plate}
+            aria-label={p.label}
+            title={p.label}
+            className="hw-photo"
+            style={{ backgroundImage: `url(${p.src})` }}
+            onClick={() => save("plate", p.src)}
+          />
+        ))}
+      </div>
+      <PopoverSections
+        onPick={(_s, v) => save("icon", v)}
+        sections={[
+          { id: "suggested", heading: "Suggested", layout: "suggest", role: "radiogroup", items: suggested.map(icon) },
+          { id: "more", fold: "More icons", layout: "icons", role: "radiogroup", items: rest.map(icon) },
+        ]}
+      />
+      {error ? (
+        <p role="alert" className="rs-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

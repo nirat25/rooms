@@ -254,5 +254,6 @@ export type RoomIconName = keyof typeof ROOM_ICON_COMPONENTS;
 /** Draw a room icon by name. An unknown name draws the box. */
 export function RoomIcon({ name, ...props }: IconProps & { name: string }) {
   const C = (ROOM_ICON_COMPONENTS as Record<string, (p: IconProps) => ReactNode>)[name] ?? BoxIcon;
-  return <>{C(props)}</>;
+  // Render as an element, not a call: each icon is its own component (the React compiler caches per component).
+  return <C {...props} />;
 }

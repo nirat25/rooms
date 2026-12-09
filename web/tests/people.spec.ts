@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, createTeam, signUp, uid } from "./helpers";
+import { PASSWORD, createRoom, createTeam, openPeople, openTeamMenu, signUp, uid } from "./helpers";
 
 test("sign-up to team, room, second person, agent token, revoke", async ({ browser }) => {
   const id = uid();
@@ -15,11 +15,10 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   const team = await createTeam(sam, teamName);
 
   // Create a room.
-  await sam.getByLabel("Room name").fill(roomName);
-  await sam.getByRole("button", { name: "Create room" }).click();
+  await createRoom(sam, roomName);
   await expect(sam.getByRole("heading", { name: roomName })).toBeVisible();
   await expect(sam).toHaveURL(new RegExp(`/t/${team}/r/${roomSlug}$`));
-  await expect(sam.getByText("Nothing here yet. Connect an AI and post the first item.")).toBeVisible();
+  await expect(sam.getByText("No decisions yet.")).toBeVisible();
 
   // A second person signs up.
   const alexCtx = await browser.newContext();
@@ -32,24 +31,27 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
 
   // Owner adds Alex to the team, then to the room.
   await sam.goto(`/t/${team}`);
-  await sam.getByLabel("Email of an existing account").fill(alexEmail);
-  await sam.getByRole("button", { name: "Add to team" }).click();
+  const teamMenu = await openTeamMenu(sam);
+  await teamMenu.getByLabel("Email of an existing account").fill(alexEmail);
+  await teamMenu.getByRole("button", { name: "Add to team" }).click();
   await expect(sam.getByText("Alex Member is now in the team.")).toBeVisible();
-  await sam.getByLabel("Email of an existing account").fill(`nobody-${id}@example.com`);
-  await sam.getByRole("button", { name: "Add to team" }).click();
-  await expect(sam.locator("main [role=alert]")).toContainText("No account uses that email");
+  await teamMenu.getByLabel("Email of an existing account").fill(`nobody-${id}@example.com`);
+  await teamMenu.getByRole("button", { name: "Add to team" }).click();
+  await expect(teamMenu.locator("[role=alert]")).toContainText("No account uses that email");
 
   await sam.goto(`/t/${team}/r/${roomSlug}`);
-  await sam.getByLabel("Add a team member to this room").selectOption({ label: `Alex Member (${alexEmail})` });
-  await sam.getByRole("button", { name: "Add to room" }).click();
-  await expect(sam.getByText("Everyone in the team is in this room.")).toBeVisible();
-  await expect(sam.getByRole("listitem").filter({ hasText: "Alex Member" })).toBeVisible();
+  const people = await openPeople(sam);
+  await people.getByLabel("Add a team member to this room").selectOption({ label: "Alex Member" });
+  await people.getByRole("button", { name: "Add to room" }).click();
+  await expect(people.getByText("Everyone in the team is in this room.")).toBeVisible();
+  await expect(people.getByRole("listitem").filter({ hasText: "Alex Member" })).toBeVisible();
 
   // Alex can now open the room, and is not an owner (no add-person form).
   await alex.goto(`/t/${team}/r/${roomSlug}`);
   await expect(alex.getByRole("heading", { name: roomName })).toBeVisible();
   await alex.goto(`/t/${team}`);
-  await expect(alex.getByRole("button", { name: "Add to team" })).toHaveCount(0);
+  const alexMenu = await openTeamMenu(alex);
+  await expect(alexMenu.getByRole("button", { name: "Add to team" })).toHaveCount(0);
 
   // Sign-in works for Alex from a fresh context.
   const again = await (await browser.newContext()).newPage();
@@ -109,9 +111,8 @@ test("a person outside the team gets not found", async ({ browser }) => {
   const a = await aCtx.newPage();
   await signUp(a, "Owner A", `a-${id}@example.com`);
   const team = await createTeam(a, `Private ${id}`);
-  await a.getByLabel("Room name").fill("Secret");
-  await a.getByRole("button", { name: "Create room" }).click();
-  await expect(a.getByRole("heading", { name: "Secret" })).toBeVisible();
+  await createRoom(a, "Secret");
+  await expect(a.getByRole("heading", { name: /Secret/ })).toBeVisible();
 
   const bCtx = await browser.newContext();
   const b = await bCtx.newPage();
