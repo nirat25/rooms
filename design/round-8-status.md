@@ -78,6 +78,16 @@ The initial Round 8 revision (`1833781`) is committed and verified on `design/ro
 - Review shots refreshed in `design/review/round-8/` (r8b-*).
 - Not verified: spring feel by eye, touch, Safari/Firefox, reduced motion, screen readers; 30-day messages exist for Pro launch only; at 390 the filter row scrolls without a visible hint. No critic pass yet on 8b.
 
+### Critic on round 8b (9 Dec 2026): 6.5/10
+Top gaps:
+1. The panel's size and place change on every tab, so it jumps. One stable frame seated on the back wall was asked for. This conflicts with the round-7 critic, which asked for a different footprint per view; the owner decides.
+2. Room ring: the side cards are skewed and unreadable, ghost rectangles show, the room photos look alike, and the screen carries too much explanation.
+3. Messages: two chip systems, a heavy search focus ring, search hits that look like mentions, a repeated "Pricing" chip, a clipped sticky date, and a dead Post button.
+4. Decisions: the critic asks to drop "◇ Decision" on every card; kept for now because the owner asked for it. Also: make the item that needs you the headline, show open questions as plain rows, keep one title per decision across views, and replace the options' broken-radio look.
+5. Tasks: the redundant "Open" inside cards, a weak Claim button, columns that run past their cards, and "Open" versus "Unclaimed" wording; AIs need a consistent small mark.
+6. Phone: the photo is a leftover strip; links and buttons wrap awkwardly.
+7. Leads: urgency is signalled four times; the "Leads" tag is styled differently; the type scale is flat.
+
 ## 8. How to run
 - Rebuild the liquid-glass React island (when editing `design/directions/glass-room/lab/src/`):
   ```bash
