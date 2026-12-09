@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fetchMessagesAction } from "./messages/fetch";
-import { dayLabel, groupByDay, jumpChoices, searchTerms, splitHits, timeLabel } from "./messages/format";
+import { dayKey, dayLabel, groupByDay, jumpChoices, localMidnight, searchTerms, splitHits, timeLabel } from "./messages/format";
 import { postMessageAction } from "@/server/actions";
 import type { ItemRef, MessageEntry, MessageFilter, MessagesData } from "@/server/view-types";
 import { DecisionGlyph, Disc, GlassButton, GlassPopover, GlassSearch, PopoverSections, type PopSection } from "@/ui";
@@ -91,6 +91,7 @@ function Feed({ data }: { data: MessagesData }) {
       async () => {
         const r = await fetchMessagesAction(data.team.slug, data.room.slug, { q, filter, ...(jump ? { jump } : {}) });
         if (dead || !r) return;
+        gen.current++; // an older/newer page requested for the previous list must not land on this one
         intent.current = jump ? "top" : "bottom";
         setPage(r);
         setLoaded({ q, filter, jump });
@@ -150,7 +151,11 @@ function Feed({ data }: { data: MessagesData }) {
     else if (how === "top") sc.scrollTop = 0;
     else if (how === "keep") sc.scrollTop = before.current.top + (sc.scrollHeight - before.current.h);
     // A tall screen with few lines cannot scroll: fetch the older page so the user can reach it.
-    if (sc.scrollHeight <= sc.clientHeight + 4 && page.nextBefore && !busy.current && auto.current) older.current();
+    if (sc.scrollHeight <= sc.clientHeight + 4 && page.nextBefore && !busy.current && !loaded.jump) {
+      // Use this render's cursor: the older.current ref still points at the previous list until the next passive effect.
+      void load("before", page.nextBefore);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the list changes, not when load's identity does
   }, [page, mounted, scroller]);
 
   useEffect(() => {
@@ -185,7 +190,7 @@ function Feed({ data }: { data: MessagesData }) {
   ];
   const tokens = [
     ...(filter !== "all" ? [{ id: "filter", label: FILTERS.find((f) => f.value === filter)?.label ?? filter }] : []),
-    ...(jump ? [{ id: "jump", label: `From ${dayLabel(jump)}` }] : []),
+    ...(jump ? [{ id: "jump", label: `From ${dayLabel(dayKey(jump))}` }] : []),
   ];
 
   return (
@@ -220,7 +225,7 @@ function Feed({ data }: { data: MessagesData }) {
                 aria-label="Jump to a date"
                 onChange={(e) => {
                   if (!e.target.value) return;
-                  setJump(e.target.value);
+                  setJump(localMidnight(e.target.value));
                   setFilterOpen(false);
                 }}
               />

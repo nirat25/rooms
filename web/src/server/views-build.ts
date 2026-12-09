@@ -565,8 +565,11 @@ export async function buildMessages(
   const size = MESSAGE_PAGE_SIZE;
   let start: number;
   let end: number;
-  if (q.jump && /^\d{4}-\d{2}-\d{2}$/.test(q.jump)) {
-    const i = list.findIndex((r) => r.entry.at.slice(0, 10) >= q.jump!);
+  // `jump` is a bare UTC date, or an instant (the viewer's local midnight) as an ISO string.
+  const jumpAt = q.jump && /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?$/.test(q.jump) && !Number.isNaN(Date.parse(q.jump)) ? q.jump : null;
+  if (jumpAt) {
+    const bare = jumpAt.length === 10;
+    const i = list.findIndex((r) => (bare ? r.entry.at.slice(0, 10) : r.entry.at) >= jumpAt);
     start = i === -1 ? Math.max(0, list.length - size) : i;
     end = Math.min(list.length, start + size);
   } else if (q.before) {

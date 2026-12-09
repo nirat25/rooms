@@ -42,7 +42,9 @@ async function seedMessages(teamSlug: string, roomSlug: string, samEmail: string
   const as = (a: Author) => a;
   const author: Author[] = [{ personId: sam.id, agentId: null }, { personId: dev.id, agentId: null }, { personId: dev.id, agentId: agent.id }];
   const day = (d: number, minute: number) => {
-    at = Math.floor((Date.now() - d * DAY) / DAY) * DAY + 12 * 3600e3 + minute * 60e3;
+    // Local noon of the day, so the result does not depend on the time of day or the time zone.
+    const now = new Date();
+    at = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d, 12, minute).getTime();
   };
   const decision = await commands.postItem(ctx, room.id, as(author[0]), {
     kind: "decision",

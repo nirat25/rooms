@@ -39,9 +39,15 @@ export function splitHits(text: string, terms: readonly string[]): string[] {
   return text.split(re);
 }
 
-/** Choices for "Jump to" (local days, YYYY-MM-DD). */
+/** The instant a local day (YYYY-MM-DD) starts, as an ISO string. This is what the server gets for a jump. */
+export function localMidnight(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toISOString();
+}
+
+/** Choices for "Jump to": values are local-midnight instants. */
 export function jumpChoices(now: Date = new Date()): Array<{ value: string; label: string }> {
-  const day = (back: number) => ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+  const day = (back: number) => localMidnight(ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back)));
   const sinceMonday = (now.getDay() + 6) % 7;
   return [
     { value: day(0), label: "Today" },
