@@ -151,5 +151,7 @@ Must survive: distance means priority.
 - On the angled task board, the nearest column is Open, then Claimed, and the farthest is Done.
 - Walking in, pushing toward a surface, brings it forward. Things come into view in order of importance.
 
+Owner, same day: "All three images generated initially were all good candidates. They seemed like part of the same building, so we could use all three." All three are used as one building: in each draft, the first room plate is Pro launch, the second room plate (different camera and decoration) is Hiring Q1, and the corridor joins them.
+
 ## Open
 - Round 5: office plates, then a draft with the fixed layout, two rooms and the corridor walk.
