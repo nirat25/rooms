@@ -99,7 +99,10 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
   const guest = await browser.newContext();
   const gp = await guest.newPage();
   const cb = await captureRedirect(gp);
-  await gp.goto(authorizeUrl(clientId, codeChallenge, { resource }));
+  const consentPage = await gp.goto(authorizeUrl(clientId, codeChallenge, { resource }));
+  // The consent page may never load inside another site's frame.
+  expect(consentPage?.headers()["x-frame-options"]).toBe("DENY");
+  expect(consentPage?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   await signedOutPageSignIn(gp, email);
   await expect(gp.getByRole("heading", { name: /Claude wants to read and post in your rooms at Team .*, signed as you · Claude/ })).toBeVisible();
   await expect(gp.getByText("an app on this computer")).toBeVisible();

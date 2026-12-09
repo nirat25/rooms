@@ -13,7 +13,19 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/r/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }, { key: "Referrer-Policy", value: "no-referrer" }] }];
+    return [
+      { source: "/r/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }, { key: "Referrer-Policy", value: "no-referrer" }] },
+      // The OAuth consent page must never load inside another site's frame (clickjacking of Allow).
+      {
+        source: "/oauth/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          // No "no-referrer" here: it makes browsers send Origin: null, and the consent post needs its Origin.
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
+      },
+    ];
   },
 };
 
