@@ -211,7 +211,7 @@
 .la-a.live .stop .card{position:absolute;margin:0;width:min(480px,34vw);max-width:none;max-height:78vh;overflow:auto;transform-origin:50% 50%}
 .la-a.live .s0 .words{left:5vw;bottom:9vh}
 .la-a.live .s0 .card{right:5vw;top:22vh;width:min(420px,30vw)}
-.la-a.live .s1 .words{left:5vw;bottom:9vh}
+.la-a.live .s1 .words{right:4vw;top:15vh;width:min(400px,27vw)}
 .la-a.live .s1 .card{left:5vw;top:15vh}
 .la-a.live .s2 .words{left:54vw;top:17vh;width:min(380px,27vw);background:rgba(251,248,241,.88);padding:18px 20px;border-radius:18px}
 .la-a.live .s2 .words h2{font-size:clamp(28px,3vw,44px)}
