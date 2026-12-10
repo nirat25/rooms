@@ -259,6 +259,8 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   await expect(page.locator(".lg-search-count")).toHaveText("17 found");
   await page.getByRole("button", { name: "Remove filter: Decisions & tasks" }).click();
   await expect(page.getByRole("button", { name: /Remove filter/ })).toHaveCount(0);
+  // The count goes only when the unfiltered list has loaded; until then the old 17-row list still shows.
+  await expect(page.locator(".lg-search-count")).toHaveCount(0);
   await expect(rows(page).last()).toContainText("Message 120");
 
   // Switching views and back keeps the search text and the scroll place.
