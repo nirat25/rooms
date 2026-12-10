@@ -43,6 +43,12 @@ Started 10 Dec 2026. Skill: flagship-site-director. Update every round.
 - AIs are team members with their own character: made-up monogram tiles (no vendor logos: trademark risk).
 - Arrival: "Everyone and their AIs. One room." Decision log feel: For green, Against red, Decided ink. (Owner decision; red otherwise means "needs you".)
 
+### Round 8 notes (owner, 10 Dec 2026)
+
+- Critic round 7: 6/10. Owner chose: keep tinted AI tiles, trim other row markers; show the five facts fully once (hero), later stops move the room forward.
+- Hero headline changed: "Stop pasting between your team's AIs. / One room where everyone works and decides."
+- Shared-context line 2 becomes "Nobody briefs an AI twice."
+
 ## Must survive
 
 - From A: the photographic birch-and-beige building, doors as beats, the arrival where the far wall becomes the room page, the specific Pro launch copy, the live claim demo.
