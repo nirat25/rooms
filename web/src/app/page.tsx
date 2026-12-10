@@ -1,8 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Landing } from "@/landing/Landing";
+import { requestOrigin } from "@/landing/origin";
+import { SignInPage } from "@/landing/SignInPage";
+import { isPublicSite } from "@/lib/site";
 import { currentPerson } from "@/server/access";
 import { getStore } from "@/server/store";
-import { buttonClass, linkClass } from "@/components/ui";
 
 export default async function Home() {
   const person = await currentPerson();
@@ -15,18 +17,7 @@ export default async function Home() {
     }
     redirect("/new-team");
   }
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-      <h1 className="text-4xl font-semibold tracking-tight">Rooms</h1>
-      <p className="text-lg text-muted">One shared place for a team and all its AIs.</p>
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <Link href="/signup" className={buttonClass}>
-          Sign up
-        </Link>
-        <Link href="/signin" className={linkClass}>
-          Sign in
-        </Link>
-      </div>
-    </main>
-  );
+  // Signed out. The public site shows the landing page; a team's own instance shows sign-in.
+  if (isPublicSite()) return <Landing origin={await requestOrigin()} />;
+  return <SignInPage />;
 }

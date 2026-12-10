@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("home page shows the product name", async ({ page }) => {
+// Without ROOMS_PUBLIC_SITE=1 (a team's own instance), a signed-out visitor to "/" gets the sign-in page.
+// The landing page itself is covered by tests/e2e/landing.spec.ts.
+test("home page shows sign-in to a signed-out visitor", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Rooms" })).toBeVisible();
-  await expect(page.getByText("One shared place for a team and all its AIs.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
 });

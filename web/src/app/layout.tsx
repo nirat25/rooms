@@ -8,9 +8,25 @@ import { currentPerson } from "@/server/access";
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
+function siteBase(): URL {
+  try {
+    return new URL(process.env.NEXTAUTH_URL || "http://localhost:3000");
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
-  title: "Rooms",
-  description: "One shared place for a team and all its AIs.",
+  metadataBase: siteBase(),
+  title: "Rooms: one room for your team and its AIs",
+  description: "Stop pasting between your team's AIs. One room where everyone works and decides. Free and open source.",
+  openGraph: {
+    title: "Rooms: one room for your team and its AIs",
+    description: "Stop pasting between your team's AIs. One room where everyone works and decides.",
+    type: "website",
+    siteName: "Rooms",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({

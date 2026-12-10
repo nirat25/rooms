@@ -7,6 +7,9 @@ const PORT = Number(process.env.PLAYWRIGHT_PORT || "3100");
 const BASE_URL = `http://localhost:${PORT}`;
 const GATED_PORT = PORT + 1;
 const GATED_URL = `http://localhost:${GATED_PORT}`;
+// A third server with the public site on (landing page at "/"). Used by tests/e2e/landing.spec.ts.
+const PUBLIC_PORT = PORT + 2;
+const PUBLIC_URL = `http://localhost:${PUBLIC_PORT}`;
 // Keep in step with tests/gated.spec.ts.
 const GATED_ALLOWED = "allowed-person@example.com, Second-Allowed@example.com";
 
@@ -41,7 +44,12 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: "chromium", testIgnore: "**/gated.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: ["**/gated.spec.ts", "**/landing.spec.ts"], use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "landing",
+      testMatch: "**/landing.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: PUBLIC_URL },
+    },
     {
       name: "gated",
       testMatch: "**/gated.spec.ts",
@@ -61,6 +69,7 @@ export default defineConfig({
         NEXTAUTH_SECRET: TEST_SECRET,
         NEXTAUTH_URL: BASE_URL,
         ROOMS_ALLOWED_EMAILS: "",
+        ROOMS_PUBLIC_SITE: "",
         MOCK_AI: "1",
         // Never a real database: DATABASE_URL is blanked, SQLite is a temp file. To run the suite on
         // a throwaway Postgres, set ROOMS_E2E_DATABASE_URL (never DATABASE_URL).
@@ -81,9 +90,29 @@ export default defineConfig({
         NEXTAUTH_URL: GATED_URL,
         ROOMS_ALLOWED_EMAILS: GATED_ALLOWED,
         NEXT_DIST_DIR: ".next-gated",
+        ROOMS_PUBLIC_SITE: "",
         MOCK_AI: "1",
         DATABASE_URL: "",
         ROOMS_SQLITE_PATH: join(E2E_DIR, "gated.db"),
+      },
+    },
+    {
+      // Third server with the public site on, in its own build folder.
+      command: `npm run dev -- --port ${PUBLIC_PORT}`,
+      url: PUBLIC_URL,
+      reuseExistingServer: false,
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 60000,
+      env: {
+        NEXTAUTH_SECRET: TEST_SECRET,
+        NEXTAUTH_URL: PUBLIC_URL,
+        ROOMS_ALLOWED_EMAILS: "",
+        ROOMS_PUBLIC_SITE: "1",
+        NEXT_DIST_DIR: ".next-public",
+        MOCK_AI: "1",
+        DATABASE_URL: "",
+        ROOMS_SQLITE_PATH: join(E2E_DIR, "public.db"),
       },
     },
   ],

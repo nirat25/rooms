@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SignUpForm } from "@/components/AuthForms";
-import { Page, linkClass } from "@/components/ui";
+import { AuthShell } from "@/landing/AuthShell";
+
+export const metadata = { title: "Rooms: create an account" };
 
 /** Only an authorization request of this app may follow sign-up; anything else goes home. */
 const safeNext = (v: string | string[] | undefined): string => (typeof v === "string" && /^\/oauth\/authorize\?[^\s]*$/.test(v) ? v : "/");
@@ -8,14 +10,21 @@ const safeNext = (v: string | string[] | undefined): string => (typeof v === "st
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const next = safeNext((await searchParams).next);
   return (
-    <Page title="Create an account" narrow>
+    <AuthShell
+      title="Create an account"
+      lines={["Then make a team.", "Then plug in your AI."]}
+      footer={
+        <>
+          <span className="l">
+            Already have an account? <Link href="/signin">Sign in</Link>
+          </span>
+          <span className="l">
+            Or <a href="/docs/self-host">self-host your own.</a>
+          </span>
+        </>
+      }
+    >
       <SignUpForm next={next} />
-      <p className="text-sm">
-        Already have an account?{" "}
-        <Link href="/signin" className={linkClass}>
-          Sign in
-        </Link>
-      </p>
-    </Page>
+    </AuthShell>
   );
 }
