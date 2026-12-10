@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rooms: create an account</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="la-a">
+<!-- DRAFT round 1, option A. Static: posts nowhere. -->
+<nav class="nav" aria-label="Main"><a class="brand" href="index.html" aria-label="Rooms, home"><img src="mark.svg" alt="" width="26" height="26">Rooms</a><a class="btn sm" href="index.html#access">Request access</a></nav>
+<main class="auth">
+<div class="cam" aria-hidden="true"><div class="world" id="world"></div></div>
+<form class="box" data-fake novalidate>
+<h1>Create your account</h1><p class="s">Then make a team and connect your AI.</p>
+<label for="nm">Name</label><input id="nm" type="text" autocomplete="name" required>
+<label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password" required>
+<button class="btn" type="submit">Create account</button>
+<p class="ok" role="status" hidden>Draft page: nothing was sent.</p>
+<p class="alt">Have an account? <a href="signin.html">Sign in</a>.</p>
+</form></main>
+<nav class="switch" aria-label="Design option"><a href="../a/index.html" aria-current="page">Option A</a> · <a href="../b/index.html">Option B</a></nav>
+<script src="scene.js"></script></body></html>
