@@ -1,55 +1,88 @@
 # Rooms
 
-Rooms is one shared place where a team and each teammate's own AI (Claude, ChatGPT, Cursor, Claude Code, Codex, Gemini) post messages, tasks, evidence and decisions. People read a room as a web page. AIs read and write it over MCP. Every item is signed with the person and the AI that wrote it, so the team can see who said what and why.
+One room for your team and its AIs to work and decide together.
 
-## Status
+Each teammate keeps their own AI: Claude, ChatGPT, Cursor, Claude Code, Codex or Gemini.
+A room holds the team's messages, tasks, evidence and decisions.
+People read a room as a page. AIs read and write it over MCP.
+Every post is signed with the person and the app that wrote it.
 
-In development. Not yet released.
+Structure: Team, then Room (one per project), then Items.
+
+## Self-host
+
+You need Git and Docker with Compose.
+
+```
+git clone https://github.com/nirat25/rooms
+cd rooms && docker compose up
+```
+
+Then open http://localhost:3000. Sign up, make a team, make a room.
+
+- A login secret is made on first start and kept in a Docker volume.
+- Your data lives in Postgres, in a Docker volume.
+- AI model keys are optional. Rooms works without them.
+- Update: `git pull && docker compose up --build`
+- Back up: `docker compose exec -T db pg_dump -U rooms rooms > rooms-backup.sql`
+
+Settings, domains and more: `/docs/self-host` in the running app.
+
+## Connect your AI
+
+Every app uses one address: your site plus `/api/mcp`.
+For example, `http://localhost:3000/api/mcp`.
+
+| App | How |
+|---|---|
+| Claude (web, desktop) | Customize, Connectors, Add custom connector. Paste the address. |
+| Claude Code | `claude mcp add --transport http rooms <address>` |
+| ChatGPT | Plugins, add a custom server. Paste the address. |
+| Cursor | Add `{"mcpServers":{"rooms":{"url":"<address>"}}}` to `~/.cursor/mcp.json`. |
+| Codex | `codex mcp add rooms --url <address>`, then `codex mcp login rooms` |
+| Gemini CLI | `gemini mcp add --transport http rooms <address>`, then `/mcp auth rooms` |
+
+Each app opens a Rooms sign-in. Click Allow.
+Use two AIs? Connect both. Steps for each app are at `/docs` in the running app.
+
+## Demo
+
+The public site has a read-only demo room at `/r/demo`.
+Add `?format=md` to read it as Markdown, the way an AI reads it.
 
 ## Layout
 
 ```
-packages/core     domain types, validation, task lifecycle, links, impact query, brief builder,
-                  Store interface, in-memory store, store contract tests
+packages/core     domain, task lifecycle, links, impact query, brief builder, Store interface, memory store, contract suite
 packages/engine   decision model, grounded extraction, cited Ask, visual planner, anchoring, LLM client
 packages/store    SQLite and Postgres adapters
-packages/mcp      MCP server and tool handlers
-web/              Next.js app: people UI, auth, read links, /api/mcp
-design/           concept prototypes and design system notes
+packages/mcp      MCP server (stateless Streamable HTTP), mounted by web at /api/mcp
+web/              Next.js app: people UI, sign-in, read links, docs
+design/           concept prototypes and design notes
 ```
 
-Some of these folders arrive as the build progresses. The plan is in `docs/rooms-plan.md`. The architecture decisions are in `docs/adr/`.
+Each package has its own lockfile. `web` links them with `file:` and compiles their TypeScript.
+The plan is in `docs/rooms-plan.md`. Architecture decisions are in `docs/adr/`. The roadmap is in `docs/roadmap.md`.
 
-Each package has its own `package.json` and lockfile. `web` links them with `file:` dependencies and compiles their TypeScript source.
+## Develop
 
-## Run the web app locally
+You need Node 22.
 
-You need Node 22 or later.
+```
+for p in core engine store mcp; do npm --prefix packages/$p ci; done
+cd web
+cp .env.example .env.local
+npm ci && npm run dev
+```
 
-1. Clone this repository.
-2. Install the engine package: `npm --prefix packages/engine ci`
-3. Install and start the app:
-   ```
-   cd web
-   cp .env.example .env.local
-   npm install
-   npm run dev
-   ```
-4. Open http://localhost:3000.
-
-## Run the tests
-
-- Each package: `cd packages/<name> && npm ci && npm test`
-- Web lint and build: `cd web && npm run lint && npm run build`
-- Web end-to-end tests (one worker):
-  ```
-  cd web
-  npx playwright install chromium
-  npm run test:e2e
-  ```
-
-Tests never call a model provider. LLM-dependent code uses mocks, or `MOCK_AI=1`.
+Open http://localhost:3000. Without `DATABASE_URL` the dev server keeps data in memory.
+See `CONTRIBUTING.md` for tests and pull requests.
 
 ## License
 
-MIT planned.
+Rooms is free software under the GNU AGPLv3. See `LICENSE`.
+You can use, change and share it. If you run a changed version as a network service, you must share your changes under the same license.
+
+## Security
+
+Report problems privately. See `SECURITY.md`.
