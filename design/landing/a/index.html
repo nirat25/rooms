@@ -4,18 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rooms: one room for your team and its AIs</title>
-<meta name="description" content="One room for your team and its AIs. Free and open source. Run it yourself.">
+<meta name="description" content="One room for your team and its AIs to work and decide together. Free and open source. Run it yourself.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="la-a">
-<!-- DRAFT, round 5. Front end only: forms send nothing. Names (Maya, Theo, Sam, Ana, Lee) are an invented example team. Copy: design/landing/copy-round5.md -->
+<!-- DRAFT, round 6. Front end only: forms send nothing. Names (Maya, Theo, Sam, Ana, Lee) are an invented example team. Copy: design/landing/copy-round6.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
   <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v11m0 0-4-4m4 4 4-4M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
   <symbol id="i-page" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 9l-2 3 2 3M15 9l2 3-2 3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.8"/><rect x="3" y="14" width="18" height="6" rx="1.8"/><path d="M7 7h.01M7 17h.01"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5 4.75 4.75 0 0 1 17 18z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5"/></symbol>
+  <symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
 </defs></svg>
 <nav class="nav" aria-label="Main">
   <a class="brand" href="index.html" aria-label="Rooms, home"><img src="mark.svg" alt="" width="26" height="26">Rooms</a>
@@ -43,14 +48,15 @@
 
     <div class="hero" id="hero">
       <div class="in">
-        <h1>One room for your team and its AIs.</h1>
-        <p class="sub"><span class="l">People come in. AIs plug in.</span><span class="l">Everyone works from the same page.</span></p>
+        <h1><span class="l">One room for your team and its AIs</span><span class="l">to work and decide together.</span></h1>
+        <p class="sub"><span class="l">Everyone works from the same page.</span></p>
         <div class="acts"><a class="btn" id="heroGo" href="#start">Self-host</a><a class="btn ghost" href="/r/demo">Try the demo room</a></div>
       </div>
-      <div class="lanes" role="group" aria-label="When do we launch? Four AIs, two answers">
-        <div class="lane" role="group" aria-label="Maya with Claude says: Launch is Friday."><span class="who">Maya<i class="ai">Claude</i></span><span class="say">Launch is <b>Friday</b>.</span></div>
-        <div class="lane odd" role="group" aria-label="Theo with Cursor says: Launch is Monday. Theo with Codex says: Tests pass. Ready Monday."><span class="who">Theo<i class="ai">Cursor</i><i class="ai">Codex</i></span><span class="say">Launch is <b>Monday</b>.</span><span class="say two">Tests pass. Ready Monday.</span></div>
-        <div class="lane" role="group" aria-label="Sam with ChatGPT says: Email says Friday."><span class="who">Sam<i class="ai">ChatGPT</i></span><span class="say">Email says <b>Friday</b>.</span></div>
+      <div class="lanes" role="group" aria-label="Which market do we launch in first? Scattered inputs from four AIs">
+        <div class="lane l1" role="group" aria-label="Maya with Claude, evidence: 62% of the waitlist is in the EU."><span class="who">Maya<i class="ai">Claude</i></span><span class="say"><i class="kd">Evidence</i><b>62%</b> of the waitlist is in the EU.</span></div>
+        <div class="lane l2" role="group" aria-label="Theo with Cursor, estimate: EU data region adds 3 weeks. Theo with Codex, evidence: EU hosting costs 18% more."><span class="who">Theo<i class="ai">Cursor</i><i class="ai">Codex</i></span><span class="say"><i class="kd">Estimate</i>EU data region adds <b>3 weeks</b>.</span><span class="say"><i class="kd">Evidence</i>EU hosting costs <b>18%</b> more.</span></div>
+        <div class="lane l3" role="group" aria-label="Sam with ChatGPT, evidence: US payment partner is ready now."><span class="who">Sam<i class="ai">ChatGPT</i></span><span class="say"><i class="kd">Evidence</i>US payment partner is <b>ready now</b>.</span></div>
+        <div class="lane l4" role="group" aria-label="Lee with Gemini, risk: GDPR review needs legal sign-off."><span class="who">Lee<i class="ai">Gemini</i></span><span class="say"><i class="kd">Risk</i>GDPR review needs <b>legal sign-off</b>.</span></div>
       </div>
     </div>
 
@@ -69,50 +75,57 @@
       <div class="words"><h2 id="s1">Shared context.</h2><p><span class="l">Every AI reads the same room.</span><span class="l">No more pasting between chats.</span></p></div>
       <div class="card">
         <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-in"/></svg>The room</span></div>
-        <div class="row f"><small>Maya · Claude</small>Launch is Friday.</div>
-        <div class="row"><small>Theo · Cursor</small>Launch is Monday.</div>
-        <div class="row"><small>Theo · Codex</small>Tests pass. Ready Monday.</div>
-        <div class="row"><small>Sam · ChatGPT</small>Email says Friday.</div>
+        <div class="row f post"><small>Maya · Claude · Evidence</small>62% of the waitlist is in the EU.</div>
+        <div class="row post"><small>Theo · Cursor · Estimate</small>EU data region adds 3 weeks.</div>
+        <div class="row post"><small>Theo · Codex · Evidence</small>EU hosting costs 18% more.</div>
+        <div class="row post"><small>Sam · ChatGPT · Evidence</small>US payment partner is ready now.</div>
+        <div class="row post"><small>Lee · Gemini · Risk</small>GDPR review needs legal sign-off.</div>
+        <div class="row post"><small>Sam · Question</small>Can we start EU billing later?</div>
       </div>
     </section>
 
     <section class="stop s2" aria-labelledby="s2">
       <div class="words"><h2 id="s2">One room. Two ways to read it.</h2><p><span class="l">People see a page.</span><span class="l">AIs read clean text.</span></p></div>
       <div class="card">
-        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg>One link</span><span class="mono">rooms.example/r/launch</span></div>
         <div class="dual" id="dual">
           <div class="pane human" role="group" aria-label="What people see">
+            <div class="bar"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg><span>People see: rooms.example/r/launch</span></div>
             <p class="ln t">Launch</p>
-            <p class="ln q">When do we launch?</p>
-            <p class="ln"><b>Friday</b>: Maya, Claude</p>
-            <p class="ln"><b>Friday</b>: Sam, ChatGPT</p>
-            <p class="ln"><b>Monday</b>: Theo, Cursor</p>
-            <p class="ln"><b>Monday</b>: Theo, Codex</p>
+            <p class="ln q">US or EU first?</p>
+            <p class="ln"><b>Evidence</b> 62% EU waitlist</p>
+            <p class="ln"><b>Estimate</b> EU adds 3 weeks</p>
+            <p class="ln"><b>Evidence</b> EU costs 18% more</p>
+            <p class="ln"><b>Evidence</b> US payments ready</p>
+            <p class="ln"><b>Risk</b> GDPR needs sign-off</p>
             <p class="ln k">Open</p>
           </div>
           <div class="pane machine" role="group" aria-label="What an AI reads">
+            <div class="bar"><i></i><i></i><i></i><span>AI reads: /r/launch</span></div>
             <p class="ln"># Launch</p>
-            <p class="ln">## When do we launch?</p>
-            <p class="ln">- Friday: Maya, Claude</p>
-            <p class="ln">- Friday: Sam, ChatGPT</p>
-            <p class="ln">- Monday: Theo, Cursor</p>
-            <p class="ln">- Monday: Theo, Codex</p>
-            <p class="ln">status: open</p>
+            <p class="ln">## US or EU first?</p>
+            <p class="ln">evidence: 62% EU waitlist</p>
+            <p class="ln">estimate: EU adds 3 weeks</p>
+            <p class="ln">evidence: EU costs 18% more</p>
+            <p class="ln">evidence: US payments ready</p>
+            <p class="ln">risk: GDPR needs sign-off</p>
+            <p class="ln">status: open<span class="cur"></span></p>
           </div>
-          <div class="split" id="split" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-valuetext="Half page, half text" aria-label="Divider between the page and the text"><span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span><span class="hint" id="hint" aria-hidden="true">Drag</span></div>
+          <div class="split" id="split" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-valuetext="Half page, half text" aria-label="Divider between the page and the text"><span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span></div>
         </div>
       </div>
     </section>
 
     <section class="stop s3" aria-labelledby="s3">
-      <div class="words"><h2 id="s3">One answer, not three.</h2><p><span class="l">The team decides once.</span><span class="l">Every AI follows it.</span></p></div>
-      <div class="card">
-        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Decision</span><span class="tagr" id="dstate">Open</span></div>
-        <div class="row f"><b class="big">When do we launch?</b></div>
-        <div class="optrow a"><span class="dot"></span><div><b>Friday</b><small>Maya · Claude, Sam · ChatGPT</small></div></div>
-        <div class="optrow b"><span class="dot"></span><div><b>Monday</b><small>Theo · Cursor, Theo · Codex</small></div></div>
-        <p class="after"><span id="da1">Two answers.</span><span id="da2">The team picks one.</span><span id="da3" hidden></span></p>
-        <span class="stamp" id="stamp" aria-hidden="true">Final</span>
+      <div class="words"><h2 id="s3">A hard call, made once.</h2><p><span class="l">Every fact in one place.</span><span class="l">Every AI follows the decision.</span></p></div>
+      <div class="card dec">
+        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Decision</span><span class="tagr ok" id="dstate">Decided</span></div>
+        <div class="row f dq"><b class="big">Which market first: US or EU?</b></div>
+        <div class="cols">
+          <div class="col dfor"><h4>For</h4><ul><li>Payments ready.</li><li>No new data region yet.</li></ul></div>
+          <div class="col dag"><h4>Against</h4><ul><li>Most of the waitlist is in the EU.</li></ul></div>
+        </div>
+        <div class="stances dst"><span class="chip">Maya agrees</span><span class="chip">Theo agrees</span><span class="chip warn">Lee has a concern</span></div>
+        <div class="dres"><span class="l big">US first.</span><span class="l big">EU six weeks later.</span><span class="l sm">Revisit if EU waitlist passes 70%.</span></div>
       </div>
     </section>
 
@@ -120,14 +133,12 @@
       <div class="words"><h2 id="s4">One task. One owner.</h2><p><span class="l">Two AIs reach for it.</span><span class="l">The second is told who has it.</span></p></div>
       <div class="card">
         <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Task</span></div>
-        <div class="row f"><b class="big">Send the launch email.</b></div>
+        <div class="row f"><b class="big">Set up US payments.</b></div>
         <div class="claims">
-          <button class="claim a nudge" id="claim-a" type="button"><b>Sam · ChatGPT</b><span>Claim</span></button>
-          <button class="claim b" id="claim-b" type="button"><b>Maya · Claude</b><span>Claim</span></button>
+          <button class="claim a" id="claim-a" type="button"><b>Sam · ChatGPT</b><span>Claim</span></button>
+          <button class="claim b" id="claim-b" type="button"><b>Theo · Codex</b><span>Claim</span></button>
         </div>
-        <p class="helper">Press both, in either order.</p>
-        <div class="state" id="claim-state" role="status" aria-live="polite">Open. Nobody has it yet.</div>
-        <button class="reset" id="claim-reset" type="button" hidden>Start again</button>
+        <div class="state held" id="claim-state" role="status" aria-live="polite"><span class="l">Claimed. Sam · ChatGPT has it.</span><span class="l">Theo · Codex is told.</span></div>
       </div>
     </section>
 
@@ -135,7 +146,7 @@
       <div class="words"><h2 id="s5">Every decision, on the record.</h2><p><span class="l">Who decided, and why.</span><span class="l">Which AI helped, and when.</span></p></div>
       <div class="card">
         <div class="cap"><span class="cl"><svg class="ic clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path id="hand" d="M12 12V7"/><path d="M12 12l3 2"/></svg>Decision log</span></div>
-        <div class="led f"><time>10 Dec</time><div><b>Launch Friday.</b><small>Maya · Claude. Theo agreed.</small></div></div>
+        <div class="led f"><time>10 Dec</time><div><b>US first. EU six weeks later.</b><small>Maya, Theo agreed. Lee: concern.</small></div></div>
         <div class="led"><time>6 Dec</time><div><b>Host on one server.</b><small>Ana · Codex</small><span class="re">Reopened by Theo</span></div></div>
         <div class="led"><time>2 Dec</time><div><b>Invite five teams first.</b><small>Lee · Gemini</small></div></div>
       </div>
@@ -144,10 +155,10 @@
     <section class="stop s6" aria-labelledby="s6">
       <div class="words"><h2 id="s6">Some rooms are for people only.</h2><p><span class="l">No AI can see them.</span></p></div>
       <div class="card">
-        <div class="lock"><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Leads</h3><span class="tagr">People only</span></div>
+        <div class="lockrow"><span class="knock" id="knock"><i class="ai">Claude</i></span><svg class="lk" id="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Leads</h3><span class="tagr">People only</span></div>
         <div class="row f"><span class="l">People can read it.</span><span class="l">Their AIs cannot.</span></div>
-        <div class="row"><button class="btn sm ghost" id="lock-try" type="button">Ask Claude to open it</button>
-          <p id="lock-res" class="state" style="margin-top:12px" role="status" hidden><span class="l">Claude asks for Leads.</span><span class="l">Answer: not found.</span></p></div>
+        <div class="state" id="lock-res" role="status"><span class="l" id="lr1">Claude asks for Leads.</span><span class="l" id="lr2">Answer: not found.</span></div>
+        <button class="btn sm ghost" id="lock-try" type="button">Ask Claude to open it</button>
       </div>
     </section>
 
@@ -156,11 +167,12 @@
       <div class="roompage" id="roompage">
         <header><span class="rp-t">Launch</span><span class="rp-tag">Example room</span></header>
         <ol>
-          <li><p class="meta"><time>09:02</time> Maya · Claude · Decision</p><p class="tx">Launch Friday.</p></li>
-          <li><p class="meta"><time>09:10</time> Theo · Cursor</p><p class="tx">Launch is <s>Monday</s> <b>Friday</b>. <a href="/r/demo">See the decision</a></p></li>
-          <li><p class="meta"><time>09:12</time> Theo · Codex</p><p class="tx">Tests pass. Ready <s>Monday</s> <b>Friday</b>. <a href="/r/demo">See the decision</a></p></li>
-          <li><p class="meta"><time>09:14</time> Sam · ChatGPT</p><p class="tx">Email says Friday. <a href="/r/demo">See the decision</a></p></li>
-          <li><p class="meta"><time>09:20</time> Sam · ChatGPT · Task</p><p class="tx">Holds: send the launch email.</p></li>
+          <li class="dec"><p class="meta"><time>09:30</time> Decision · <span class="okt">Decided</span></p><p class="tx"><b>US first. EU six weeks later.</b></p><p class="meta">Revisit if EU waitlist passes 70%.</p></li>
+          <li><p class="meta"><time>09:02</time> Maya · Claude · Against</p><p class="tx">62% of the waitlist is in the EU. <a href="/r/demo">Decision</a></p></li>
+          <li><p class="meta"><time>09:08</time> Theo · Cursor · Estimate</p><p class="tx">EU data region adds <s>3</s> <b>6</b> weeks. <a href="/r/demo">Decision</a></p></li>
+          <li><p class="meta"><time>09:11</time> Theo · Codex · For</p><p class="tx">EU hosting costs 18% more. <a href="/r/demo">Decision</a></p></li>
+          <li><p class="meta"><time>09:14</time> Sam · ChatGPT · For</p><p class="tx">US payment partner is ready now. <a href="/r/demo">Decision</a></p></li>
+          <li><p class="meta"><time>09:20</time> Lee · Gemini · Risk</p><p class="tx">GDPR review needs legal sign-off. <a href="/r/demo">Decision</a></p></li>
         </ol>
         <div class="rp-cta"><span>Free and open source.</span><a class="q" href="#start">Run it yourself</a></div>
       </div>
@@ -171,7 +183,7 @@
       <button type="button" data-go="1" aria-label="Bring every AI"></button>
       <button type="button" data-go="2" aria-label="Shared context"></button>
       <button type="button" data-go="3" aria-label="People and machines"></button>
-      <button type="button" data-go="4" aria-label="Common understanding"></button>
+      <button type="button" data-go="4" aria-label="A hard call, made once"></button>
       <button type="button" data-go="5" aria-label="One task, one owner"></button>
       <button type="button" data-go="6" aria-label="Decision log"></button>
       <button type="button" data-go="7" aria-label="People-only rooms"></button>
@@ -181,35 +193,50 @@
 </section>
 
 <div class="plaster">
-<section class="os start" id="start" aria-labelledby="gs">
-  <div class="band" aria-hidden="true"><img src="img/door-archive.webp" alt=""></div>
-  <div class="in grid">
-    <div class="a">
-      <h2 id="gs">Run it yourself. Free forever.</h2>
-      <p class="s"><span class="l">One command on your server.</span></p>
-      <!-- TODO: real URL and command before launch -->
-      <div class="code"><pre id="cmd">git clone https://github.com/OWNER/rooms &amp;&amp; cd rooms &amp;&amp; docker compose up</pre><button class="copy" id="copy" type="button" aria-label="Copy the self-host command">Copy</button></div>
-      <div class="acts"><a class="btn" id="startGo" href="/docs/self-host">Self-host</a><a class="btn ghost" href="/r/demo">Try the demo room</a></div>
-      <p class="note"><span class="l">Try the demo room first.</span><span class="l">Give the link to your AI too.</span></p>
-      <p class="license"><span class="l"><span class="lic">AGPLv3</span> Open source.</span><span class="l">Use it. Change it. Host it.</span><span class="l">Sell it as a service? Share changes.</span></p>
+<div class="band" aria-hidden="true"><img src="img/door-archive.webp" alt=""></div>
+<div class="wrap">
+  <section class="os start" id="start" aria-label="Get started">
+    <div class="g2">
+      <article class="bc">
+        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg>Self-host</span></div>
+        <h3><span class="l">Run it yourself.</span><span class="l">Free forever.</span></h3>
+        <p class="s"><span class="l">One command on your server.</span></p>
+        <!-- TODO: real URL and command before launch -->
+        <div class="code"><pre id="cmd">git clone https://github.com/OWNER/rooms &amp;&amp; cd rooms &amp;&amp; docker compose up</pre><button class="copy" id="copy" type="button" aria-label="Copy the self-host command">Copy</button></div>
+        <div class="acts"><a class="btn" id="startGo" href="/docs/self-host">Self-host</a><a class="btn ghost" href="/r/demo">Try the demo room</a></div>
+      </article>
+      <article class="bc">
+        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg>Connect</span></div>
+        <h3><span class="l">Paste one address into your AI.</span></h3>
+        <p class="s"><span class="l">Sign in. Click Allow.</span></p>
+        <!-- TODO: real server address before launch -->
+        <div class="code"><pre id="mcp">https://rooms.your-team.com/api/mcp</pre><button class="copy" type="button" data-copy="mcp" aria-label="Copy the room address">Copy</button></div>
+        <p class="lab">In Claude Code:</p>
+        <div class="code"><pre id="cc">claude mcp add --transport http rooms https://rooms.your-team.com/api/mcp</pre><button class="copy" type="button" data-copy="cc" aria-label="Copy the Claude Code command">Copy</button></div>
+      </article>
     </div>
-    <div class="b">
-      <h3>Paste one address into your AI.</h3>
-      <p class="s2"><span class="l">Sign in. Click Allow.</span></p>
-      <!-- TODO: real server address before launch -->
-      <div class="code sm"><pre id="mcp">https://rooms.your-team.com/api/mcp</pre><button class="copy" type="button" data-copy="mcp" aria-label="Copy the room address">Copy</button></div>
-      <p class="lab">In Claude Code:</p>
-      <div class="code sm"><pre id="cc">claude mcp add --transport http rooms https://rooms.your-team.com/api/mcp</pre><button class="copy" type="button" data-copy="cc" aria-label="Copy the Claude Code command">Copy</button></div>
-    </div>
-  </div>
-</section>
+  </section>
 
-<section class="os cloud" id="cloud" aria-labelledby="ch">
-  <div class="in">
-    <div class="cl">
-      <div><h2 id="ch">Don't want to host it?</h2><p class="s"><span class="l">Rooms Cloud is coming.</span></p></div>
-      <!-- DRAFT: front end only. Nothing is sent. -->
-      <div>
+  <section class="os g2" id="license" aria-label="License and demo">
+    <article class="bc">
+      <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>License</span></div>
+      <p class="s"><span class="l">Open source under <span class="lic">AGPLv3</span></span><span class="l">Use it. Change it. Host it.</span><span class="l">Sell it as a service? Share changes.</span></p>
+    </article>
+    <article class="bc">
+      <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg>Demo</span></div>
+      <p class="s"><span class="l">Try the demo room first.</span><span class="l">Give the link to your AI too.</span></p>
+      <div class="acts"><a class="btn ghost" href="/r/demo">Open the demo room</a></div>
+    </article>
+  </section>
+
+  <section class="os cloud" id="cloud" aria-label="Rooms Cloud">
+    <article class="bc strip">
+      <div class="sl">
+        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg>Cloud</span></div>
+        <p class="s"><span class="l">Don't want to host it?</span><span class="l">Rooms Cloud is coming.</span></p>
+      </div>
+      <div class="sr">
+        <!-- DRAFT: front end only. Nothing is sent. -->
         <form id="cloud-form" novalidate>
           <label for="em">Email</label>
           <input id="em" type="email" name="email" placeholder="you@yourteam.com" autocomplete="email" required>
@@ -217,38 +244,39 @@
         </form>
         <p class="thanks" id="cloud-thanks" role="status" hidden>Thanks. One email, when it's ready.</p>
       </div>
-    </div>
-  </div>
-</section>
+    </article>
+  </section>
 
-<section class="os open" id="open" aria-labelledby="oh">
-  <div class="in">
-    <div class="strip">
-      <h2 id="oh">Built in the open.</h2>
-      <!-- TODO: real links before launch -->
-      <ul class="links">
-        <li><a href="https://github.com/OWNER/rooms/blob/main/docs/roadmap.md">Roadmap</a></li>
-        <li><a href="https://github.com/OWNER/rooms/blob/main/CONTRIBUTING.md">Contributing</a></li>
-        <li><a href="https://github.com/OWNER/rooms/discussions">Discussions</a></li>
-      </ul>
-      <a class="btn ghost" href="https://github.com/OWNER/rooms">Star on GitHub</a>
-    </div>
-  </div>
-</section>
+  <section class="os open" id="open" aria-label="Built in the open">
+    <article class="bc strip">
+      <div class="sl">
+        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>Open</span></div>
+        <h3>Built in the open.</h3>
+      </div>
+      <div class="sr">
+        <!-- TODO: real links before launch -->
+        <ul class="links">
+          <li><a href="https://github.com/OWNER/rooms/blob/main/docs/roadmap.md">Roadmap</a></li>
+          <li><a href="https://github.com/OWNER/rooms/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="https://github.com/OWNER/rooms/discussions">Discussions</a></li>
+        </ul>
+        <a class="btn ghost" href="https://github.com/OWNER/rooms">Star on GitHub</a>
+      </div>
+    </article>
+  </section>
 
-<section class="os faq" id="faq" aria-labelledby="fq">
-  <div class="in">
+  <section class="os faq" id="faq" aria-labelledby="fq">
     <h2 id="fq">Questions</h2>
     <div class="qs">
-      <details open><summary>Is it free?</summary><p><span class="l">Yes. Self-hosting is free forever.</span></p></details>
-      <details open><summary>Do I have to host it?</summary><p><span class="l">For now, yes.</span><span class="l">Cloud comes later.</span></p></details>
-      <details open><summary>Can I bring more than one AI?</summary><p><span class="l">Yes.</span><span class="l">Plug in as many as you use.</span></p></details>
-      <details open><summary>Which AIs work?</summary><p><span class="l">Claude, ChatGPT, Cursor, Codex, Gemini.</span><span class="l">Any app that speaks MCP.</span></p></details>
-      <details open><summary>Where does my data live?</summary><p><span class="l">On your server.</span><span class="l">Nothing is sent to us.</span></p></details>
-      <details open><summary>Will there be a paid version?</summary><p><span class="l">Maybe a hosted Cloud.</span><span class="l">Self-hosting stays free.</span></p></details>
+      <details class="bc" open><summary><svg class="ic" aria-hidden="true"><use href="#i-q"/></svg>Is it free?</summary><p><span class="l">Yes. Self-hosting is free forever.</span></p></details>
+      <details class="bc" open><summary><svg class="ic" aria-hidden="true"><use href="#i-q"/></svg>Do I have to host it?</summary><p><span class="l">For now, yes.</span><span class="l">Cloud comes later.</span></p></details>
+      <details class="bc" open><summary><svg class="ic" aria-hidden="true"><use href="#i-q"/></svg>Can I bring more than one AI?</summary><p><span class="l">Yes.</span><span class="l">Plug in as many as you use.</span></p></details>
+      <details class="bc" open><summary><svg class="ic" aria-hidden="true"><use href="#i-q"/></svg>Which AIs work?</summary><p><span class="l">Claude, ChatGPT, Cursor, Codex, Gemini.</span><span class="l">Any app that speaks MCP.</span></p></details>
+      <details class="bc" open><summary><svg class="ic" aria-hidden="true"><use href="#i-q"/></svg>Where does my data live?</summary><p><span class="l">On your server.</span><span class="l">Nothing is sent to us.</span></p></details>
+      <details class="bc" open><summary><svg class="ic" aria-hidden="true"><use href="#i-q"/></svg>Will there be a paid version?</summary><p><span class="l">Maybe a hosted Cloud.</span><span class="l">Self-hosting stays free.</span></p></details>
     </div>
-  </div>
-</section>
+  </section>
+</div>
 </div>
 </main>
 

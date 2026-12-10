@@ -1,4 +1,4 @@
-/* Rooms landing, option A: a walk through photographic plates. One progress value drives every plate, card, micro-animation and the page. */
+/* Rooms landing, option A: a walk through photographic plates. Scroll moves the camera. Each stop then plays by itself, on its own clock. */
 (function () {
   "use strict";
   var root = document.querySelector(".la-a");
@@ -20,15 +20,19 @@
   var pw = peak.querySelector(".pw");
   var rail = [].slice.call(view.querySelectorAll(".rail button"));
   var lanes = [].slice.call(hero.querySelectorAll(".lane"));
+
   var plugRows = [].slice.call(stops[0].querySelectorAll(".plug"));
-  var s1rows = [].slice.call(stops[1].querySelectorAll(".row"));
-  var dstate = document.getElementById("dstate"), optA = stops[3].querySelector(".optrow.a"), optB = stops[3].querySelector(".optrow.b");
-  var da = [document.getElementById("da1"), document.getElementById("da2"), document.getElementById("da3")], stamp = document.getElementById("stamp");
+  var posts = [].slice.call(stops[1].querySelectorAll(".post"));
+  var dstate = document.getElementById("dstate");
+  var s3 = stops[3];
+  var dq = s3.querySelector(".dq"), dfor = s3.querySelector(".dfor"), dag = s3.querySelector(".dag");
+  var chips = [].slice.call(s3.querySelectorAll(".chip")), dres = [].slice.call(s3.querySelectorAll(".dres .l"));
+  var cA = document.getElementById("claim-a"), cB = document.getElementById("claim-b"), cState = document.getElementById("claim-state");
   var leds = [].slice.call(stops[5].querySelectorAll(".led")), hand = document.getElementById("hand");
-  var shackle = document.getElementById("shackle");
+  var shackle = document.getElementById("shackle"), lk = document.getElementById("lk"), knock = document.getElementById("knock");
+  var lr1 = document.getElementById("lr1"), lr2 = document.getElementById("lr2");
 
   var P0 = 0.05, SEG = 0.09, N = stops.length, F = 0.014, PEAK = P0 + N * SEG;
-  /* the wall that becomes the page, in the end-room plate */
   var WALL = [.16, .23, .67, .67];
 
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
@@ -65,13 +69,14 @@
     el.style.visibility = o < 0.005 ? "hidden" : "visible";
   }
 
-  var cur = q.has("u") ? parseFloat(q.get("u")) : 0, target = cur, last = performance.now(), frames = 0, late = 0, maxStep = 0;
+  var cur = q.has("u") ? parseFloat(q.get("u")) : 0, target = cur, last = performance.now(), clock = last, frames = 0, late = 0, maxStep = 0;
+  var started = [], frozen = null;
   function range() { return Math.max(1, stage.offsetHeight - window.innerHeight); }
   function scrollP() { return clamp((window.scrollY - stage.offsetTop) / range()); }
   function toScroll(p) { return stage.offsetTop + p * range(); }
   function center(i) { return P0 + (i + 0.5) * SEG; }
+  function T(i) { return frozen !== null ? frozen : started[i] == null ? 0 : (clock - started[i]) / 1000; }
 
-  /* plate 0 is the hero and the first stop. Plates 1..N-1 are the doors, NP is the end room. */
   function plateState(k, p) {
     if (k === 0) return { o: 1, s: 1 + 0.45 * sm(p / (P0 + SEG)) };
     if (k < NP) {
@@ -81,7 +86,70 @@
     }
     return { o: sm((p - (PEAK - 0.065)) / 0.05), s: 1 + 0.95 * sm((p - (PEAK - 0.04)) / 0.33) };
   }
-  function setT(el, tx, ty) { el.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px)"; }
+  function rv(el, e, dy) { el.style.opacity = e.toFixed(3); el.style.transform = "translateY(" + ((1 - e) * dy).toFixed(1) + "px)"; }
+  function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
+
+  /* the divider sweeps once on arrival, then rests. Visitors can still drag it. */
+  function sweepPos(t) {
+    if (t < 0.8) return 50;
+    if (t < 2.2) return 50 - 24 * sm((t - 0.8) / 1.4);
+    if (t < 4.0) return 26 + 44 * sm((t - 2.2) / 1.8);
+    if (t < 5.2) return 70 - 20 * sm((t - 4.0) / 1.2);
+    return 50;
+  }
+  var s2done = false, claimKey = "", POST = [[-320, -50, -6], [340, 40, 5], [-280, 70, -4], [320, -40, 6], [-300, 50, -5], [280, -60, 4]];
+
+  function play(i, t) {
+    var k;
+    if (i === 0) {
+      plugRows.forEach(function (r, n) { var e = sm((t - 0.3 - n * 0.35) / 0.5); r.style.opacity = e.toFixed(3); r.querySelector(".ais").style.transform = "translateX(" + ((1 - e) * -34).toFixed(1) + "px)"; });
+    } else if (i === 1) {
+      posts.forEach(function (r, n) {
+        var e = sm((t - 0.25 - n * 0.42) / 0.75), p = POST[n];
+        r.style.opacity = Math.min(1, e * 2.2).toFixed(3);
+        r.style.transform = "translate(" + (p[0] * (1 - e)).toFixed(1) + "px," + (p[1] * (1 - e)).toFixed(1) + "px) rotate(" + (p[2] * (1 - e)).toFixed(1) + "deg)";
+      });
+    } else if (i === 2) {
+      if (!window.__splitUsed && window.__split) {
+        if (t < 5.4) { s2done = false; window.__split(sweepPos(t)); }
+        else if (!s2done) { s2done = true; window.__split(50); }
+      }
+    } else if (i === 3) {
+      rv(dq, sm((t - 0.2) / 0.5), 8);
+      rv(dfor, sm((t - 0.9) / 0.6), 10);
+      rv(dag, sm((t - 2.0) / 0.6), 10);
+      chips.forEach(function (c, n) { var e = sm((t - 3.0 - n * 0.35) / 0.35); c.style.opacity = e.toFixed(3); c.style.transform = "scale(" + (0.7 + 0.3 * e).toFixed(3) + ")"; });
+      var done = t >= 4.4;
+      setText(dstate, done ? "Decided" : "Open"); dstate.classList.toggle("ok", done);
+      dres.forEach(function (l, n) { rv(l, sm((t - 4.4 - n * 0.35) / 0.4), 10); });
+    } else if (i === 4) {
+      if (window.__manualClaim) return;
+      var P = 7.5, tt = t % P, r = sm((tt - 0.8) / 0.6) * (1 - sm((tt - 1.7) / 0.2));
+      cA.style.transform = "translateX(" + (r * 12).toFixed(1) + "px)"; cB.style.transform = "translateX(" + (-r * 12).toFixed(1) + "px)";
+      var won = tt >= 1.7;
+      cA.classList.toggle("won", won); cB.style.opacity = won ? "0.55" : "1";
+      var key = tt < 1.7 ? "o" : tt < 3.0 ? "c" : "t";
+      if (key !== claimKey) {
+        claimKey = key;
+        cState.className = "state" + (key === "o" ? "" : " held");
+        cState.innerHTML = key === "o" ? '<span class="l">Open. Nobody has it yet.</span>' : key === "c" ? '<span class="l">Claimed. Sam · ChatGPT has it.</span>' : '<span class="l">Claimed. Sam · ChatGPT has it.</span><span class="l">Theo · Codex is told.</span>';
+        if (key !== "o") { cState.classList.add("snap"); }
+      }
+      cState.style.opacity = (tt > P - 0.5 ? 1 - sm((tt - (P - 0.5)) / 0.5) : 1).toFixed(3);
+    } else if (i === 5) {
+      leds.forEach(function (r, n) { rv(r, sm((t - 0.3 - n * 0.45) / 0.5), 16); });
+      if (hand) hand.setAttribute("transform", "rotate(" + (t * 80).toFixed(1) + " 12 12)");
+    } else if (i === 6) {
+      var P6 = 6.4, u = t % P6;
+      if (shackle) shackle.setAttribute("transform", "translate(0 " + (-(1 - sm(t / 0.5)) * 3.5).toFixed(2) + ")");
+      var x = u < 0.6 ? -14 : u < 1.3 ? lerp(-14, 8, sm((u - 0.6) / 0.7)) : u < 1.7 ? lerp(8, -6, sm((u - 1.3) / 0.4)) : u < 2.1 ? lerp(-6, 8, sm((u - 1.7) / 0.4)) : lerp(8, -14, sm((u - 2.3) / 0.8));
+      var fade = u > P6 - 0.5 ? 1 - sm((u - (P6 - 0.5)) / 0.5) : 1;
+      knock.style.transform = "translateX(" + x.toFixed(1) + "px)"; knock.style.opacity = (sm(u / 0.4) * fade).toFixed(3);
+      var sh = 0; [1.3, 2.1].forEach(function (h) { var d = u - h; if (d > 0 && d < 0.5) sh += Math.sin(d * 50) * 3.2 * (1 - d / 0.5); });
+      lk.style.transform = "translateX(" + sh.toFixed(2) + "px)";
+      lr1.style.opacity = (sm((u - 0.5) / 0.3) * fade).toFixed(3); lr2.style.opacity = (sm((u - 2.4) / 0.3) * fade).toFixed(3);
+    }
+  }
 
   function render(p) {
     var st = plates.map(function (_, k) { return plateState(k, p); });
@@ -103,6 +171,7 @@
       var inn = sm((p - a) / F), out = sm((b - p) / F), o = Math.min(inn, out);
       vis(el, o);
       if (o > 0.4) active = i;
+      if (o > 0.3) { if (started[i] == null) started[i] = clock; } else if (o < 0.05) started[i] = null;
       var words = el.querySelector(".words"), card = el.querySelector(".card");
       if (words) words.style.transform = "translateY(" + ((1 - inn) * 24 - (1 - out) * 16).toFixed(1) + "px)";
       if (card && el._c) {
@@ -112,39 +181,22 @@
         card.style.opacity = x.toFixed(3);
         card.style.transform = "translate(" + (dx * (1 - x)).toFixed(1) + "px," + (dy * (1 - x)).toFixed(1) + "px) scale(" + k.toFixed(3) + ")";
       }
+      if (o > 0.02 || frozen !== null) play(i, T(i));
     });
-
-    /* one micro-animation per stop, all driven by the same progress value */
-    var u0 = (p - P0) / SEG;
-    plugRows.forEach(function (r, k) { var e = sm((u0 - 0.1 - k * 0.1) / 0.14); r.style.opacity = e.toFixed(3); r.querySelector(".ais").style.transform = "translateX(" + ((1 - e) * -34).toFixed(1) + "px)"; });
-    var u1 = (p - (P0 + SEG)) / SEG;
-    s1rows.forEach(function (r, k) { var e = sm((u1 - 0.06 - k * 0.09) / 0.12); r.style.opacity = e.toFixed(3); r.style.transform = "translateX(" + ((1 - e) * -90).toFixed(1) + "px)"; });
-    var u3 = (p - (P0 + 3 * SEG)) / SEG, rs = sm((u3 - 0.3) / 0.2), done = rs > 0.5;
-    dstate.textContent = done ? "Decided" : "Open";
-    dstate.classList.toggle("ok", done);
-    optB.style.opacity = (1 - 0.55 * rs).toFixed(2); optA.querySelector(".dot").classList.toggle("on", done);
-    var t3 = done ? ["Launch Friday.", "Decided by Maya.", "Theo agreed."] : ["Two answers.", "The team picks one.", ""];
-    da.forEach(function (el, i) { if (el.textContent !== t3[i]) el.textContent = t3[i]; el.hidden = !t3[i]; });
-    stamp.style.opacity = rs.toFixed(3); stamp.style.transform = "rotate(-7deg) scale(" + (1.8 - 0.8 * rs).toFixed(3) + ")";
-    var u5 = (p - (P0 + 5 * SEG)) / SEG;
-    leds.forEach(function (r, k) { var e = sm((u5 - 0.08 - k * 0.1) / 0.14); r.style.opacity = e.toFixed(3); r.style.transform = "translateY(" + ((1 - e) * 16).toFixed(1) + "px)"; });
-    if (hand) hand.setAttribute("transform", "rotate(" + (u5 * 720).toFixed(1) + " 12 12)");
-    var u6 = (p - (P0 + 6 * SEG)) / SEG;
-    if (shackle) shackle.setAttribute("transform", "translate(0 " + (-(1 - sm((u6 - 0.1) / 0.2)) * 3.5).toFixed(2) + ")");
 
     /* the arrival: the end wall grows into the page */
     var po = sm((p - (PEAK + 0.03)) / 0.05);
     vis(peak, po);
     var wTL = toScreen(NP, WALL[0], WALL[1], st[NP].s), wBR = toScreen(NP, WALL[2], WALL[3], st[NP].s);
-    var fw = mobile ? vw - 16 : Math.min(780, vw * 0.58), fx = (vw - fw) / 2, fy = mobile ? 168 : 196, fh = vh - fy - (mobile ? 22 : 52);
+    var fw = mobile ? vw - 16 : Math.min(780, vw * 0.58), fx = (vw - fw) / 2, fy = mobile ? 168 : 190, fh = vh - fy - (mobile ? 18 : 48);
     var e2 = sm((p - (PEAK + 0.13)) / 0.16);
-    var sx = Math.max(10, wTL.x), sy = Math.max(70, wTL.y), sw = Math.min(vw - 20, wBR.x - wTL.x), sh = Math.max(380, wBR.y - wTL.y);
+    var sx = Math.max(10, wTL.x), sy = Math.max(70, wTL.y), sw = Math.min(vw - 20, wBR.x - wTL.x), sh2 = Math.max(380, wBR.y - wTL.y);
     page.style.left = lerp(sx, fx, e2).toFixed(1) + "px"; page.style.top = lerp(sy, fy, e2).toFixed(1) + "px";
-    page.style.width = lerp(sw, fw, e2).toFixed(1) + "px"; page.style.height = lerp(sh, fh, e2).toFixed(1) + "px";
+    page.style.width = lerp(sw, fw, e2).toFixed(1) + "px"; page.style.height = lerp(sh2, fh, e2).toFixed(1) + "px";
     var pwo = sm((p - (PEAK + 0.2)) / 0.04);
     pw.style.opacity = pwo.toFixed(3); pw.style.transform = "translateY(" + ((1 - pwo) * 16).toFixed(1) + "px)";
     rows.forEach(function (r, i) {
-      var e = sm((p - (PEAK + 0.08 + i * 0.024)) / 0.05), dir = i % 2 ? 1 : -1;
+      var e = sm((p - (PEAK + 0.08 + i * 0.02)) / 0.05), dir = i % 2 ? 1 : -1;
       r.style.opacity = e.toFixed(3); r.style.transform = "translateX(" + (dir * (1 - e) * 200).toFixed(1) + "px)";
     });
     page.style.setProperty("--st", sm((p - (PEAK + 0.235)) / 0.04).toFixed(3));
@@ -157,7 +209,7 @@
 
   function setQ(k, v) { if (window.__setQ) window.__setQ(k, v); }
   function tick(now) {
-    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    var dt = Math.min(0.1, (now - last) / 1000); last = now; clock = now;
     target = scrollP();
     var k = 1 - Math.exp(-dt / 0.085);
     if (Math.abs(target - cur) > 1e-5) {
@@ -171,6 +223,7 @@
   window.__scene = {
     get p() { return cur; }, get target() { return target; },
     settle: function () { target = scrollP(); cur = target; render(cur); },
+    freeze: function (sec) { frozen = sec; render(cur); }, unfreeze: function () { frozen = null; },
     scrollOf: toScroll, stopAt: function (i) { return toScroll(center(i)); }, n: N, p0: P0, seg: SEG, peak: PEAK,
     stats: function () { return { drawn: frames, late: late, maxProgressStep: maxStep }; }
   };
@@ -189,7 +242,7 @@
   requestAnimationFrame(tick);
 })();
 
-/* forms, the divider and the small interactions work with or without the scene */
+/* forms, the divider and the buttons work with or without the scene. None is required. */
 (function () {
   var f = document.getElementById("cloud-form");
   if (f) f.addEventListener("submit", function (e) {
@@ -205,7 +258,6 @@
       cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1600);
     });
   });
-  /* one filled button at a time: the nav button turns to an outline while a page button is on screen */
   var ng = document.getElementById("navgo"), sg = document.getElementById("startGo"), hg = document.getElementById("heroGo"), qs = { hero: false, start: false };
   window.__setQ = function (k, v) { qs[k] = v; if (ng) ng.classList.toggle("quiet", qs.hero || qs.start); };
   if ("IntersectionObserver" in window) {
@@ -216,8 +268,8 @@
     fm.addEventListener("submit", function (e) { e.preventDefault(); var ok = fm.querySelector(".ok"); if (ok) ok.hidden = false; });
   });
 
-  /* the divider: drag with mouse or touch, or use the arrow keys */
-  var dual = document.getElementById("dual"), sp = document.getElementById("split"), hint = document.getElementById("hint");
+  /* the divider: sweeps by itself once, can be dragged by mouse or touch, or moved with the arrow keys */
+  var dual = document.getElementById("dual"), sp = document.getElementById("split");
   if (dual && sp) {
     var pos = 50;
     var setSplit = function (v) {
@@ -226,7 +278,7 @@
       sp.setAttribute("aria-valuenow", String(Math.round(pos)));
       sp.setAttribute("aria-valuetext", pos < 45 ? "More text" : pos > 55 ? "More page" : "Half page, half text");
     };
-    var used = function () { if (hint) hint.hidden = true; sp.classList.add("used"); };
+    var used = function () { window.__splitUsed = true; };
     var from = function (e) { var r = dual.getBoundingClientRect(); setSplit((e.clientX - r.left) / r.width * 100); };
     sp.addEventListener("pointerdown", function (e) { e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add("drag"); used(); from(e); });
     sp.addEventListener("pointermove", function (e) { if (sp.classList.contains("drag")) from(e); });
@@ -241,24 +293,20 @@
     window.__split = setSplit;
   }
 
-  var holder = null, state = document.getElementById("claim-state"), bA = document.getElementById("claim-a"), bB = document.getElementById("claim-b"), rs = document.getElementById("claim-reset");
-  if (state) {
-    var names = { a: "Sam · ChatGPT", b: "Maya · Claude" };
-    var show = function (cls, txt) { state.className = "state " + cls; state.textContent = txt; void state.offsetWidth; state.classList.add("snap"); };
+  /* the claim demo plays on its own. Pressing a button takes over by hand. */
+  var holder = null, state = document.getElementById("claim-state"), bA = document.getElementById("claim-a"), bB = document.getElementById("claim-b");
+  if (state && bA) {
+    var names = { a: "Sam · ChatGPT", b: "Theo · Codex" };
+    var show = function (cls, lines) { state.className = "state " + cls; state.style.opacity = "1"; state.innerHTML = lines.map(function (s) { return '<span class="l">' + s + "</span>"; }).join(""); void state.offsetWidth; state.classList.add("snap"); };
     var claim = function (who) {
-      bA.classList.remove("nudge");
-      if (!holder) { holder = who; show("held", "Claimed.\n" + names[who] + " has it."); [bA, bB].forEach(function (b) { b.classList.toggle("won", b === (who === "a" ? bA : bB)); }); }
-      else if (holder === who) show("held", "You already have it.");
-      else show("no", names[holder] + " has it already.\nPick another task.");
-      rs.hidden = false;
+      window.__manualClaim = true; bA.style.transform = bB.style.transform = ""; bB.style.opacity = "1";
+      if (!holder) { holder = who; show("held", ["Claimed. " + names[who] + " has it.", (who === "a" ? names.b : names.a) + " is told."]); bA.classList.toggle("won", who === "a"); bB.classList.toggle("won", who === "b"); }
+      else if (holder === who) show("held", ["You already have it."]);
+      else show("no", [names[holder] + " has it already.", "Pick another task."]);
     };
     bA.addEventListener("click", function () { claim("a"); });
     bB.addEventListener("click", function () { claim("b"); });
-    rs.addEventListener("click", function () { holder = null; state.className = "state"; state.textContent = "Open. Nobody has it yet."; rs.hidden = true; bA.classList.add("nudge"); bA.classList.remove("won"); bB.classList.remove("won"); });
   }
-  var lk = document.getElementById("lock-try"), lr = document.getElementById("lock-res"), lkc = document.querySelector(".lk");
-  if (lk) lk.addEventListener("click", function () {
-    lr.hidden = false;
-    if (lkc) { lkc.classList.remove("shake"); void lkc.getBoundingClientRect(); lkc.classList.add("shake"); }
-  });
+  var lkb = document.getElementById("lock-try"), lkc = document.getElementById("lk");
+  if (lkb && lkc) lkb.addEventListener("click", function () { lkc.classList.remove("shake"); void lkc.getBoundingClientRect(); lkc.classList.add("shake"); });
 })();
