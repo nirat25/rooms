@@ -1,150 +1,131 @@
-/* Rooms landing, option A: a corridor built in CSS 3D. One progress value drives camera, doors, words and cards. */
+/* Rooms landing, option A: a walk through photographic plates. One progress value drives every plate, nameplate, card and the page. */
 (function () {
   "use strict";
   var root = document.querySelector(".la-a");
-  var worldEl = document.getElementById("world");
+  var stage = document.getElementById("stage");
   var q = new URLSearchParams(location.search);
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var still = q.has("still") || reduce;
+  if (!stage || q.has("still") || reduce) return;
 
-  /* world units. Eye sits EYE in front of the z=0 plane; "d" is distance ahead of the start eye. */
-  var EYE = 900, W = 640, H = 420, ZC = 4600, RL = 1000, W2 = 1500, H2 = 760, RTOP = -430;
-  var DROOM = ZC + RL;           // distance of the shared page
-  var CAM_END = DROOM - EYE;     // camera travel when the page fills the view at scale 1
-  var P0 = 0.06, SEG = 0.115, NSTOP = 5, F = 0.014, PEAK = P0 + NSTOP * SEG; // 0.635
-  var CAM_STOPS = 3300;          // camera travel at the end of the fifth stop
+  var view = stage.querySelector(".view");
+  var plates = [].slice.call(view.querySelectorAll("#plates img"));
+  var veil = view.querySelector(".veil");
+  var hero = view.querySelector(".hero");
+  var stops = [].slice.call(view.querySelectorAll(".stop"));
+  var peak = view.querySelector(".peak");
+  var page = document.getElementById("roompage");
+  var rows = [].slice.call(page.querySelectorAll("li"));
+  var cta = page.querySelector(".rp-cta");
+  var pw = peak.querySelector(".pw");
+  var rail = [].slice.call(view.querySelectorAll(".rail button"));
 
-  /* seed-derived values: door sides, door offsets, sway phase and size (bytes of a hash of the seed) */
-  var SEED = [2, 225, 18, 55, 242, 131];
-  var sides = SEED.slice(0, 5).map(function (b) { return b % 2 ? "r" : "l"; });
-  var jitter = SEED.slice(0, 5).map(function (b) { return Math.round((b / 255 - 0.5) * 300); });
-  var PHASE = SEED[5] / 255 * Math.PI * 2, AMP = 20 + SEED[3] / 255 * 20;
+  var P0 = 0.06, SEG = 0.115, N = 5, F = 0.014, PEAK = P0 + N * SEG;
+  /* nameplate position on each stop's plate (image fractions) */
+  var NAME = [[.55, .3], [.43, .3], [.5, .2], [.56, .27], [.5, .26]];
+  /* the wall that becomes the page, in the end-room plate */
+  var WALL = [.16, .23, .67, .67];
 
-  function cam(p) {
-    if (p <= PEAK) return CAM_STOPS * p / PEAK;
-    var u = (p - PEAK) / (1 - PEAK);
-    return CAM_STOPS + (CAM_END - CAM_STOPS) * (1 - Math.pow(1 - u, 1.7));
-  }
-  function stopCenter(i) { return P0 + (i + 0.5) * SEG; }
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function sm(x) { x = clamp(x); return x * x * (3 - 2 * x); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
 
-  function plane(cls, w, h, tf, parent, html) {
-    var d = document.createElement("div");
-    d.className = "plane " + cls;
-    d.style.width = w + "px"; d.style.height = h + "px";
-    d.style.marginLeft = (-w / 2) + "px"; d.style.marginTop = (-h / 2) + "px";
-    d.style.transform = tf;
-    if (html) d.innerHTML = html;
-    (parent || worldEl).appendChild(d);
-    return d;
+  var vw, vh, mobile, geo = [];
+  function layout() {
+    vw = window.innerWidth; vh = window.innerHeight; mobile = vw < 900;
+    var base = Math.max(vw / 1536, vh / 1024) * (mobile ? 1.3 : 1.1);
+    var dw = 1536 * base, dh = 1024 * base, ty = mobile ? 0.4 : 0.5;
+    geo = plates.map(function (el) {
+      var ax = parseFloat(el.dataset.ax), ay = parseFloat(el.dataset.ay);
+      var ox = mobile ? Math.min(0, Math.max(vw - dw, vw / 2 - ax * dw)) : (vw - dw) / 2;
+      var oy = Math.min(0, Math.max(vh - dh, ty * vh - ay * dh));
+      el.style.width = dw + "px"; el.style.height = dh + "px"; el.style.left = ox + "px"; el.style.top = oy + "px";
+      el.style.transformOrigin = (ax * dw) + "px " + (ay * dh) + "px";
+      return { ox: ox, oy: oy, dw: dw, dh: dh, ax: ax, ay: ay };
+    });
+    stops.forEach(function (s) {
+      var c = s.querySelector(".card"); if (!c) return;
+      c.style.transform = "none";
+      s._c = { x: c.offsetLeft + c.offsetWidth / 2, y: c.offsetTop + c.offsetHeight / 2 };
+    });
   }
-  var doors = [];
-  function door(wall, side, d, lit) {
-    var el = document.createElement("div");
-    el.className = "door " + side;
-    el.innerHTML = '<span class="lit"></span>';
-    el.style.left = (side === "l" ? d + 400 - 120 : ZC - d - 120) + "px";
-    wall.appendChild(el);
-    if (lit !== undefined) doors[lit] = el;
+  /* screen position of an image point on plate k at scale s */
+  function toScreen(k, x, y, s) {
+    var g = geo[k];
+    return { x: g.ox + g.ax * g.dw + (x - g.ax) * g.dw * s, y: g.oy + g.ay * g.dh + (y - g.ay) * g.dh * s };
   }
-
-  function build() {
-    if (!worldEl) return;
-    var LC = ZC + 400, dc = (ZC - 400) / 2, zc = EYE - dc;
-    plane("p-floor", W, LC, "translate3d(0," + H / 2 + "px," + zc + "px) rotateX(90deg)");
-    plane("p-ceil", W, LC, "translate3d(0," + (-H / 2) + "px," + zc + "px) rotateX(-90deg)", null, "<i></i>");
-    var wl = plane("p-wall", LC, H, "translate3d(" + (-W / 2) + "px,0," + zc + "px) rotateY(90deg)");
-    var wr = plane("p-wall", LC, H, "translate3d(" + (W / 2) + "px,0," + zc + "px) rotateY(-90deg)");
-    var wallOf = { l: wl, r: wr };
-    for (var i = 0; i < NSTOP; i++) {
-      var d = CAM_STOPS * stopCenter(i) / PEAK + 800 + jitter[i];
-      door(wallOf[sides[i]], sides[i], d, i);
-      var other = sides[i] === "l" ? "r" : "l";
-      door(wallOf[other], other, d + 330 - jitter[i] * 0.5);
-    }
-    door(wallOf.r, "r", 380); door(wallOf.l, "l", 560);
-    /* the room at the end: floor stays level with the corridor floor */
-    var zr = EYE - ZC - RL / 2, cy = RTOP + H2 / 2, rbot = RTOP + H2;
-    plane("p-roomfloor", W2, RL, "translate3d(0," + rbot + "px," + zr + "px) rotateX(90deg)");
-    plane("p-roomceil", W2, RL, "translate3d(0," + RTOP + "px," + zr + "px) rotateX(-90deg)", null, "<i></i>");
-    plane("p-room", RL, H2, "translate3d(" + (-W2 / 2) + "px," + cy + "px," + zr + "px) rotateY(90deg)");
-    plane("p-room", RL, H2, "translate3d(" + (W2 / 2) + "px," + cy + "px," + zr + "px) rotateY(-90deg)");
-    var zf = EYE - ZC, sideW = (W2 - W) / 2;
-    plane("p-wall", sideW, H2, "translate3d(" + (-(W / 2 + sideW / 2)) + "px," + cy + "px," + zf + "px)");
-    plane("p-wall", sideW, H2, "translate3d(" + (W / 2 + sideW / 2) + "px," + cy + "px," + zf + "px)");
-    plane("p-wall", W, -H / 2 - RTOP, "translate3d(0," + ((RTOP - H / 2) / 2) + "px," + zf + "px)");
-    plane("p-wall", W, rbot - H / 2, "translate3d(0," + ((rbot + H / 2) / 2) + "px," + zf + "px)");
-    plane("p-room", W2, H2, "translate3d(0," + cy + "px," + (EYE - DROOM) + "px)");
-  }
-  function placePage() {
-    var pg = document.getElementById("roompage");
-    if (pg) {
-      var vw = window.innerWidth, vh = window.innerHeight;
-      var pw = Math.min(900, vw - 24), ph = Math.min(500, Math.max(380, vh - 380));
-      pg.style.width = pw + "px"; pg.style.minHeight = ph + "px";
-      pg.style.left = (-pw / 2) + "px"; pg.style.top = (-ph / 2 + 34) + "px";
-      pg.style.transform = "translate3d(0,0," + (EYE - DROOM + 2) + "px)";
-      worldEl.appendChild(pg);
-    }
+  function vis(el, o) {
+    el.style.opacity = o.toFixed(3);
+    var on = o > 0.5; if (el.classList.contains("on") !== on) el.classList.toggle("on", on);
+    el.style.visibility = o < 0.005 ? "hidden" : "visible";
   }
 
-  function setCam(p) {
-    var c = cam(p), s = Math.sin, g = 1 - sm((p - 0.9) / 0.08);
-    var dx = g * AMP * s(p * 13 + PHASE), dy = g * 7 * s(p * 21 + PHASE * 0.7);
-    var yaw = g * 1.1 * s(p * 8 + PHASE * 1.3), roll = g * 0.35 * s(p * 11 + PHASE);
-    worldEl.style.transform = "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px," + c.toFixed(2) + "px) rotateY(" + yaw.toFixed(3) + "deg) rotateZ(" + roll.toFixed(3) + "deg)";
-  }
-
-  build();
-
-  var live = !still && worldEl && document.getElementById("stage");
-  if (!live) {
-    /* still picture: hero view, or the auth pages' corridor */
-    if (worldEl) { worldEl.style.transform = "translate3d(0,0," + (q.has("u") ? cam(parseFloat(q.get("u"))) : 0) + "px)"; }
-    return;
-  }
-
-  root.classList.add("live");
-  placePage();
-  var stage = document.getElementById("stage"), view = stage.querySelector(".view");
-  var hero = view.querySelector(".hero"), stops = [].slice.call(view.querySelectorAll(".stop")), peak = view.querySelector(".peak");
-  var rows = [].slice.call(document.querySelectorAll("#roompage li"));
-  var cue = view.querySelector(".scrollcue"), rail = [].slice.call(view.querySelectorAll(".rail button"));
-  stops.forEach(function (s, i) { if (sides[i] === "l") s.classList.add("flip"); if (i % 2) s.classList.add("top"); });
-
-  var target = 0, cur = q.has("u") ? parseFloat(q.get("u")) : 0, last = performance.now(), frames = 0, late = 0, maxStep = 0;
+  var cur = q.has("u") ? parseFloat(q.get("u")) : 0, target = cur, last = performance.now(), frames = 0, late = 0, maxStep = 0;
   function range() { return Math.max(1, stage.offsetHeight - window.innerHeight); }
   function scrollP() { return clamp((window.scrollY - stage.offsetTop) / range()); }
   function toScroll(p) { return stage.offsetTop + p * range(); }
-  function vis(el, o) { el.style.opacity = o.toFixed(3); var on = o > 0.5; if (el.classList.contains("on") !== on) el.classList.toggle("on", on); el.style.visibility = o < 0.005 ? "hidden" : "visible"; }
+  function center(i) { return P0 + (i + 0.5) * SEG; }
 
+  /* the plates: index 0 hero, 1..5 stops, 6 end room. Each fades in over the one before and keeps growing. */
+  function plateState(k, p) {
+    if (k === 0) return { o: 1, s: 1 + 0.5 * sm(p / 0.1) };
+    if (k <= N) {
+      var a = P0 + (k - 1) * SEG;
+      var t = clamp((p - (a - 0.04)) / (SEG + 0.08));
+      return { o: sm((p - (a - 0.04)) / 0.045), s: 1 + 0.3 * t };
+    }
+    return { o: sm((p - 0.595) / 0.05), s: 1 + 0.95 * sm((p - 0.62) / 0.33) };
+  }
+
+  var cache = { s: [] };
   function render(p) {
-    setCam(p);
-    vis(hero, 1 - sm((p - 0.035) / 0.03));
+    var st = plates.map(function (_, k) { return plateState(k, p); });
+    plates.forEach(function (el, k) {
+      var s = st[k];
+      var hide = k < plates.length - 1 && st[k + 1].o >= 0.999;
+      el.style.opacity = s.o.toFixed(3);
+      el.style.visibility = (s.o < 0.005 || hide) ? "hidden" : "visible";
+      el.style.transform = "scale(" + s.s.toFixed(4) + ")";
+    });
+    var ho = 1 - sm((p - 0.035) / 0.03);
+    vis(hero, ho); veil.style.opacity = ho.toFixed(3);
     hero.style.transform = "translateY(" + (-sm(p / 0.06) * 18).toFixed(1) + "px)";
+
     var active = -1;
     stops.forEach(function (el, i) {
       var a = P0 + i * SEG, b = a + SEG;
       var inn = sm((p - a) / F), out = sm((b - p) / F), o = Math.min(inn, out);
       vis(el, o);
-      var card = el.querySelector(".card"), words = el.querySelector(".words");
-      var dir = sides[i] === "l" ? -1 : 1, mob = window.innerWidth < 900;
-      if (card) { var tx = mob ? 0 : dir * (1 - inn) * 60 - dir * (1 - out) * 40, ty = mob ? (1 - inn) * 50 + (1 - out) * 40 : 0; card.style.transform = mob ? "translateY(" + ty.toFixed(1) + "px)" : "translateY(-46%) translateX(" + tx.toFixed(1) + "px)"; }
-      if (words) words.style.transform = "translateY(" + ((1 - inn) * 24 - (1 - out) * 16).toFixed(1) + "px)";
       if (o > 0.4) active = i;
-      var d = doors[i]; if (d) d.style.setProperty("--lit", clamp(1.15 - Math.abs(p - stopCenter(i)) / (SEG * 0.75)).toFixed(3));
+      var words = el.querySelector(".words"), card = el.querySelector(".card"), name = el.querySelector(".plate-name");
+      if (words) words.style.transform = "translateY(" + ((1 - inn) * 24 - (1 - out) * 16).toFixed(1) + "px)";
+      var np = toScreen(i + 1, NAME[i][0], NAME[i][1], st[i + 1].s);
+      if (name) { name.style.left = np.x.toFixed(1) + "px"; name.style.top = np.y.toFixed(1) + "px"; }
+      if (card && el._c) {
+        var e = sm((p - a - 0.004) / 0.03), x = Math.min(e, out);
+        var dx = np.x - el._c.x, dy = np.y - el._c.y, k = 0.3 + 0.7 * x;
+        card.style.opacity = x.toFixed(3);
+        card.style.transform = "translate(" + (dx * (1 - x)).toFixed(1) + "px," + (dy * (1 - x)).toFixed(1) + "px) scale(" + k.toFixed(3) + ")";
+      }
     });
-    var po = sm((p - 0.80) / 0.03);
+
+    /* the arrival: the end wall grows into the page */
+    var po = sm((p - 0.66) / 0.05);
     vis(peak, po);
-    var pw = peak.querySelector(".pw"); if (pw) pw.style.transform = "translateY(" + ((1 - po) * 24).toFixed(1) + "px)";
-    var cta = peak.querySelector(".cta"); if (cta) cta.style.opacity = sm((p - 0.93) / 0.04).toFixed(3);
-    rows.forEach(function (r, k) {
-      var e = sm((p - (0.80 + k * 0.026)) / 0.05), dir = k % 2 ? 1 : -1;
-      r.style.opacity = e.toFixed(3); r.style.transform = "translateX(" + (dir * (1 - e) * 240).toFixed(1) + "px)";
+    var wTL = toScreen(6, WALL[0], WALL[1], st[6].s), wBR = toScreen(6, WALL[2], WALL[3], st[6].s);
+    var fx = mobile ? 8 : vw * 0.03, fy = mobile ? 156 : 178, fw = vw - 2 * fx, fh = vh - fy - (mobile ? 58 : 60);
+    var e2 = sm((p - 0.76) / 0.16);
+    var sx = Math.max(10, wTL.x), sy = Math.max(70, wTL.y), sw = Math.min(vw - 20, wBR.x - wTL.x), sh = Math.max(380, wBR.y - wTL.y);
+    page.style.left = lerp(sx, fx, e2).toFixed(1) + "px"; page.style.top = lerp(sy, fy, e2).toFixed(1) + "px";
+    page.style.width = lerp(sw, fw, e2).toFixed(1) + "px"; page.style.height = lerp(sh, fh, e2).toFixed(1) + "px";
+    pw.style.opacity = sm((p - 0.86) / 0.04).toFixed(3);
+    pw.style.transform = "translateY(" + ((1 - sm((p - 0.86) / 0.04)) * 16).toFixed(1) + "px)";
+    rows.forEach(function (r, i) {
+      var e = sm((p - (0.72 + i * 0.026)) / 0.05), dir = i % 2 ? 1 : -1;
+      r.style.opacity = e.toFixed(3); r.style.transform = "translateX(" + (dir * (1 - e) * 200).toFixed(1) + "px)";
     });
-    if (cue) cue.style.opacity = (1 - sm(p / 0.025)).toFixed(3);
-    var idx = p < 0.05 ? 0 : p >= 0.80 ? 6 : (active >= 0 ? active + 1 : null);
+    cta.style.opacity = sm((p - 0.92) / 0.04).toFixed(3);
+
+    var idx = p < 0.05 ? 0 : p >= 0.84 ? 6 : (active >= 0 ? active + 1 : null);
     if (idx !== null) rail.forEach(function (b, i) { b.setAttribute("aria-current", i === idx ? "true" : "false"); });
   }
 
@@ -153,8 +134,8 @@
     target = scrollP();
     var k = 1 - Math.exp(-dt / 0.085);
     if (Math.abs(target - cur) > 1e-5) {
-      var prev = cam(cur); cur += (target - cur) * k; frames++;
-      var step = Math.abs(cam(cur) - prev); if (step > maxStep) maxStep = step;
+      var prev = cur; cur += (target - cur) * k; frames++;
+      var step = Math.abs(cur - prev); if (step > maxStep) maxStep = step;
       if (dt > 0.034) late++;
     } else cur = target;
     render(cur);
@@ -163,43 +144,41 @@
   window.__scene = {
     get p() { return cur; }, get target() { return target; },
     settle: function () { target = scrollP(); cur = target; render(cur); },
-    scrollOf: function (p) { return toScroll(p); },
-    stopAt: function (i) { return toScroll(stopCenter(i)); },
-    stats: function () { return { drawn: frames, late: late, maxCamStepPerFrame: maxStep }; }
+    scrollOf: toScroll, stopAt: function (i) { return toScroll(center(i)); },
+    stats: function () { return { drawn: frames, late: late, maxProgressStep: maxStep }; }
   };
   rail.forEach(function (b) {
     b.addEventListener("click", function () {
       var i = parseInt(b.getAttribute("data-go"), 10);
-      var p = i === 0 ? 0 : i <= 5 ? stopCenter(i - 1) : 0.97;
-      window.scrollTo({ top: toScroll(p), behavior: "smooth" });
+      window.scrollTo({ top: toScroll(i === 0 ? 0 : i <= 5 ? center(i - 1) : 0.97), behavior: "smooth" });
     });
   });
-  document.querySelectorAll("a[data-hero-next]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); window.scrollTo({ top: toScroll(stopCenter(0)), behavior: "smooth" }); }); });
-  window.addEventListener("resize", placePage);
-  if (q.has("u")) { window.scrollTo(0, toScroll(cur)); }
+
+  root.classList.add("live");
+  layout();
+  window.addEventListener("resize", function () { layout(); render(cur); });
+  if (q.has("u")) window.scrollTo(0, toScroll(cur));
   render(cur);
   requestAnimationFrame(tick);
-
 })();
 
-/* the two small interactions and the forms work with or without the scene */
+/* forms and the two small interactions work with or without the scene */
 (function () {
   var f = document.getElementById("access-form");
-  if (f && !f.__w) { f.__w = 1; f.addEventListener("submit", function (e) { e.preventDefault(); f.hidden = true; document.getElementById("access-thanks").hidden = false; }); }
+  if (f) f.addEventListener("submit", function (e) { e.preventDefault(); f.hidden = true; document.getElementById("access-thanks").hidden = false; });
   document.querySelectorAll("form[data-fake]").forEach(function (fm) {
     fm.addEventListener("submit", function (e) { e.preventDefault(); var ok = fm.querySelector(".ok"); if (ok) ok.hidden = false; });
   });
-
   var holder = null, state = document.getElementById("claim-state"), bA = document.getElementById("claim-a"), bB = document.getElementById("claim-b"), rs = document.getElementById("claim-reset");
   if (state) {
     var names = { a: "Dev via Cursor", b: "Ana via Codex" };
-    function claim(who) {
+    var claim = function (who) {
       bA.classList.remove("nudge");
       if (!holder) { holder = who; state.className = "state held"; state.textContent = "Claimed. Held by " + names[who] + "."; }
       else if (holder === who) { state.className = "state held"; state.textContent = "You already hold it."; }
       else { state.className = "state no"; state.textContent = names[holder] + " already holds it. Pick another task."; }
       rs.hidden = false;
-    }
+    };
     bA.addEventListener("click", function () { claim("a"); });
     bB.addEventListener("click", function () { claim("b"); });
     rs.addEventListener("click", function () { holder = null; state.className = "state"; state.textContent = "Open. Nobody holds it yet."; rs.hidden = true; bA.classList.add("nudge"); });

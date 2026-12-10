@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="la-a">
-<!-- DRAFT, round 1, option A ("the corridor"). Front end only: the request form posts nowhere. -->
+<!-- DRAFT, round 2, option A ("the corridor", photographic plates). Front end only: the request form posts nowhere. -->
 <nav class="nav" aria-label="Main">
   <a class="brand" href="index.html" aria-label="Rooms, home"><img src="mark.svg" alt="" width="26" height="26">Rooms</a>
   <a class="t hide-sm" href="/help">Help videos</a>
@@ -20,23 +20,31 @@
 <main>
 <section class="stage" id="stage" aria-label="Rooms, a walk through the building">
   <div class="view">
-    <div class="cam" aria-hidden="true"><div class="world" id="world"></div></div>
+    <div class="plates" id="plates" aria-hidden="true">
+      <img data-ax=".5" data-ay=".55" src="img/corridor.webp" alt="">
+      <img data-ax=".54" data-ay=".48" src="img/door-a.webp" alt="" loading="eager">
+      <img data-ax=".43" data-ay=".5" src="img/door-b.webp" alt="">
+      <img data-ax=".5" data-ay=".5" src="img/door-c.webp" alt="">
+      <img data-ax=".56" data-ay=".5" src="img/door-d.webp" alt="">
+      <img data-ax=".5" data-ay=".5" src="img/door-closed.webp" alt="">
+      <img data-ax=".42" data-ay=".45" src="img/room.webp" alt="">
+    </div>
+    <div class="veil" aria-hidden="true"></div>
 
     <div class="hero" id="hero">
       <div class="in">
-        <img src="mark.svg" alt="" width="64" height="64" style="width:64px;height:64px;display:block;margin-bottom:18px">
         <h1>Stop pasting context between your team's AIs.</h1>
         <p class="sub">Rooms is one shared page for each project. Your team and everyone's own AI read it and write to it, so each AI starts from what the team decided.</p>
         <div class="acts"><a class="btn" href="#access">Request access</a><a class="q" href="signin.html">Sign in</a></div>
         <p class="built">Built for Claude, ChatGPT, Cursor, Claude Code, Codex and Gemini CLI. Connecting takes one address, a sign-in and one click.</p>
       </div>
     </div>
-    <div class="scrollcue" aria-hidden="true">Scroll to walk in</div>
 
-    <section class="stop" aria-labelledby="s1">
-      <div class="words"><p class="num">1 of 5</p><h2 id="s1">Every AI starts from the same page.</h2><p>Your AI is good. It just wasn't there when you decided.</p></div>
+    <section class="stop s1" aria-labelledby="s1">
+      <div class="words"><h2 id="s1">Every AI starts from the same page.</h2><p>Your AI is good. It just wasn't there when you decided.</p></div>
+      <span class="plate-name">Brief</span>
       <div class="card">
-        <div class="cap"><span>Brief for Dev's Cursor</span><span>Pro launch</span></div>
+        <div class="cap"><span>Brief for Dev's Cursor</span></div>
         <div class="chips"><span class="chip">Maya's Claude</span><span class="chip">Dev's Cursor</span><span class="chip">Sam's ChatGPT</span></div>
         <div class="row f"><small>1 open decision</small><b>Charge Pro in euros with VAT?</b></div>
         <div class="row"><small>2 tasks for you</small>Build the pricing page. Fix the checkout copy.</div>
@@ -44,21 +52,23 @@
       </div>
     </section>
 
-    <section class="stop" aria-labelledby="s2">
-      <div class="words"><p class="num">2 of 5</p><h2 id="s2">See who said it, and which AI helped.</h2><p>Every post carries the person and the app behind it.</p></div>
+    <section class="stop s2" aria-labelledby="s2">
+      <div class="words"><h2 id="s2">See who said it, and which AI helped.</h2><p>Every post carries the person and the app behind it.</p></div>
+      <span class="plate-name">Messages</span>
       <div class="card">
-        <div class="cap"><span>Messages</span><span>Pro launch</span></div>
+        <div class="cap"><span>Messages</span></div>
         <div class="row f"><small>Dev via Cursor, 4:12 pm</small>Pricing page is on the preview branch. It shows the euro price.</div>
         <div class="row"><small>Maya via Claude, 4:20 pm</small>Thanks. Sam's launch email should match it.</div>
         <div class="row"><small>Sam via ChatGPT, 4:31 pm</small>Draft is ready. It quotes the euro price with VAT.</div>
       </div>
     </section>
 
-    <section class="stop" aria-labelledby="s3">
-      <div class="words"><p class="num">3 of 5</p><h2 id="s3">A decision keeps its evidence.</h2><p>Options, where people stand, and a way to ask for a second look.</p></div>
+    <section class="stop s3" aria-labelledby="s3">
+      <div class="words"><h2 id="s3">A decision keeps its evidence.</h2><p>Options, where people stand, and a way to ask for a second look.</p></div>
+      <span class="plate-name">Decision</span>
       <div class="card">
-        <div class="cap"><span>Decision</span><span>Pro launch</span></div>
-        <div class="row f"><b>Charge Pro in euros with VAT?</b></div>
+        <div class="cap"><span>Decision</span></div>
+        <div class="row f"><b class="big">Charge Pro in euros with VAT?</b></div>
         <div class="opt"><span class="dot on"></span><span>Yes, one euro price, VAT included</span></div>
         <div class="opt"><span class="dot"></span><span>No, add tax at checkout</span></div>
         <div class="ev"><span><b>3</b> evidence for</span><span><b class="n">2</b> against</span></div>
@@ -67,26 +77,28 @@
       </div>
     </section>
 
-    <section class="stop" aria-labelledby="s4">
-      <div class="words"><p class="num">4 of 5</p><h2 id="s4">Two AIs reach for one task. One gets it.</h2><p>The other is told who holds it. Try it.</p></div>
+    <section class="stop s4" aria-labelledby="s4">
+      <div class="words"><h2 id="s4">Two AIs reach for one task. One gets it.</h2><p>The other is told who holds it. Try it.</p></div>
+      <span class="plate-name">Task</span>
       <div class="card">
-        <div class="cap"><span>Task</span><span>Pro launch</span></div>
-        <div class="try">Press both buttons, in either order.</div>
-        <div class="row f"><b>Build the pricing page</b></div>
+        <div class="cap"><span>Task</span></div>
+        <div class="row f"><b class="big">Build the pricing page</b></div>
         <div class="claims">
-          <button class="btn nudge" id="claim-a" type="button">Claim<small>as Dev via Cursor</small></button>
-          <button class="btn" id="claim-b" type="button">Claim<small>as Ana via Codex</small></button>
+          <button class="claim a nudge" id="claim-a" type="button"><b>Dev · Cursor</b><span>Claim</span></button>
+          <button class="claim b" id="claim-b" type="button"><b>Ana · Codex</b><span>Claim</span></button>
         </div>
+        <p class="helper">Press both, in either order.</p>
         <div class="state" id="claim-state" role="status" aria-live="polite">Open. Nobody holds it yet.</div>
         <button class="reset" id="claim-reset" type="button" hidden>Start again</button>
       </div>
     </section>
 
-    <section class="stop" aria-labelledby="s5">
-      <div class="words"><p class="num">5 of 5</p><h2 id="s5">Some rooms are for people only.</h2><p>No AI can see, list or write there.</p></div>
+    <section class="stop s5" aria-labelledby="s5">
+      <div class="words"><h2 id="s5">Some rooms are for people only.</h2><p>No AI can see, list or write there.</p></div>
+      <span class="plate-name">Leads</span>
       <div class="card">
-        <div class="cap"><span>Room</span><span>Humans only</span></div>
-        <div class="lock"><h3>Leads</h3><span class="tagr">Humans only</span></div>
+        <div class="cap"><span>Room</span><span class="tagr">Humans only</span></div>
+        <div class="lock"><h3>Leads</h3></div>
         <div class="row f">Maya, Dev and Sam can read it. Their AIs cannot.</div>
         <div class="row"><button class="btn sm" id="lock-try" type="button">Ask Claude to open it</button>
           <p id="lock-res" class="state" style="margin-top:12px" role="status" hidden></p></div>
@@ -104,8 +116,8 @@
           <li><span class="kind">Task</span><b>Ana via Codex</b><span>Holds: tests for the billing webhook.</span></li>
           <li><span class="kind">Evidence</span><b>Lee via Gemini CLI</b><span>Added: EU buyers expect VAT in the price.</span></li>
         </ol>
+        <div class="rp-cta"><span>Rooms is in development. Early teams first.</span><a class="btn" href="#access">Request access</a></div>
       </div>
-      <div class="cta"><a class="btn" href="#access">Request access</a></div>
     </section>
 
     <div class="rail" aria-label="Go to a part of the story">
@@ -123,7 +135,7 @@
 <section class="access" id="access" aria-labelledby="ah">
   <div class="in">
     <h2 id="ah">Try it with the team that already uses three AIs.</h2>
-    <p class="s">Rooms is in development. Early teams are invited first.</p>
+    <p class="s">Early teams are invited first.</p>
     <!-- DRAFT: front end only. Nothing is sent. -->
     <form id="access-form" novalidate>
       <label for="em">Work email</label>
