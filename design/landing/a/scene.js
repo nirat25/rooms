@@ -29,7 +29,7 @@
   var chips = [].slice.call(s3.querySelectorAll(".chip")), dres = [].slice.call(s3.querySelectorAll(".dres .l"));
   var cA = document.getElementById("claim-a"), cB = document.getElementById("claim-b"), cState = document.getElementById("claim-state");
   var leds = [].slice.call(stops[5].querySelectorAll(".led")), hand = document.getElementById("hand");
-  var shackle = document.getElementById("shackle"), lk = document.getElementById("lk"), knock = document.getElementById("knock");
+  var shackle = document.getElementById("shackle"), lk = document.getElementById("lk");
   var lr1 = document.getElementById("lr1"), lr2 = document.getElementById("lr2");
 
   var P0 = 0.05, SEG = 0.09, N = stops.length, F = 0.014, PEAK = P0 + N * SEG;
@@ -42,11 +42,11 @@
   var vw, vh, mobile, geo = [], snaps = [];
   function layout() {
     vw = window.innerWidth; vh = window.innerHeight; mobile = vw < 900;
-    var base = Math.max(vw / 1536, vh / 1024) * (mobile ? 1.3 : 1.1);
+    var base = Math.max(vw / 1536, vh / 1024) * (mobile ? 1.3 : 1.34);
     var dw = 1536 * base, dh = 1024 * base, ty = mobile ? 0.4 : 0.5;
     geo = plates.map(function (el) {
       var ax = parseFloat(el.dataset.ax), ay = parseFloat(el.dataset.ay);
-      var ox = mobile ? Math.min(0, Math.max(vw - dw, vw / 2 - ax * dw)) : (vw - dw) / 2;
+      var ox = mobile ? Math.min(0, Math.max(vw - dw, vw / 2 - ax * dw)) : Math.min(0, Math.max(vw - dw, (vw - dw) / 2 + parseFloat(el.dataset.dx || 0) * vw / 1440));
       var oy = Math.min(0, Math.max(vh - dh, ty * vh - ay * dh));
       el.style.width = dw + "px"; el.style.height = dh + "px"; el.style.left = ox + "px"; el.style.top = oy + "px";
       el.style.transformOrigin = (ax * dw) + "px " + (ay * dh) + "px";
@@ -113,7 +113,7 @@
       var t = clamp((p - (a - 0.04)) / (SEG + 0.08));
       return { o: sm((p - (a - 0.04)) / 0.045), s: 1 + 0.3 * t };
     }
-    return { o: sm((p - (PEAK - 0.065)) / 0.05), s: 1 + 0.95 * sm((p - (PEAK - 0.04)) / 0.33) };
+    return { o: sm((p - (PEAK - 0.03)) / 0.04), s: 1 + 0.95 * sm((p - (PEAK - 0.04)) / 0.33) };
   }
   function rv(el, e, dy) { el.style.opacity = e.toFixed(3); el.style.transform = "translateY(" + ((1 - e) * dy).toFixed(1) + "px)"; }
   function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
@@ -173,9 +173,7 @@
     } else if (i === 6) {
       var P6 = 6.4, u = t % P6;
       if (shackle) shackle.setAttribute("transform", "translate(0 " + (-(1 - sm(t / 0.5)) * 3.5).toFixed(2) + ")");
-      var x = u < 0.6 ? -14 : u < 1.3 ? lerp(-14, 8, sm((u - 0.6) / 0.7)) : u < 1.7 ? lerp(8, -6, sm((u - 1.3) / 0.4)) : u < 2.1 ? lerp(-6, 8, sm((u - 1.7) / 0.4)) : lerp(8, -14, sm((u - 2.3) / 0.8));
       var fade = u > P6 - 0.5 ? 1 - sm((u - (P6 - 0.5)) / 0.5) : 1;
-      knock.style.transform = "translateX(" + x.toFixed(1) + "px)"; knock.style.opacity = (sm(u / 0.4) * fade).toFixed(3);
       var sh = 0; [1.3, 2.1].forEach(function (h) { var d = u - h; if (d > 0 && d < 0.5) sh += Math.sin(d * 50) * 3.2 * (1 - d / 0.5); });
       lk.style.transform = "translateX(" + sh.toFixed(2) + "px)";
       lr1.style.opacity = (sm((u - 0.5) / 0.3) * fade).toFixed(3); lr2.style.opacity = (sm((u - 2.4) / 0.3) * fade).toFixed(3);
@@ -225,7 +223,7 @@
     var po = sm((p - (PEAK + 0.03)) / 0.05);
     vis(peak, po);
     var wTL = toScreen(NP, WALL[0], WALL[1], st[NP].s), wBR = toScreen(NP, WALL[2], WALL[3], st[NP].s);
-    var fw = mobile ? vw - 16 : Math.min(780, vw * 0.58), fx = (vw - fw) / 2, fy = mobile ? 168 : 190, fh = vh - fy - (mobile ? 18 : 48);
+    var fw = mobile ? vw - 16 : Math.min(780, vw * 0.58), fx = (vw - fw) / 2, fy = mobile ? 200 : 190, fh = vh - fy - (mobile ? 18 : 48);
     var e2 = sm((p - (PEAK + 0.13)) / 0.16);
     var sx = Math.max(10, wTL.x), sy = Math.max(70, wTL.y), sw = Math.min(vw - 20, wBR.x - wTL.x), sh2 = Math.max(380, wBR.y - wTL.y);
     page.style.left = lerp(sx, fx, e2).toFixed(1) + "px"; page.style.top = lerp(sy, fy, e2).toFixed(1) + "px";
@@ -303,7 +301,7 @@
     });
   });
   var ng = document.getElementById("navgo"), sg = document.getElementById("startGo"), hg = document.getElementById("heroGo"), qs = { hero: false, start: false };
-  window.__setQ = function (k, v) { qs[k] = v; if (ng) ng.classList.toggle("quiet", qs.hero || qs.start); };
+  window.__setQ = function (k, v) { qs[k] = v; /* the nav button stays filled everywhere */ };
   if ("IntersectionObserver" in window) {
     if (sg) new IntersectionObserver(function (en) { window.__setQ("start", en[0].isIntersecting); }).observe(sg);
     if (hg && !document.querySelector(".la-a.live")) new IntersectionObserver(function (en) { window.__setQ("hero", en[0].isIntersecting); }).observe(hg);
