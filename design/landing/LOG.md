@@ -34,6 +34,15 @@ Started 10 Dec 2026. Skill: flagship-site-director. Update every round.
 - **License: AGPLv3** (owner choice). Self-hosting is free; a hosted Cloud or commercial license can come later.
 - **Try path: self-host + live demo room** (owner choice). Main action: run it yourself (one command). Second: open a live read-only demo room (a person sees a page; an AI gets clean text from the same link). "Rooms Cloud, later" email list keeps the paid path open.
 
+### Round 7 notes (owner, 10 Dec 2026)
+
+- Headline option 1 stays: "One room for your team and its AIs / to work and decide together."
+- Show the hard question first, then the competing inputs pop in.
+- Scroll too jumpy: stops must settle; the decision must assemble fully.
+- Autoplay everywhere; remove user actions inside self-playing stops.
+- AIs are team members with their own character: made-up monogram tiles (no vendor logos: trademark risk).
+- Arrival: "Everyone and their AIs. One room." Decision log feel: For green, Against red, Decided ink. (Owner decision; red otherwise means "needs you".)
+
 ## Must survive
 
 - From A: the photographic birch-and-beige building, doors as beats, the arrival where the far wall becomes the room page, the specific Pro launch copy, the live claim demo.
