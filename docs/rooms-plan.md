@@ -192,7 +192,9 @@ Gate conditions: (1) two or more teammates connect their own AI in 2 of 3 decisi
 
 ### R7 Grow (outline; detailed after the gate)
 
-MCP App board inside AI chats · check dates and reminders · paste door · Agent Plugin · Docker image · open-source v0.1 under MIT (README, CONTRIBUTING, SECURITY) · hosting move (after H-1) · domain and repository rename · product site with flagship-site-director.
+MCP App board inside AI chats · check dates and reminders · paste door · Agent Plugin · hosting move (after H-1) · domain rename.
+
+Pulled forward by the owner on 10 Dec 2026 (wave 8): open-source v0.1 under **AGPLv3** (owner decision; replaces the earlier MIT plan) with README, CONTRIBUTING, SECURITY and a roadmap; Docker Compose self-host; the public product site at `/` behind `ROOMS_PUBLIC_SITE=1`, with a read-only demo room at `/r/demo` and a Rooms Cloud waitlist; the repository rename to `rooms` (needs the owner's yes). No pricing: free to self-host.
 
 ### Promotion track
 

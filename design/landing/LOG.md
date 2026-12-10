@@ -71,3 +71,7 @@ Started 10 Dec 2026. Skill: flagship-site-director. Update every round.
 - Before launch these must exist, or the site must not claim them: a public repository, a LICENSE file (AGPLv3), a one-command self-host path (Docker Compose), self-host docs, a seeded public demo room with a read link. The plan lists Docker and the license as planned (R7).
 - The Cloud waitlist has no backend yet. Owner decides where emails go.
 - No customer numbers, quotes or logos exist. None may be invented. Pricing not decided.
+
+### Building (owner, 10 Dec 2026)
+
+- Owner: fix the phone polish and the placeholders, then build. The US-or-EU example is still hard to follow as one decision thread; owner accepts it for now to move on. Revisit the example after launch.
