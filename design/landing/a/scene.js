@@ -20,7 +20,7 @@
   var rail = [].slice.call(view.querySelectorAll(".rail button"));
   var lanes = [].slice.call(hero.querySelectorAll(".lane"));
   var s1rows = [].slice.call(stops[0].querySelectorAll(".row"));
-  var humanP = stops[1].querySelector(".human"), machineP = stops[1].querySelector(".machine"), wipe = stops[1].querySelector(".wipe");
+  var machineP = stops[1].querySelector(".machine");
   var dstate = document.getElementById("dstate"), optB = stops[2].querySelector(".optrow.b"), optA = stops[2].querySelector(".optrow.a"), dafter = document.getElementById("dafter");
 
   var P0 = 0.06, SEG = 0.1, N = 6, F = 0.014, PEAK = P0 + N * SEG;
@@ -114,8 +114,9 @@
     /* beat-specific motion */
     var u1 = (p - P0) / SEG;
     s1rows.forEach(function (r, k) { var e = sm((u1 - 0.06 - k * 0.1) / 0.12); r.style.opacity = e.toFixed(3); r.style.transform = "translateX(" + ((1 - e) * (-120 + k * 120)).toFixed(1) + "px)"; });
-    var u2 = (p - (P0 + SEG)) / SEG, w = sm((u2 - 0.3) / 0.4);
-    if (machineP) { machineP.style.clipPath = "inset(0 0 0 " + ((1 - w) * 100).toFixed(2) + "%)"; wipe.style.left = ((1 - w) * 100).toFixed(2) + "%"; wipe.style.opacity = (w > 0.01 && w < 0.99 ? 1 : 0); }
+    /* the text copy is revealed early in the stop and is complete well before the hold point */
+    var u2 = (p - (P0 + SEG)) / SEG, w = sm((u2 - 0.1) / 0.22);
+    if (machineP) machineP.style.clipPath = w >= 0.999 ? "none" : "inset(0 " + ((1 - w) * 100).toFixed(2) + "% 0 0)";
     var u3 = (p - (P0 + 2 * SEG)) / SEG, rs = sm((u3 - 0.5) / 0.2);
     if (dstate) {
       dstate.textContent = rs > 0.5 ? "Decided: A, 3 seats" : "Open: the AIs disagree";
@@ -127,7 +128,7 @@
     var po = sm((p - (PEAK + 0.03)) / 0.05);
     vis(peak, po);
     var wTL = toScreen(6, WALL[0], WALL[1], st[6].s), wBR = toScreen(6, WALL[2], WALL[3], st[6].s);
-    var fx = mobile ? 8 : vw * 0.03, fy = mobile ? 156 : 178, fw = vw - 2 * fx, fh = vh - fy - (mobile ? 58 : 60);
+    var fw = mobile ? vw - 16 : Math.min(780, vw * 0.58), fx = (vw - fw) / 2, fy = mobile ? 168 : 196, fh = vh - fy - (mobile ? 22 : 36);
     var e2 = sm((p - (PEAK + 0.13)) / 0.16);
     var sx = Math.max(10, wTL.x), sy = Math.max(70, wTL.y), sw = Math.min(vw - 20, wBR.x - wTL.x), sh = Math.max(380, wBR.y - wTL.y);
     page.style.left = lerp(sx, fx, e2).toFixed(1) + "px"; page.style.top = lerp(sy, fy, e2).toFixed(1) + "px";
@@ -140,10 +141,12 @@
     });
     cta.style.opacity = sm((p - 0.92) / 0.04).toFixed(3);
 
+    setQ("hero", hero.classList.contains("on"));
     var idx = p < 0.05 ? 0 : p >= 0.86 ? 7 : (active >= 0 ? active + 1 : null);
     if (idx !== null) rail.forEach(function (b, i) { b.setAttribute("aria-current", i === idx ? "true" : "false"); });
   }
 
+  function setQ(k, v) { if (window.__setQ) window.__setQ(k, v); }
   function tick(now) {
     var dt = Math.min(0.1, (now - last) / 1000); last = now;
     target = scrollP();
@@ -186,15 +189,20 @@
     if (!em.value || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value)) { em.focus(); em.setAttribute("aria-invalid", "true"); return; }
     f.hidden = true; document.getElementById("cloud-thanks").hidden = false;
   });
-  var cp = document.getElementById("copy");
-  if (cp) cp.addEventListener("click", function () {
-    var t = document.getElementById("cmd").textContent;
-    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
-    cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1600);
+  [].forEach.call(document.querySelectorAll(".copy"), function (cp) {
+    cp.addEventListener("click", function () {
+      var src = document.getElementById(cp.getAttribute("data-copy") || "cmd");
+      if (navigator.clipboard && src) navigator.clipboard.writeText(src.textContent).catch(function () {});
+      cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1600);
+    });
   });
   /* one primary action at a time: the nav button goes quiet while the Get started section is in view */
-  var ng = document.getElementById("navgo"), st = document.getElementById("start");
-  if (ng && st && "IntersectionObserver" in window) new IntersectionObserver(function (en) { ng.classList.toggle("quiet", en[0].isIntersecting); }, { threshold: 0.15 }).observe(st);
+  var ng = document.getElementById("navgo"), sg = document.getElementById("startGo"), hg = document.getElementById("heroGo"), qs = { hero: false, start: false };
+  window.__setQ = function (k, v) { qs[k] = v; if (ng) ng.classList.toggle("quiet", qs.hero || qs.start); };
+  if ("IntersectionObserver" in window) {
+    if (sg) new IntersectionObserver(function (en) { window.__setQ("start", en[0].isIntersecting); }).observe(sg);
+    if (hg && !document.querySelector(".la-a.live")) new IntersectionObserver(function (en) { window.__setQ("hero", en[0].isIntersecting); }).observe(hg);
+  }
   document.querySelectorAll("form[data-fake]").forEach(function (fm) {
     fm.addEventListener("submit", function (e) { e.preventDefault(); var ok = fm.querySelector(".ok"); if (ok) ok.hidden = false; });
   });
