@@ -196,6 +196,16 @@ export class MemoryStore implements Store {
     return true;
   }
 
+  private waitlist = new Map<string, string>();
+  async addWaitlistEmail(email: string, createdAt: string): Promise<"added" | "exists"> {
+    if (this.waitlist.has(email)) return "exists";
+    this.waitlist.set(email, createdAt);
+    return "added";
+  }
+  async countWaitlist(): Promise<number> {
+    return this.waitlist.size;
+  }
+
   async putReadLink(link: ReadLink) {
     this.readLinks.set(link.id, clone(link));
   }

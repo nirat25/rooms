@@ -20,6 +20,7 @@ export interface Migration {
 
 export function migrations(dialect: Dialect): Migration[] {
   const T = dialect === "postgres" ? 'TEXT COLLATE "C"' : "TEXT";
+  const TS = dialect === "postgres" ? "TIMESTAMPTZ" : "TEXT";
   return [
     {
       version: 1,
@@ -158,6 +159,16 @@ export function migrations(dialect: Dialect): Migration[] {
            expires_at ${T} NOT NULL,
            used_at ${T},
            data ${T} NOT NULL
+         )`,
+      ],
+    },
+    {
+      version: 3,
+      name: "waitlist",
+      statements: [
+        `CREATE TABLE IF NOT EXISTS {waitlist} (
+           email ${T} PRIMARY KEY,
+           created_at ${TS} NOT NULL
          )`,
       ],
     },

@@ -801,6 +801,16 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect((await store.getOAuthToken(tok.hash))?.usedAt).toBe(T);
       });
 
+      it("waitlist stores each email once, even under races", async () => {
+        const { store } = await fresh();
+        expect(await store.countWaitlist()).toBe(0);
+        expect(await store.addWaitlistEmail("a@example.test", T)).toBe("added");
+        expect(await store.addWaitlistEmail("a@example.test", T)).toBe("exists");
+        const results = await Promise.all([1, 2, 3].map(() => store.addWaitlistEmail("b@example.test", T)));
+        expect(results.filter((r) => r === "added").length).toBe(1);
+        expect(await store.countWaitlist()).toBe(2);
+      });
+
       it("touchAgent sets lastUsedAt only, and never un-revokes", async () => {
         const { store, s } = await fresh();
         await store.touchAgent(s.samAgent.id, T);

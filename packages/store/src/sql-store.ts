@@ -390,6 +390,15 @@ export class SqlStore implements Store {
     return (await this.run("UPDATE {oauth_tokens} SET used_at = ? WHERE hash = ? AND used_at IS NULL", [at, hash])) > 0;
   }
 
+  async addWaitlistEmail(email: string, createdAt: string): Promise<"added" | "exists"> {
+    const n = await this.run("INSERT INTO {waitlist} (email, created_at) VALUES (?, ?) ON CONFLICT (email) DO NOTHING", [email, createdAt]);
+    return n > 0 ? "added" : "exists";
+  }
+  async countWaitlist(): Promise<number> {
+    const row = await this.one("SELECT COUNT(*) AS n FROM {waitlist}", []);
+    return Number(row?.n ?? 0);
+  }
+
   async putReadLink(link: ReadLink) {
     await this.putUnique(
       `INSERT INTO {read_links} (id, room_id, token_hash, data) VALUES (?, ?, ?, ?)

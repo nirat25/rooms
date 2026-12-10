@@ -145,6 +145,11 @@ export interface Store {
   /** Atomic: true for exactly one caller, once. */
   markOAuthTokenUsed(hash: string, at: string): Promise<boolean>;
 
+  // ----- Cloud waitlist (public site only) -----
+  /** Store a normalised (trimmed, lowercase) email once. "exists" when already stored. Atomic. */
+  addWaitlistEmail(email: string, createdAt: string): Promise<"added" | "exists">;
+  countWaitlist(): Promise<number>;
+
   // ----- items, links, events -----
   getItem(id: string): Promise<Item | null>;
   /** All items of a room, oldest first. */
