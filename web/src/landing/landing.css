@@ -820,3 +820,7 @@ body:has(.la-a) > header{display:none}
 @media (max-width:380px){
  .la-a .nav a.t{display:none}
 }
+/* Phone hero: the headline sits on the wood ceiling, so it gets the same solid sheet as the other stops' words. */
+@media (max-width:899px){
+ .la-a .hero h1{background:var(--sheet);border-radius:18px;padding:12px 16px 14px;margin-left:-4px;box-shadow:0 10px 30px rgba(40,32,20,.16);width:fit-content}
+}

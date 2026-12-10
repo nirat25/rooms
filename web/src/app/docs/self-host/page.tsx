@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SELF_HOST_COMMANDS } from "@/lib/site";
 import { Page, Section } from "@/components/ui";
 import { Code, DocsNav, Lines, Steps } from "../parts";
 
@@ -27,8 +28,7 @@ export default function SelfHostPage() {
         </ul>
       </Section>
       <Section title="Start">
-        <Code>{`git clone https://github.com/nirat25/rooms
-cd rooms && docker compose up`}</Code>
+        <Code>{SELF_HOST_COMMANDS.join("\n")}</Code>
         <p>
           <Lines>{["Then open http://localhost:3000.", "Sign up, make a team, make a room."]}</Lines>
         </p>
