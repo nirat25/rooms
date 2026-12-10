@@ -554,7 +554,7 @@ html.la-snap{scroll-snap-type:y proximity}
  .la-a .roompage li.in{margin-left:0;padding-left:0}
  .la-a .roompage .vt{font-size:12.5px;padding:1px 9px}
 }
-@media (min-width:900px){.la-a.live .stop .words{width:min(430px,31vw)}.la-a.live .s0 .words::before{content:"";position:absolute;inset:-50px -70px -50px -70px;background:radial-gradient(ellipse at 45% 48%,rgba(243,236,224,.8),rgba(243,236,224,0) 68%);pointer-events:none}.la-a.live .s0 .words h2,.la-a.live .s0 .words p{position:relative}}
+@media (min-width:900px){.la-a.live .stop .words{width:min(430px,31vw)}.la-a.live .s0 .words::before{content:"";position:absolute;inset:-22px -26px;background:var(--sheet);border-radius:20px;box-shadow:0 12px 40px rgba(40,32,20,.14);pointer-events:none}.la-a.live .s0 .words h2,.la-a.live .s0 .words p{position:relative}}
 @media (min-width:900px){.la-a .hero h1{font-size:clamp(30px,2.9vw,44px)}.la-a.live .hero .lanes{top:10vh}}
 @media (max-width:899px){.la-a .hero h1{font-size:clamp(26px,7.4vw,34px)}}
 
