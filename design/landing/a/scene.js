@@ -39,7 +39,7 @@
   function sm(x) { x = clamp(x); return x * x * (3 - 2 * x); }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
-  var vw, vh, mobile, geo = [];
+  var vw, vh, mobile, geo = [], snaps = [];
   function layout() {
     vw = window.innerWidth; vh = window.innerHeight; mobile = vw < 900;
     var base = Math.max(vw / 1536, vh / 1024) * (mobile ? 1.3 : 1.1);
@@ -57,7 +57,7 @@
       c.style.transform = "none";
       s._c = { x: c.offsetLeft + c.offsetWidth / 2, y: c.offsetTop + c.offsetHeight / 2 };
     });
-    lanes.forEach(function (l) { l.style.transform = "none"; var r = l.getBoundingClientRect(); l._c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    lanes.forEach(function (l) { l.style.transform = "none"; l.style.opacity = "1"; var r = l.getBoundingClientRect(); l._c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   }
   function toScreen(k, x, y, s) {
     var g = geo[k];
@@ -72,9 +72,38 @@
   var cur = q.has("u") ? parseFloat(q.get("u")) : 0, target = cur, last = performance.now(), clock = last, frames = 0, late = 0, maxStep = 0;
   var started = [], frozen = null;
   function range() { return Math.max(1, stage.offsetHeight - window.innerHeight); }
-  function scrollP() { return clamp((window.scrollY - stage.offsetTop) / range()); }
-  function toScroll(p) { return stage.offsetTop + p * range(); }
+  /* dwell zones: scroll position s maps to walk position p through flat plateaus, one per stop */
+  var DW = [.045, .045, .045, .07, .05, .045, .045], TR = .045, S0 = .06, NEED = [2.4, 3.4, 2.5, 5.8, 4.0, 2.8, 3.0];
+  var knots = [[0, 0]], plat = [];
+  (function () {
+    var s = S0;
+    for (var i = 0; i < N; i++) {
+      var c = P0 + (i + 0.5) * SEG;
+      knots.push([s, c]); plat.push(s + DW[i] / 2); s += DW[i]; knots.push([s, c]);
+      if (i < N - 1) s += TR;
+    }
+    knots.push([1, 1]);
+  })();
+  function warp(x) {
+    x = clamp(x);
+    for (var i = 1; i < knots.length; i++) {
+      if (x <= knots[i][0]) {
+        var a = knots[i - 1], b = knots[i], t = b[0] === a[0] ? 1 : (x - a[0]) / (b[0] - a[0]);
+        return a[1] + (b[1] - a[1]) * (i === knots.length - 1 ? t : sm(t));
+      }
+    }
+    return 1;
+  }
+  function unwarp(p) {
+    for (var i = 0; i < N; i++) if (Math.abs(p - (P0 + (i + 0.5) * SEG)) < 1e-9) return plat[i];
+    var lo = 0, hi = 1;
+    for (var k = 0; k < 40; k++) { var m = (lo + hi) / 2; if (warp(m) < p) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function scrollP() { return warp((window.scrollY - stage.offsetTop) / range()); }
+  function toScroll(p) { return stage.offsetTop + unwarp(p) * range(); }
   function center(i) { return P0 + (i + 0.5) * SEG; }
+  var nogate = false, heroT0 = performance.now();
   function T(i) { return frozen !== null ? frozen : started[i] == null ? 0 : (clock - started[i]) / 1000; }
 
   function plateState(k, p) {
@@ -99,7 +128,9 @@
   }
   var s2done = false, claimKey = "", POST = [[-320, -50, -6], [340, 40, 5], [-280, 70, -4], [320, -40, 6], [-300, 50, -5], [280, -60, 4]];
 
+  var maxT = [];
   function play(i, t) {
+    if (frozen === null && !(maxT[i] > t)) maxT[i] = t;
     var k;
     if (i === 0) {
       plugRows.forEach(function (r, n) { var e = sm((t - 0.3 - n * 0.35) / 0.5); r.style.opacity = e.toFixed(3); r.querySelector(".ais").style.transform = "translateX(" + ((1 - e) * -34).toFixed(1) + "px)"; });
@@ -123,11 +154,11 @@
       setText(dstate, done ? "Decided" : "Open"); dstate.classList.toggle("ok", done);
       dres.forEach(function (l, n) { rv(l, sm((t - 4.4 - n * 0.35) / 0.4), 10); });
     } else if (i === 4) {
-      if (window.__manualClaim) return;
       var P = 7.5, tt = t % P, r = sm((tt - 0.8) / 0.6) * (1 - sm((tt - 1.7) / 0.2));
       cA.style.transform = "translateX(" + (r * 12).toFixed(1) + "px)"; cB.style.transform = "translateX(" + (-r * 12).toFixed(1) + "px)";
       var won = tt >= 1.7;
       cA.classList.toggle("won", won); cB.style.opacity = won ? "0.55" : "1";
+      setText(cA.querySelector(".cs"), won ? "Claimed" : "Reaching"); setText(cB.querySelector(".cs"), won ? "Told" : "Reaching");
       var key = tt < 1.7 ? "o" : tt < 3.0 ? "c" : "t";
       if (key !== claimKey) {
         claimKey = key;
@@ -161,7 +192,13 @@
       el.style.transform = "scale(" + s.s.toFixed(4) + ")";
     });
     var ho = 1 - sm((p - 0.03) / 0.03), lf = sm(p / 0.05);
-    lanes.forEach(function (l) { var dx = (vw * 0.5 - l._c.x) * lf * 0.9, dy = (vh * 0.5 - l._c.y) * lf * 0.9; l.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + (1 - 0.45 * lf).toFixed(3) + ")"; });
+    var ht = frozen !== null ? frozen : q.has("u") ? 99 : (clock - heroT0) / 1000;
+    lanes.forEach(function (l, n) {
+      var pop = sm((ht - (n === 0 ? 0.4 : 1.5 + 0.8 * (n - 1))) / 0.5);
+      var dx = (vw * 0.5 - l._c.x) * lf * 0.9, dy = (vh * 0.5 - l._c.y) * lf * 0.9;
+      l.style.opacity = pop.toFixed(3);
+      l.style.transform = "translate(" + dx.toFixed(1) + "px," + (dy + (1 - pop) * 16).toFixed(1) + "px) scale(" + ((1 - 0.45 * lf) * (0.94 + 0.06 * pop)).toFixed(3) + ")";
+    });
     vis(hero, ho); veil.style.opacity = ho.toFixed(3);
     hero.style.transform = "translateY(" + (-lf * 18).toFixed(1) + "px)";
 
@@ -211,9 +248,14 @@
   function tick(now) {
     var dt = Math.min(0.1, (now - last) / 1000); last = now; clock = now;
     target = scrollP();
-    var k = 1 - Math.exp(-dt / 0.085);
+    if (nogate && Math.abs(target - cur) < 0.004) nogate = false;
+    if (!nogate) for (var gi = 0; gi < N; gi++) {
+      var gc = P0 + (gi + 0.5) * SEG;
+      if (started[gi] != null && cur > gc - 0.03 && clock - started[gi] < NEED[gi] * 1000 && target > gc + 0.0008) { target = gc + 0.0008; break; }
+    }
+    var k = 1 - Math.exp(-dt / 0.15);
     if (Math.abs(target - cur) > 1e-5) {
-      var prev = cur; cur += (target - cur) * k; frames++;
+      var prev = cur, lim = 0.28 * dt, dd = (target - cur) * k; cur += Math.max(-lim, Math.min(lim, dd)); frames++;
       var step = Math.abs(cur - prev); if (step > maxStep) maxStep = step;
       if (dt > 0.034) late++;
     } else cur = target;
@@ -222,14 +264,16 @@
   }
   window.__scene = {
     get p() { return cur; }, get target() { return target; },
-    settle: function () { target = scrollP(); cur = target; render(cur); },
+    settle: function () { target = scrollP(); cur = target; nogate = true; render(cur); },
     freeze: function (sec) { frozen = sec; render(cur); }, unfreeze: function () { frozen = null; },
+    maxT: function () { return maxT.slice(); },
     scrollOf: toScroll, stopAt: function (i) { return toScroll(center(i)); }, n: N, p0: P0, seg: SEG, peak: PEAK,
     stats: function () { return { drawn: frames, late: late, maxProgressStep: maxStep }; }
   };
+  [].forEach.call(document.querySelectorAll("a[href^=\"#\"]"), function (a) { a.addEventListener("click", function () { nogate = true; }); });
   rail.forEach(function (b) {
     b.addEventListener("click", function () {
-      var i = parseInt(b.getAttribute("data-go"), 10);
+      var i = parseInt(b.getAttribute("data-go"), 10); nogate = true;
       window.scrollTo({ top: toScroll(i === 0 ? 0 : i <= N ? center(i - 1) : 0.97), behavior: "smooth" });
     });
   });
@@ -292,21 +336,4 @@
     });
     window.__split = setSplit;
   }
-
-  /* the claim demo plays on its own. Pressing a button takes over by hand. */
-  var holder = null, state = document.getElementById("claim-state"), bA = document.getElementById("claim-a"), bB = document.getElementById("claim-b");
-  if (state && bA) {
-    var names = { a: "Sam · ChatGPT", b: "Theo · Codex" };
-    var show = function (cls, lines) { state.className = "state " + cls; state.style.opacity = "1"; state.innerHTML = lines.map(function (s) { return '<span class="l">' + s + "</span>"; }).join(""); void state.offsetWidth; state.classList.add("snap"); };
-    var claim = function (who) {
-      window.__manualClaim = true; bA.style.transform = bB.style.transform = ""; bB.style.opacity = "1";
-      if (!holder) { holder = who; show("held", ["Claimed. " + names[who] + " has it.", (who === "a" ? names.b : names.a) + " is told."]); bA.classList.toggle("won", who === "a"); bB.classList.toggle("won", who === "b"); }
-      else if (holder === who) show("held", ["You already have it."]);
-      else show("no", [names[holder] + " has it already.", "Pick another task."]);
-    };
-    bA.addEventListener("click", function () { claim("a"); });
-    bB.addEventListener("click", function () { claim("b"); });
-  }
-  var lkb = document.getElementById("lock-try"), lkc = document.getElementById("lk");
-  if (lkb && lkc) lkb.addEventListener("click", function () { lkc.classList.remove("shake"); void lkc.getBoundingClientRect(); lkc.classList.add("shake"); });
 })();

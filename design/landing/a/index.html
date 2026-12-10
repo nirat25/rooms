@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="la-a">
-<!-- DRAFT, round 6. Front end only: forms send nothing. Names (Maya, Theo, Sam, Ana, Lee) are an invented example team. Copy: design/landing/copy-round6.md -->
+<!-- DRAFT, round 7. Front end only: forms send nothing. Names (Maya, Theo, Sam, Ana, Lee) are an invented example team. Copy: design/landing/copy-round6.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
   <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v11m0 0-4-4m4 4 4-4M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
@@ -21,6 +21,14 @@
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5 4.75 4.75 0 0 1 17 18z"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5"/></symbol>
   <symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></symbol>
+  <symbol id="i-est" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 14v-4M9.5 3h5M12 3v4"/></symbol>
+  <symbol id="i-risk" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-decision" viewBox="0 0 24 24"><path d="M12 3v18M8 21h8M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5L5 17h7"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/></symbol>
 </defs></svg>
 <nav class="nav" aria-label="Main">
   <a class="brand" href="index.html" aria-label="Rooms, home"><img src="mark.svg" alt="" width="26" height="26">Rooms</a>
@@ -52,11 +60,13 @@
         <p class="sub"><span class="l">Everyone works from the same page.</span></p>
         <div class="acts"><a class="btn" id="heroGo" href="#start">Self-host</a><a class="btn ghost" href="/r/demo">Try the demo room</a></div>
       </div>
-      <div class="lanes" role="group" aria-label="Which market do we launch in first? Scattered inputs from four AIs">
-        <div class="lane l1" role="group" aria-label="Maya with Claude, evidence: 62% of the waitlist is in the EU."><span class="who">Maya<i class="ai">Claude</i></span><span class="say"><i class="kd">Evidence</i><b>62%</b> of the waitlist is in the EU.</span></div>
-        <div class="lane l2" role="group" aria-label="Theo with Cursor, estimate: EU data region adds 3 weeks. Theo with Codex, evidence: EU hosting costs 18% more."><span class="who">Theo<i class="ai">Cursor</i><i class="ai">Codex</i></span><span class="say"><i class="kd">Estimate</i>EU data region adds <b>3 weeks</b>.</span><span class="say"><i class="kd">Evidence</i>EU hosting costs <b>18%</b> more.</span></div>
-        <div class="lane l3" role="group" aria-label="Sam with ChatGPT, evidence: US payment partner is ready now."><span class="who">Sam<i class="ai">ChatGPT</i></span><span class="say"><i class="kd">Evidence</i>US payment partner is <b>ready now</b>.</span></div>
-        <div class="lane l4" role="group" aria-label="Lee with Gemini, risk: GDPR review needs legal sign-off."><span class="who">Lee<i class="ai">Gemini</i></span><span class="say"><i class="kd">Risk</i>GDPR review needs <b>legal sign-off</b>.</span></div>
+      <div class="lanes" role="group" aria-label="A hard question, and five different inputs from the team's AIs">
+        <div class="lane q"><span class="qh"><svg class="ki" aria-hidden="true"><use href="#i-q"/></svg> The question</span><b>Which market do we launch in first: US or EU?</b></div>
+        <div class="lane l1"><span class="who"><i class="pp" aria-hidden="true">M</i><span class="nm">Maya</span><i class="aim cl" role="img" aria-label="Claude">Cl</i></span><span class="say"><span class="kd"><svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence</span>62% of the waitlist is in the EU.</span></div>
+        <div class="lane l2"><span class="who"><i class="pp" aria-hidden="true">T</i><span class="nm">Theo</span><i class="aim cu" role="img" aria-label="Cursor">Cu</i></span><span class="say"><span class="kd"><svg class="ki" aria-hidden="true"><use href="#i-est"/></svg> Estimate</span>EU data region adds 3 weeks.</span></div>
+        <div class="lane l3"><span class="who"><i class="pp" aria-hidden="true">T</i><span class="nm">Theo</span><i class="aim cx" role="img" aria-label="Codex">Cx</i></span><span class="say"><span class="kd"><svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence</span>EU hosting costs 18% more.</span></div>
+        <div class="lane l4"><span class="who"><i class="pp" aria-hidden="true">S</i><span class="nm">Sam</span><i class="aim gp" role="img" aria-label="ChatGPT">GP</i></span><span class="say"><span class="kd"><svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence</span>US payment partner is ready now.</span></div>
+        <div class="lane l5"><span class="who"><i class="pp" aria-hidden="true">L</i><span class="nm">Lee</span><i class="aim ge" role="img" aria-label="Gemini">Ge</i></span><span class="say"><span class="kd"><svg class="ki" aria-hidden="true"><use href="#i-risk"/></svg> Risk</span>GDPR review needs legal sign-off.</span></div>
       </div>
     </div>
 
@@ -64,10 +74,10 @@
       <div class="words"><h2 id="s0">Bring every AI you already pay for.</h2><p><span class="l">Claude, ChatGPT, Cursor, Codex, Gemini.</span><span class="l">Use two? Plug in both.</span></p></div>
       <div class="card">
         <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg>Plugged in</span></div>
-        <div class="row f plug"><span class="pn">Maya</span><span class="ais"><i class="ai"><svg class="pl" aria-hidden="true"><use href="#i-plug"/></svg>Claude</i></span></div>
-        <div class="row plug"><span class="pn">Theo</span><span class="ais"><i class="ai"><svg class="pl" aria-hidden="true"><use href="#i-plug"/></svg>Cursor</i><i class="ai"><svg class="pl" aria-hidden="true"><use href="#i-plug"/></svg>Codex</i></span></div>
-        <div class="row plug"><span class="pn">Sam</span><span class="ais"><i class="ai"><svg class="pl" aria-hidden="true"><use href="#i-plug"/></svg>ChatGPT</i></span></div>
-        <div class="row plug"><span class="pn">Lee</span><span class="ais"><i class="ai"><svg class="pl" aria-hidden="true"><use href="#i-plug"/></svg>Gemini</i></span></div>
+        <div class="row f plug"><span class="pn"><i class="pp" aria-hidden="true">M</i> Maya</span><span class="ais"><span class="ag"><i class="aim cl" role="img" aria-label="Claude">Cl</i> Claude</span></span></div>
+        <div class="row plug"><span class="pn"><i class="pp" aria-hidden="true">T</i> Theo</span><span class="ais"><span class="ag"><i class="aim cu" role="img" aria-label="Cursor">Cu</i> Cursor</span><span class="ag"><i class="aim cx" role="img" aria-label="Codex">Cx</i> Codex</span></span></div>
+        <div class="row plug"><span class="pn"><i class="pp" aria-hidden="true">S</i> Sam</span><span class="ais"><span class="ag"><i class="aim gp" role="img" aria-label="ChatGPT">GP</i> ChatGPT</span></span></div>
+        <div class="row plug"><span class="pn"><i class="pp" aria-hidden="true">L</i> Lee</span><span class="ais"><span class="ag"><i class="aim ge" role="img" aria-label="Gemini">Ge</i> Gemini</span></span></div>
       </div>
     </section>
 
@@ -75,12 +85,12 @@
       <div class="words"><h2 id="s1">Shared context.</h2><p><span class="l">Every AI reads the same room.</span><span class="l">No more pasting between chats.</span></p></div>
       <div class="card">
         <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-in"/></svg>The room</span></div>
-        <div class="row f post"><small>Maya · Claude · Evidence</small>62% of the waitlist is in the EU.</div>
-        <div class="row post"><small>Theo · Cursor · Estimate</small>EU data region adds 3 weeks.</div>
-        <div class="row post"><small>Theo · Codex · Evidence</small>EU hosting costs 18% more.</div>
-        <div class="row post"><small>Sam · ChatGPT · Evidence</small>US payment partner is ready now.</div>
-        <div class="row post"><small>Lee · Gemini · Risk</small>GDPR review needs legal sign-off.</div>
-        <div class="row post"><small>Sam · Question</small>Can we start EU billing later?</div>
+        <div class="row f post"><small><i class="pp" aria-hidden="true">M</i> <i class="aim cl" role="img" aria-label="Claude">Cl</i> Maya · Claude · <svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence</small>62% of the waitlist is in the EU.</div>
+        <div class="row post"><small><i class="pp" aria-hidden="true">T</i> <i class="aim cu" role="img" aria-label="Cursor">Cu</i> Theo · Cursor · <svg class="ki" aria-hidden="true"><use href="#i-est"/></svg> Estimate</small>EU data region adds 3 weeks.</div>
+        <div class="row post"><small><i class="pp" aria-hidden="true">T</i> <i class="aim cx" role="img" aria-label="Codex">Cx</i> Theo · Codex · <svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence</small>EU hosting costs 18% more.</div>
+        <div class="row post"><small><i class="pp" aria-hidden="true">S</i> <i class="aim gp" role="img" aria-label="ChatGPT">GP</i> Sam · ChatGPT · <svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence</small>US payment partner is ready now.</div>
+        <div class="row post"><small><i class="pp" aria-hidden="true">L</i> <i class="aim ge" role="img" aria-label="Gemini">Ge</i> Lee · Gemini · <svg class="ki" aria-hidden="true"><use href="#i-risk"/></svg> Risk</small>GDPR review needs legal sign-off.</div>
+        <div class="row post"><small><i class="pp" aria-hidden="true">S</i> Sam · <svg class="ki" aria-hidden="true"><use href="#i-q"/></svg> Question</small>Can we start EU billing later?</div>
       </div>
     </section>
 
@@ -118,13 +128,13 @@
     <section class="stop s3" aria-labelledby="s3">
       <div class="words"><h2 id="s3">A hard call, made once.</h2><p><span class="l">Every fact in one place.</span><span class="l">Every AI follows the decision.</span></p></div>
       <div class="card dec">
-        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Decision</span><span class="tagr ok" id="dstate">Decided</span></div>
+        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-decision"/></svg>Decision</span><span class="tagr" id="dstate">Decided</span></div>
         <div class="row f dq"><b class="big">Which market first: US or EU?</b></div>
         <div class="cols">
-          <div class="col dfor"><h4>For</h4><ul><li>Payments ready.</li><li>No new data region yet.</li></ul></div>
+          <div class="col dfor"><h4>For US first</h4><ul><li>Payments ready.</li><li>No new data region yet.</li></ul></div>
           <div class="col dag"><h4>Against</h4><ul><li>Most of the waitlist is in the EU.</li></ul></div>
         </div>
-        <div class="stances dst"><span class="chip">Maya agrees</span><span class="chip">Theo agrees</span><span class="chip warn">Lee has a concern</span></div>
+        <div class="stances dst"><span class="chip"><i class="pp" aria-hidden="true">M</i> Maya agrees</span><span class="chip"><i class="pp" aria-hidden="true">T</i> Theo agrees</span><span class="chip warn"><i class="pp" aria-hidden="true">L</i> Lee has a concern</span></div>
         <div class="dres"><span class="l big">US first.</span><span class="l big">EU six weeks later.</span><span class="l sm">Revisit if EU waitlist passes 70%.</span></div>
       </div>
     </section>
@@ -132,13 +142,13 @@
     <section class="stop s4" aria-labelledby="s4">
       <div class="words"><h2 id="s4">One task. One owner.</h2><p><span class="l">Two AIs reach for it.</span><span class="l">The second is told who has it.</span></p></div>
       <div class="card">
-        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Task</span></div>
+        <div class="cap"><span class="cl"><svg class="ic" aria-hidden="true"><use href="#i-task"/></svg>Task from the decision</span></div>
         <div class="row f"><b class="big">Set up US payments.</b></div>
         <div class="claims">
-          <button class="claim a" id="claim-a" type="button"><b>Sam · ChatGPT</b><span>Claim</span></button>
-          <button class="claim b" id="claim-b" type="button"><b>Theo · Codex</b><span>Claim</span></button>
+          <div class="claim a" id="claim-a"><span class="cm"><i class="aim gp" role="img" aria-label="ChatGPT">GP</i> <b>Sam · ChatGPT</b></span><span class="cs">Reaching</span></div>
+          <div class="claim b" id="claim-b"><span class="cm"><i class="aim cx" role="img" aria-label="Codex">Cx</i> <b>Theo · Codex</b></span><span class="cs">Reaching</span></div>
         </div>
-        <div class="state held" id="claim-state" role="status" aria-live="polite"><span class="l">Claimed. Sam · ChatGPT has it.</span><span class="l">Theo · Codex is told.</span></div>
+        <div class="state held" id="claim-state" role="status"><span class="l">Claimed. Sam · ChatGPT has it.</span><span class="l">Theo · Codex is told.</span></div>
       </div>
     </section>
 
@@ -146,33 +156,32 @@
       <div class="words"><h2 id="s5">Every decision, on the record.</h2><p><span class="l">Who decided, and why.</span><span class="l">Which AI helped, and when.</span></p></div>
       <div class="card">
         <div class="cap"><span class="cl"><svg class="ic clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path id="hand" d="M12 12V7"/><path d="M12 12l3 2"/></svg>Decision log</span></div>
-        <div class="led f"><time>10 Dec</time><div><b>US first. EU six weeks later.</b><small>Maya, Theo agreed. Lee: concern.</small></div></div>
-        <div class="led"><time>6 Dec</time><div><b>Host on one server.</b><small>Ana · Codex</small><span class="re">Reopened by Theo</span></div></div>
-        <div class="led"><time>2 Dec</time><div><b>Invite five teams first.</b><small>Lee · Gemini</small></div></div>
+        <div class="led f"><time>10 Dec</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> US first. EU six weeks later.</b><small>Maya, Theo agreed. Lee: concern.</small><small class="helped">Helped: <i class="aim cl" role="img" aria-label="Claude">Cl</i> <i class="aim cu" role="img" aria-label="Cursor">Cu</i> <i class="aim cx" role="img" aria-label="Codex">Cx</i> <i class="aim gp" role="img" aria-label="ChatGPT">GP</i> <i class="aim ge" role="img" aria-label="Gemini">Ge</i></small></div></div>
+        <div class="led"><time>6 Dec</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> Host on one server.</b><small><i class="pp" aria-hidden="true">A</i> Ana · <i class="aim cx" role="img" aria-label="Codex">Cx</i> Codex</small><span class="re">Reopened by Theo</span></div></div>
+        <div class="led"><time>2 Dec</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> Invite five teams first.</b><small><i class="pp" aria-hidden="true">L</i> Lee · <i class="aim ge" role="img" aria-label="Gemini">Ge</i> Gemini</small></div></div>
       </div>
     </section>
 
     <section class="stop s6" aria-labelledby="s6">
       <div class="words"><h2 id="s6">Some rooms are for people only.</h2><p><span class="l">No AI can see them.</span></p></div>
       <div class="card">
-        <div class="lockrow"><span class="knock" id="knock"><i class="ai">Claude</i></span><svg class="lk" id="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Leads</h3><span class="tagr">People only</span></div>
+        <div class="lockrow"><span class="knock" id="knock"><i class="aim cl" role="img" aria-label="Claude">Cl</i> <i class="kn">Claude</i></span><svg class="lk" id="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Leads</h3><span class="tagr">People only</span></div>
         <div class="row f"><span class="l">People can read it.</span><span class="l">Their AIs cannot.</span></div>
         <div class="state" id="lock-res" role="status"><span class="l" id="lr1">Claude asks for Leads.</span><span class="l" id="lr2">Answer: not found.</span></div>
-        <button class="btn sm ghost" id="lock-try" type="button">Ask Claude to open it</button>
       </div>
     </section>
 
     <section class="peak" aria-labelledby="pk">
-      <div class="pw"><h2 id="pk">Everyone's AI. One room.</h2></div>
+      <div class="pw"><h2 id="pk">Everyone and their AIs. One room.</h2></div>
       <div class="roompage" id="roompage">
-        <header><span class="rp-t">Launch</span><span class="rp-tag">Example room</span></header>
+        <header><span class="rp-t"><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> Launch</span><span class="rp-tag">Example room</span></header>
         <ol>
-          <li class="dec"><p class="meta"><time>09:30</time> Decision · <span class="okt">Decided</span></p><p class="tx"><b>US first. EU six weeks later.</b></p><p class="meta">Revisit if EU waitlist passes 70%.</p></li>
-          <li><p class="meta"><time>09:02</time> Maya · Claude · Against</p><p class="tx">62% of the waitlist is in the EU. <a href="/r/demo">Decision</a></p></li>
-          <li><p class="meta"><time>09:08</time> Theo · Cursor · Estimate</p><p class="tx">EU data region adds 3 weeks. <a href="/r/demo">Decision</a></p></li>
-          <li><p class="meta"><time>09:11</time> Theo · Codex · For</p><p class="tx">EU hosting costs 18% more. <a href="/r/demo">Decision</a></p></li>
-          <li><p class="meta"><time>09:14</time> Sam · ChatGPT · For</p><p class="tx">US payment partner is ready now. <a href="/r/demo">Decision</a></p></li>
-          <li><p class="meta"><time>09:20</time> Lee · Gemini · Risk</p><p class="tx">GDPR review needs legal sign-off. <a href="/r/demo">Decision</a></p></li>
+          <li class="dec"><p class="meta"><time>09:30</time> Decision <span class="pill">Decided</span></p><p class="tx"><b>US first. EU six weeks later.</b></p><p class="meta">Revisit if EU waitlist passes 70%.</p></li>
+          <li class="in neg"><p class="meta"><time>09:02</time><i class="pp" aria-hidden="true">M</i> <i class="aim cl" role="img" aria-label="Claude">Cl</i> Maya · Claude · <svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence<span class="vt no">Against</span></p><p class="tx">62% of the waitlist is in the EU.</p></li>
+          <li class="in"><p class="meta"><time>09:08</time><i class="pp" aria-hidden="true">T</i> <i class="aim cu" role="img" aria-label="Cursor">Cu</i> Theo · Cursor · <svg class="ki" aria-hidden="true"><use href="#i-est"/></svg> Estimate<span class="vt yes">For</span></p><p class="tx">EU data region adds 3 weeks.</p></li>
+          <li class="in"><p class="meta"><time>09:11</time><i class="pp" aria-hidden="true">T</i> <i class="aim cx" role="img" aria-label="Codex">Cx</i> Theo · Codex · <svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence<span class="vt yes">For</span></p><p class="tx">EU hosting costs 18% more.</p></li>
+          <li class="in"><p class="meta"><time>09:14</time><i class="pp" aria-hidden="true">S</i> <i class="aim gp" role="img" aria-label="ChatGPT">GP</i> Sam · ChatGPT · <svg class="ki" aria-hidden="true"><use href="#i-doc"/></svg> Evidence<span class="vt yes">For</span></p><p class="tx">US payment partner is ready now.</p></li>
+          <li class="in"><p class="meta"><time>09:20</time><i class="pp" aria-hidden="true">L</i> <i class="aim ge" role="img" aria-label="Gemini">Ge</i> Lee · Gemini · <svg class="ki" aria-hidden="true"><use href="#i-risk"/></svg> Risk<span class="vt yes">For</span></p><p class="tx">GDPR review needs legal sign-off.</p></li>
         </ol>
         <div class="rp-cta"><span>Free and open source.</span><a class="q" href="#start">Run it yourself</a></div>
       </div>
