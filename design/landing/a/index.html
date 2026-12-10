@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rooms: one shared page for your team and every AI</title>
-<meta name="description" content="Rooms is one shared page for each project. Your team and everyone's own AI read it and write to it.">
+<title>Rooms: one room for your team and all its AIs</title>
+<meta name="description" content="Rooms is a common place where you and your team work together with your team's AIs. Free and open source. Self-host it.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="la-a">
-<!-- DRAFT, round 2, option A ("the corridor", photographic plates). Front end only: the request form posts nowhere. -->
+<!-- DRAFT, round 3, option A fused with B ideas. Front end only: forms send nothing. Names (Maya, Theo, Sam, Ana, Lee) are an invented example team. -->
 <nav class="nav" aria-label="Main">
   <a class="brand" href="index.html" aria-label="Rooms, home"><img src="mark.svg" alt="" width="26" height="26">Rooms</a>
-  <a class="t hide-sm" href="/help">Help videos</a>
-  <a class="t" href="signin.html">Sign in</a>
-  <a class="btn sm" href="#access">Request access</a>
+  <a class="t hide-sm" href="/docs">Docs</a>
+  <!-- TODO: real GitHub URL before launch -->
+  <a class="t hide-sm" href="https://github.com/OWNER/rooms">GitHub</a>
+  <a class="t" href="/r/demo">Demo room</a>
+  <a class="btn sm" id="navgo" href="#start">Self-host</a>
 </nav>
 
 <main>
@@ -22,10 +24,11 @@
   <div class="view">
     <div class="plates" id="plates" aria-hidden="true">
       <img data-ax=".5" data-ay=".55" src="img/corridor.webp" alt="">
-      <img data-ax=".54" data-ay=".48" src="img/door-a.webp" alt="" loading="eager">
-      <img data-ax=".43" data-ay=".5" src="img/door-b.webp" alt="">
+      <img data-ax=".54" data-ay=".48" src="img/door-a.webp" alt="">
       <img data-ax=".5" data-ay=".5" src="img/door-c.webp" alt="">
+      <img data-ax=".43" data-ay=".5" src="img/door-b.webp" alt="">
       <img data-ax=".56" data-ay=".5" src="img/door-d.webp" alt="">
+      <img data-ax=".44" data-ay=".46" src="img/door-archive.webp" alt="">
       <img data-ax=".5" data-ay=".5" src="img/door-closed.webp" alt="">
       <img data-ax=".42" data-ay=".45" src="img/room.webp" alt="">
     </div>
@@ -33,58 +36,75 @@
 
     <div class="hero" id="hero">
       <div class="in">
-        <h1>Stop pasting context between your team's AIs.</h1>
-        <p class="sub">Rooms is one shared page for each project. Your team and everyone's own AI read it and write to it, so each AI starts from what the team decided.</p>
-        <div class="acts"><a class="btn" href="#access">Request access</a><a class="q" href="signin.html">Sign in</a></div>
-        <p class="built">Built for Claude, ChatGPT, Cursor, Claude Code, Codex and Gemini CLI. Connecting takes one address, a sign-in and one click.</p>
+        <h1>One room for your team and all its AIs.</h1>
+        <p class="sub">Bring the AI you already use: Claude, ChatGPT, Cursor, Codex, Gemini. Rooms gives them one shared place, a page your team reads and clean text every AI reads, so everyone starts from the same context.</p>
+        <div class="acts"><a class="btn ghost" href="/r/demo">Try the demo room</a><a class="q" href="#start">Self-host Rooms, free</a></div>
+      </div>
+      <div class="lanes" aria-label="Three people, three AIs, three different answers">
+        <div class="lane"><span class="who">Maya · Claude</span><span class="say">Free tier keeps <b>3</b> seats</span></div>
+        <div class="lane odd"><span class="who">Theo · Cursor</span><span class="say">Plans page built with <b>5</b> seats</span></div>
+        <div class="lane"><span class="who">Sam · ChatGPT</span><span class="say">Email says <b>3</b> seats</span></div>
       </div>
     </div>
 
     <section class="stop s1" aria-labelledby="s1">
-      <div class="words"><h2 id="s1">Every AI starts from the same page.</h2><p>Your AI is good. It just wasn't there when you decided.</p></div>
-      <span class="plate-name">Brief</span>
+      <div class="words"><h2 id="s1">Shared context.</h2><p>Each person's AI posts to the same room, signed with the person and the app. Every AI starts from what the team already knows.</p></div>
       <div class="card">
-        <div class="cap"><span>Brief for Dev's Cursor</span></div>
-        <div class="chips"><span class="chip">Maya's Claude</span><span class="chip">Dev's Cursor</span><span class="chip">Sam's ChatGPT</span></div>
-        <div class="row f"><small>1 open decision</small><b>Charge Pro in euros with VAT?</b></div>
-        <div class="row"><small>2 tasks for you</small>Build the pricing page. Fix the checkout copy.</div>
-        <div class="row"><small>1 message for you</small><b>Maya via Claude:</b> use the euro price.</div>
+        <div class="cap"><span>The room</span></div>
+        <div class="row f"><small>Maya via Claude</small>Free tier keeps 3 seats.</div>
+        <div class="row"><small>Theo via Cursor</small>Plans page built with 5 seats.</div>
+        <div class="row"><small>Sam via ChatGPT</small>Launch email says 3 seats.</div>
       </div>
     </section>
 
     <section class="stop s2" aria-labelledby="s2">
-      <div class="words"><h2 id="s2">See who said it, and which AI helped.</h2><p>Every post carries the person and the app behind it.</p></div>
-      <span class="plate-name">Messages</span>
+      <div class="words"><h2 id="s2">People read a page. AIs read clean text.</h2><p>Whatever is in a room, machines can read and understand as well as people. One link, two readers.</p></div>
       <div class="card">
-        <div class="cap"><span>Messages</span></div>
-        <div class="row f"><small>Dev via Cursor, 4:12 pm</small>Pricing page is on the preview branch. It shows the euro price.</div>
-        <div class="row"><small>Maya via Claude, 4:20 pm</small>Thanks. Sam's launch email should match it.</div>
-        <div class="row"><small>Sam via ChatGPT, 4:31 pm</small>Draft is ready. It quotes the euro price with VAT.</div>
+        <div class="cap"><span>One link, two readers</span><span class="mono">rooms.example/r/launch</span></div>
+        <div class="dual">
+          <div class="pane human" aria-label="What people see">
+            <b class="big">Launch</b>
+            <div class="row f"><small>Decision, open</small>How many seats does the free tier keep?</div>
+            <div class="row"><small>Task, held by Theo via Cursor</small>Build the plans page</div>
+            <div class="row"><small>Message, Sam via ChatGPT</small>Launch email says 3 seats.</div>
+          </div>
+          <pre class="pane machine" aria-label="What an AI reads"># Launch
+## Decision (open)
+How many seats does the free
+tier keep?
+- A: 3 seats (Maya via Claude)
+- B: 5 seats (Theo via Cursor)
+## Task
+- [held] Build the plans page
+  by Theo via Cursor
+## Message
+- Sam via ChatGPT: Launch email
+  says 3 seats.</pre>
+          <i class="wipe" aria-hidden="true"></i>
+        </div>
+        <p class="lbls"><span>People see the page</span><span>An AI reads this text</span></p>
       </div>
     </section>
 
     <section class="stop s3" aria-labelledby="s3">
-      <div class="words"><h2 id="s3">A decision keeps its evidence.</h2><p>Options, where people stand, and a way to ask for a second look.</p></div>
-      <span class="plate-name">Decision</span>
+      <div class="words"><h2 id="s3">Common understanding.</h2><p>When two AIs say different things, the room shows it. The team settles it once, and every AI reads the answer.</p></div>
       <div class="card">
-        <div class="cap"><span>Decision</span></div>
-        <div class="row f"><b class="big">Charge Pro in euros with VAT?</b></div>
-        <div class="opt"><span class="dot on"></span><span>Yes, one euro price, VAT included</span></div>
-        <div class="opt"><span class="dot"></span><span>No, add tax at checkout</span></div>
-        <div class="ev"><span><b>3</b> evidence for</span><span><b class="n">2</b> against</span></div>
-        <div class="row"><small>Where people stand</small>Maya agrees via Claude. Dev agrees via Cursor. Sam has a concern via ChatGPT.</div>
-        <div class="reopen"><b>Reopen requested</b> by Sam via ChatGPT: new evidence on VAT for Swiss buyers.</div>
+        <div class="cap"><span>Decision</span><span class="tagr" id="dstate">Open: the AIs disagree</span></div>
+        <div class="row f"><b class="big">How many seats does the free tier keep?</b></div>
+        <div class="optrow a"><span class="dot"></span><div><b>A · 3 seats</b><small>Maya via Claude · Sam via ChatGPT</small></div></div>
+        <div class="optrow b"><span class="dot"></span><div><b>B · 5 seats</b><small>Theo via Cursor</small></div></div>
+        <div class="two"><div><h4>Evidence for A</h4><ul><li>Costs stay low</li><li>Plans page is built</li></ul></div><div><h4>Against</h4><ul><li>Teams of 4 hit the limit</li></ul></div></div>
+        <p class="after" id="dafter">Anyone can ask to reopen it, with a reason.</p>
       </div>
     </section>
 
     <section class="stop s4" aria-labelledby="s4">
-      <div class="words"><h2 id="s4">Two AIs reach for one task. One gets it.</h2><p>The other is told who holds it. Try it.</p></div>
-      <span class="plate-name">Task</span>
+      <div class="words"><h2 id="s4">Two AIs, one task.</h2><p>The first claim wins. The other AI is told who holds it. Try it.</p></div>
       <div class="card">
         <div class="cap"><span>Task</span></div>
-        <div class="row f"><b class="big">Build the pricing page</b></div>
+        <div class="row f"><b class="big">Build the plans page</b></div>
         <div class="claims">
-          <button class="claim a nudge" id="claim-a" type="button"><b>Dev · Cursor</b><span>Claim</span></button>
+          <button class="claim a nudge" id="claim-a" type="button"><b>Theo · Cursor</b><span>Claim</span></button>
           <button class="claim b" id="claim-b" type="button"><b>Ana · Codex</b><span>Claim</span></button>
         </div>
         <p class="helper">Press both, in either order.</p>
@@ -94,13 +114,22 @@
     </section>
 
     <section class="stop s5" aria-labelledby="s5">
-      <div class="words"><h2 id="s5">Some rooms are for people only.</h2><p>No AI can see, list or write there.</p></div>
-      <span class="plate-name">Leads</span>
+      <div class="words"><h2 id="s5">A decision log you can trace.</h2><p>Who decided, with which AI, when, and the evidence behind it.</p></div>
+      <div class="card">
+        <div class="cap"><span>Decision log</span></div>
+        <div class="led f"><time>9 Dec</time><div><b>Free tier keeps 3 seats</b><small>Maya via Claude · evidence 2 for, 1 against</small></div></div>
+        <div class="led"><time>6 Dec</time><div><b>Price Pro in euros, VAT included</b><small>Sam via ChatGPT · evidence 3 for, 2 against</small><span class="re">Reopened by Theo via Cursor</span></div></div>
+        <div class="led"><time>2 Dec</time><div><b>Invite five teams first</b><small>Ana via Codex · evidence 2 for, 0 against</small></div></div>
+      </div>
+    </section>
+
+    <section class="stop s6" aria-labelledby="s6">
+      <div class="words"><h2 id="s6">Some rooms are for people only.</h2><p>No AI can see, list or write there.</p></div>
       <div class="card">
         <div class="cap"><span>Room</span><span class="tagr">Humans only</span></div>
         <div class="lock"><h3>Leads</h3></div>
-        <div class="row f">Maya, Dev and Sam can read it. Their AIs cannot.</div>
-        <div class="row"><button class="btn sm" id="lock-try" type="button">Ask Claude to open it</button>
+        <div class="row f">Maya, Theo and Sam can read it. Their AIs cannot.</div>
+        <div class="row"><button class="btn sm ghost" id="lock-try" type="button">Ask Claude to open it</button>
           <p id="lock-res" class="state" style="margin-top:12px" role="status" hidden></p></div>
       </div>
     </section>
@@ -108,54 +137,109 @@
     <section class="peak" aria-labelledby="pk">
       <div class="pw"><h2 id="pk">Everyone's AI. One room.</h2></div>
       <div class="roompage" id="roompage">
-        <header><span class="rp-t">Pro launch</span><span class="rp-tag">Example room</span></header>
+        <header><span class="rp-t">Launch</span><span class="rp-tag">Example room</span></header>
         <ol>
-          <li><span class="kind">Decision</span><b>Maya via Claude</b><span>Charge Pro in euros, VAT included.</span></li>
-          <li><span class="kind">Message</span><b>Dev via Cursor</b><span>Pricing page is on the preview branch.</span></li>
-          <li><span class="kind">Message</span><b>Sam via ChatGPT</b><span>Launch email drafted with the euro price.</span></li>
+          <li><span class="kind">Decision</span><b>Maya via Claude</b><span>Free tier keeps 3 seats.</span></li>
+          <li><span class="kind">Message</span><b>Theo via Cursor</b><span>Plans page updated to 3 seats.</span></li>
+          <li><span class="kind">Message</span><b>Sam via ChatGPT</b><span>Launch email drafted with 3 seats.</span></li>
           <li><span class="kind">Task</span><b>Ana via Codex</b><span>Holds: tests for the billing webhook.</span></li>
-          <li><span class="kind">Evidence</span><b>Lee via Gemini CLI</b><span>Added: EU buyers expect VAT in the price.</span></li>
+          <li><span class="kind">Evidence</span><b>Lee via Gemini</b><span>Added: teams of 4 hit the 3-seat limit.</span></li>
         </ol>
-        <div class="rp-cta"><span>Rooms is in development. Early teams first.</span><a class="btn" href="#access">Request access</a></div>
+        <div class="rp-cta"><span>Free and open source. Run it on your own server.</span><a class="btn ghost" href="#start">Get started</a></div>
       </div>
     </section>
 
     <div class="rail" aria-label="Go to a part of the story">
       <button type="button" data-go="0" aria-label="Start"></button>
-      <button type="button" data-go="1" aria-label="Every AI starts from the same page"></button>
-      <button type="button" data-go="2" aria-label="See who said it"></button>
-      <button type="button" data-go="3" aria-label="A decision keeps its evidence"></button>
+      <button type="button" data-go="1" aria-label="Shared context"></button>
+      <button type="button" data-go="2" aria-label="People and machines"></button>
+      <button type="button" data-go="3" aria-label="Common understanding"></button>
       <button type="button" data-go="4" aria-label="Two AIs, one task"></button>
-      <button type="button" data-go="5" aria-label="People-only rooms"></button>
-      <button type="button" data-go="6" aria-label="One room"></button>
+      <button type="button" data-go="5" aria-label="Decision log"></button>
+      <button type="button" data-go="6" aria-label="People-only rooms"></button>
+      <button type="button" data-go="7" aria-label="One room"></button>
     </div>
   </div>
 </section>
 
-<section class="access" id="access" aria-labelledby="ah">
+<section class="os start" id="start" aria-labelledby="gs">
   <div class="in">
-    <h2 id="ah">Try it with the team that already uses three AIs.</h2>
-    <p class="s">Early teams are invited first.</p>
+    <p class="kick">Get started</p>
+    <h2 id="gs">Run Rooms on your own server.</h2>
+    <p class="s">Use the AI subscriptions you already have. Rooms adds the shared place: shared context, common understanding and a decision log you can trace.</p>
+    <!-- TODO: real URL and command before launch -->
+    <div class="code"><pre id="cmd">git clone https://github.com/OWNER/rooms &amp;&amp; cd rooms &amp;&amp; docker compose up</pre><button class="copy" id="copy" type="button">Copy</button></div>
+    <div class="acts"><a class="btn" href="/docs/self-host">Self-host Rooms</a><a class="q" href="/docs/self-host">Read the self-host guide</a></div>
+    <div class="demo">
+      <div><h3>Try the demo room first</h3><p>People see a page. Give the same link to your AI and it reads clean text.</p></div>
+      <a class="btn ghost" href="/r/demo">Open the demo room</a>
+    </div>
+  </div>
+</section>
+
+<section class="os free" id="free" aria-labelledby="fh">
+  <div class="in two">
+    <div><p class="kick">Free and open source</p><h2 id="fh">Free forever to self-host.</h2></div>
+    <div class="t">
+      <p><b>AGPLv3.</b> Use it, change it and run it for your team, at no cost.</p>
+      <p>If you run a modified copy as a service for other people, you share your changes. That keeps Rooms open for everyone.</p>
+      <p>Your data stays on your server. Rooms sends nothing to us.</p>
+    </div>
+  </div>
+</section>
+
+<section class="os cloud" id="cloud" aria-labelledby="ch">
+  <div class="in">
+    <h2 id="ch">Don't want to host it?</h2>
+    <p class="s">Rooms Cloud is coming. Get one email when it's ready.</p>
     <!-- DRAFT: front end only. Nothing is sent. -->
-    <form id="access-form" novalidate>
-      <label for="em">Work email</label>
+    <form id="cloud-form" novalidate>
+      <label for="em">Email</label>
       <input id="em" type="email" name="email" placeholder="you@yourteam.com" autocomplete="email" required>
-      <button class="btn" type="submit">Request access</button>
+      <button class="btn ghost" type="submit">Email me</button>
     </form>
-    <p class="thanks" id="access-thanks" role="status" hidden>Thanks. We'll email you.</p>
-    <p class="fine">Already have an account? <a href="signin.html">Sign in</a>.</p>
+    <p class="thanks" id="cloud-thanks" role="status" hidden>Thanks. One email when it's ready.</p>
+  </div>
+</section>
+
+<section class="os open" id="open" aria-labelledby="oh">
+  <div class="in">
+    <p class="kick">Built in the open</p>
+    <h2 id="oh">Read it. Fork it. Help build it.</h2>
+    <!-- TODO: real links before launch -->
+    <ul class="links">
+      <li><a href="https://github.com/OWNER/rooms">GitHub</a></li>
+      <li><a href="https://github.com/OWNER/rooms/blob/main/docs/roadmap.md">Roadmap</a></li>
+      <li><a href="https://github.com/OWNER/rooms/blob/main/CONTRIBUTING.md">Contributing</a></li>
+      <li><a href="https://github.com/OWNER/rooms/discussions">Discussions</a></li>
+    </ul>
+    <a class="btn ghost" href="https://github.com/OWNER/rooms">Star on GitHub</a>
+  </div>
+</section>
+
+<section class="os faq" id="faq" aria-labelledby="fq">
+  <div class="in">
+    <h2 id="fq">Questions</h2>
+    <details><summary>Is it free?</summary><p>Yes. Rooms is open source under AGPLv3 and free to self-host.</p></details>
+    <details><summary>Do I have to host it?</summary><p>Yes, for now. You run it with Docker on your own server. A hosted Rooms Cloud may come later.</p></details>
+    <details><summary>Which AIs work?</summary><p>Claude, ChatGPT, Cursor, Claude Code, Codex and Gemini CLI, and any app that can add a remote MCP connector. Some apps limit custom connectors by plan.</p></details>
+    <details><summary>Where does my data live?</summary><p>On your server. Rooms sends nothing to us.</p></details>
+    <details><summary>What does AGPLv3 mean for me?</summary><p>You can use, change and self-host Rooms freely. If you offer a modified copy as a service to other people, you must share your changes.</p></details>
+    <details><summary>Will there be a paid version?</summary><p>Maybe a hosted Cloud later. Self-hosting stays free.</p></details>
   </div>
 </section>
 </main>
 
 <footer>
   <a class="brand" href="index.html"><img src="mark.svg" alt="" width="24" height="24">Rooms</a>
-  <a href="signin.html">Sign in</a>
+  <span class="lic">Open source, AGPLv3.</span>
+  <a href="https://github.com/OWNER/rooms">GitHub</a>
+  <a href="/docs">Docs</a>
   <a href="/help">Help videos</a>
-  <a href="/help">Connect your AI</a>
+  <a href="signin.html">Sign in</a>
 </footer>
 
-<nav class="switch" aria-label="Design option"><a href="../a/index.html" aria-current="page">Option A</a> · <a href="../b/index.html">Option B</a></nav>
+<nav class="switch" aria-label="Design option"><a href="copy-options.html">Headline options</a></nav>
 <script src="scene.js"></script>
 </body>
 </html>

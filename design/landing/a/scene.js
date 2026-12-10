@@ -18,10 +18,12 @@
   var cta = page.querySelector(".rp-cta");
   var pw = peak.querySelector(".pw");
   var rail = [].slice.call(view.querySelectorAll(".rail button"));
+  var lanes = [].slice.call(hero.querySelectorAll(".lane"));
+  var s1rows = [].slice.call(stops[0].querySelectorAll(".row"));
+  var humanP = stops[1].querySelector(".human"), machineP = stops[1].querySelector(".machine"), wipe = stops[1].querySelector(".wipe");
+  var dstate = document.getElementById("dstate"), optB = stops[2].querySelector(".optrow.b"), optA = stops[2].querySelector(".optrow.a"), dafter = document.getElementById("dafter");
 
-  var P0 = 0.06, SEG = 0.115, N = 5, F = 0.014, PEAK = P0 + N * SEG;
-  /* nameplate position on each stop's plate (image fractions) */
-  var NAME = [[.55, .3], [.43, .3], [.5, .2], [.56, .27], [.5, .26]];
+  var P0 = 0.06, SEG = 0.1, N = 6, F = 0.014, PEAK = P0 + N * SEG;
   /* the wall that becomes the page, in the end-room plate */
   var WALL = [.16, .23, .67, .67];
 
@@ -47,6 +49,7 @@
       c.style.transform = "none";
       s._c = { x: c.offsetLeft + c.offsetWidth / 2, y: c.offsetTop + c.offsetHeight / 2 };
     });
+    lanes.forEach(function (l) { l.style.transform = "none"; var r = l.getBoundingClientRect(); l._c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   }
   /* screen position of an image point on plate k at scale s */
   function toScreen(k, x, y, s) {
@@ -73,7 +76,7 @@
       var t = clamp((p - (a - 0.04)) / (SEG + 0.08));
       return { o: sm((p - (a - 0.04)) / 0.045), s: 1 + 0.3 * t };
     }
-    return { o: sm((p - 0.595) / 0.05), s: 1 + 0.95 * sm((p - 0.62) / 0.33) };
+    return { o: sm((p - (PEAK - 0.065)) / 0.05), s: 1 + 0.95 * sm((p - (PEAK - 0.04)) / 0.33) };
   }
 
   var cache = { s: [] };
@@ -86,7 +89,8 @@
       el.style.visibility = (s.o < 0.005 || hide) ? "hidden" : "visible";
       el.style.transform = "scale(" + s.s.toFixed(4) + ")";
     });
-    var ho = 1 - sm((p - 0.035) / 0.03);
+    var ho = 1 - sm((p - 0.035) / 0.03), lf = sm(p / 0.06);
+    lanes.forEach(function (l) { var dx = (vw * 0.5 - l._c.x) * lf * 0.9, dy = (vh * 0.5 - l._c.y) * lf * 0.9; l.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + (1 - 0.45 * lf).toFixed(3) + ")"; });
     vis(hero, ho); veil.style.opacity = ho.toFixed(3);
     hero.style.transform = "translateY(" + (-sm(p / 0.06) * 18).toFixed(1) + "px)";
 
@@ -96,10 +100,9 @@
       var inn = sm((p - a) / F), out = sm((b - p) / F), o = Math.min(inn, out);
       vis(el, o);
       if (o > 0.4) active = i;
-      var words = el.querySelector(".words"), card = el.querySelector(".card"), name = el.querySelector(".plate-name");
+      var words = el.querySelector(".words"), card = el.querySelector(".card");
       if (words) words.style.transform = "translateY(" + ((1 - inn) * 24 - (1 - out) * 16).toFixed(1) + "px)";
-      var np = toScreen(i + 1, NAME[i][0], NAME[i][1], st[i + 1].s);
-      if (name) { name.style.left = np.x.toFixed(1) + "px"; name.style.top = np.y.toFixed(1) + "px"; }
+      var np = toScreen(i + 1, geo[i + 1].ax, geo[i + 1].ay, st[i + 1].s);
       if (card && el._c) {
         var e = sm((p - a - 0.004) / 0.03), x = Math.min(e, out);
         var dx = np.x - el._c.x, dy = np.y - el._c.y, k = 0.3 + 0.7 * x;
@@ -108,24 +111,36 @@
       }
     });
 
+    /* beat-specific motion */
+    var u1 = (p - P0) / SEG;
+    s1rows.forEach(function (r, k) { var e = sm((u1 - 0.06 - k * 0.1) / 0.12); r.style.opacity = e.toFixed(3); r.style.transform = "translateX(" + ((1 - e) * (-120 + k * 120)).toFixed(1) + "px)"; });
+    var u2 = (p - (P0 + SEG)) / SEG, w = sm((u2 - 0.3) / 0.4);
+    if (machineP) { machineP.style.clipPath = "inset(0 0 0 " + ((1 - w) * 100).toFixed(2) + "%)"; wipe.style.left = ((1 - w) * 100).toFixed(2) + "%"; wipe.style.opacity = (w > 0.01 && w < 0.99 ? 1 : 0); }
+    var u3 = (p - (P0 + 2 * SEG)) / SEG, rs = sm((u3 - 0.5) / 0.2);
+    if (dstate) {
+      dstate.textContent = rs > 0.5 ? "Decided: A, 3 seats" : "Open: the AIs disagree";
+      optB.style.opacity = (1 - 0.55 * rs).toFixed(2); optA.querySelector(".dot").classList.toggle("on", rs > 0.5);
+      dafter.textContent = rs > 0.5 ? "Theo via Cursor now builds with 3 seats. Anyone can ask to reopen it, with a reason." : "Anyone can ask to reopen it, with a reason.";
+    }
+
     /* the arrival: the end wall grows into the page */
-    var po = sm((p - 0.66) / 0.05);
+    var po = sm((p - (PEAK + 0.03)) / 0.05);
     vis(peak, po);
     var wTL = toScreen(6, WALL[0], WALL[1], st[6].s), wBR = toScreen(6, WALL[2], WALL[3], st[6].s);
     var fx = mobile ? 8 : vw * 0.03, fy = mobile ? 156 : 178, fw = vw - 2 * fx, fh = vh - fy - (mobile ? 58 : 60);
-    var e2 = sm((p - 0.76) / 0.16);
+    var e2 = sm((p - (PEAK + 0.13)) / 0.16);
     var sx = Math.max(10, wTL.x), sy = Math.max(70, wTL.y), sw = Math.min(vw - 20, wBR.x - wTL.x), sh = Math.max(380, wBR.y - wTL.y);
     page.style.left = lerp(sx, fx, e2).toFixed(1) + "px"; page.style.top = lerp(sy, fy, e2).toFixed(1) + "px";
     page.style.width = lerp(sw, fw, e2).toFixed(1) + "px"; page.style.height = lerp(sh, fh, e2).toFixed(1) + "px";
-    pw.style.opacity = sm((p - 0.86) / 0.04).toFixed(3);
-    pw.style.transform = "translateY(" + ((1 - sm((p - 0.86) / 0.04)) * 16).toFixed(1) + "px)";
+    pw.style.opacity = sm((p - 0.88) / 0.04).toFixed(3);
+    pw.style.transform = "translateY(" + ((1 - sm((p - 0.88) / 0.04)) * 16).toFixed(1) + "px)";
     rows.forEach(function (r, i) {
-      var e = sm((p - (0.72 + i * 0.026)) / 0.05), dir = i % 2 ? 1 : -1;
+      var e = sm((p - (PEAK + 0.08 + i * 0.026)) / 0.05), dir = i % 2 ? 1 : -1;
       r.style.opacity = e.toFixed(3); r.style.transform = "translateX(" + (dir * (1 - e) * 200).toFixed(1) + "px)";
     });
     cta.style.opacity = sm((p - 0.92) / 0.04).toFixed(3);
 
-    var idx = p < 0.05 ? 0 : p >= 0.84 ? 6 : (active >= 0 ? active + 1 : null);
+    var idx = p < 0.05 ? 0 : p >= 0.86 ? 7 : (active >= 0 ? active + 1 : null);
     if (idx !== null) rail.forEach(function (b, i) { b.setAttribute("aria-current", i === idx ? "true" : "false"); });
   }
 
@@ -150,7 +165,7 @@
   rail.forEach(function (b) {
     b.addEventListener("click", function () {
       var i = parseInt(b.getAttribute("data-go"), 10);
-      window.scrollTo({ top: toScroll(i === 0 ? 0 : i <= 5 ? center(i - 1) : 0.97), behavior: "smooth" });
+      window.scrollTo({ top: toScroll(i === 0 ? 0 : i <= 6 ? center(i - 1) : 0.97), behavior: "smooth" });
     });
   });
 
@@ -164,14 +179,28 @@
 
 /* forms and the two small interactions work with or without the scene */
 (function () {
-  var f = document.getElementById("access-form");
-  if (f) f.addEventListener("submit", function (e) { e.preventDefault(); f.hidden = true; document.getElementById("access-thanks").hidden = false; });
+  var f = document.getElementById("cloud-form");
+  if (f) f.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var em = f.querySelector("input");
+    if (!em.value || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value)) { em.focus(); em.setAttribute("aria-invalid", "true"); return; }
+    f.hidden = true; document.getElementById("cloud-thanks").hidden = false;
+  });
+  var cp = document.getElementById("copy");
+  if (cp) cp.addEventListener("click", function () {
+    var t = document.getElementById("cmd").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
+    cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1600);
+  });
+  /* one primary action at a time: the nav button goes quiet while the Get started section is in view */
+  var ng = document.getElementById("navgo"), st = document.getElementById("start");
+  if (ng && st && "IntersectionObserver" in window) new IntersectionObserver(function (en) { ng.classList.toggle("quiet", en[0].isIntersecting); }, { threshold: 0.15 }).observe(st);
   document.querySelectorAll("form[data-fake]").forEach(function (fm) {
     fm.addEventListener("submit", function (e) { e.preventDefault(); var ok = fm.querySelector(".ok"); if (ok) ok.hidden = false; });
   });
   var holder = null, state = document.getElementById("claim-state"), bA = document.getElementById("claim-a"), bB = document.getElementById("claim-b"), rs = document.getElementById("claim-reset");
   if (state) {
-    var names = { a: "Dev via Cursor", b: "Ana via Codex" };
+    var names = { a: "Theo via Cursor", b: "Ana via Codex" };
     var claim = function (who) {
       bA.classList.remove("nudge");
       if (!holder) { holder = who; state.className = "state held"; state.textContent = "Claimed. Held by " + names[who] + "."; }
