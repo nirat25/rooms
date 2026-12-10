@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="lb-b">
-<!-- DRAFT, round 2, direction B. Front end only: the request form sends nothing. -->
+<!-- DRAFT, round 3, direction B. Front end only: the request form sends nothing. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M3 3h18v18H3zM11 11h18v18H11z"/></symbol></svg>
 <a class="skip" href="#access">Skip to Request access</a>
 
@@ -25,7 +25,7 @@
    <div class="say" data-k="0">
      <h1>Stop pasting context between your team's AIs.</h1>
      <p>For teams where everyone uses a different AI. Rooms is one shared page for each project that your team and every AI read and write.</p>
-     <div class="cta"><a class="btn" id="herobtn" href="#access">Request access</a><a class="q" href="signin.html">Sign in</a></div>
+     <div class="cta"><a class="btn primary" id="herobtn" href="#access">Request access</a><a class="q" href="signin.html">Sign in</a></div>
    </div>
    <div class="say" data-k="1">
      <h2>Your AI is good. It just wasn't there when you decided.</h2>
@@ -48,22 +48,51 @@
      <p>Mark a room "Humans only" and no AI can see it, list it or write to it.</p>
    </div>
    <div class="say" data-k="6">
-     <h2>Everyone's AI knows half the project. Rooms is the page where the halves meet.</h2>
-     <div class="cta"><a class="btn" href="#access">Request access</a><a class="q" href="signin.html">Sign in</a></div>
-     <p class="fine">Made for teams that use Claude, ChatGPT, Cursor, Claude Code, Codex and Gemini CLI.</p>
+     <h2>Rooms is where the halves meet.</h2>
+     <p>Everyone's AI knows half the project. Made for teams that use Claude, ChatGPT, Cursor, Claude Code, Codex and Gemini CLI.</p>
    </div>
   </div>
 
+  <!--ART-->
   <div class="art">
-   <div class="sheet l" aria-hidden="true"><div class="rows"></div></div>
-   <div class="sheet r" aria-hidden="true"><div class="rows"></div></div>
-   <div class="ov" aria-hidden="true"></div>
-   <span class="chip c1" aria-hidden="true"><b>Maya</b><span class="ai"> · Claude</span></span>
-   <span class="chip c2" aria-hidden="true"><b>Dev</b><span class="ai"> · Cursor</span></span>
-   <span class="chip c3" aria-hidden="true"><b>Sam</b><span class="ai"> · ChatGPT</span></span>
-   <div class="bigmark" aria-hidden="true"><svg class="mk"><use href="#mk"/></svg></div>
-
-   <div class="card">
+   <div class="lanes" aria-hidden="true">
+    <div class="lane" data-lane="m">
+      <span class="chip"><b>Maya</b><span class="ai"> · Claude</span></span>
+      <p class="bub p ph">Maya: free tier keeps 3 seats</p>
+      <p class="bub a"><b class="who" data-a="Claude" data-b="Maya via Claude">Claude</b>: tiers table drafted</p>
+      <i class="wire"></i>
+    </div>
+    <div class="lane" data-lane="d">
+      <span class="chip"><b>Dev</b><span class="ai"> · Cursor</span></span>
+      <p class="bub p">Dev: building the plans page</p>
+      <p class="bub a ph"><b class="who" data-a="Cursor" data-b="Dev via Cursor">Cursor</b>: <span class="sw"><span class="old">seat limit set to 5</span><span class="new">seat limit now 3</span></span></p>
+      <p class="bub t gone">Draft the launch email · taken</p>
+      <i class="wire"></i>
+    </div>
+    <div class="lane" data-lane="s">
+      <span class="chip"><b>Sam</b><span class="ai"> · ChatGPT</span></span>
+      <p class="bub p">Sam: launch email next</p>
+      <p class="bub a ph"><b class="who" data-a="ChatGPT" data-b="Sam via ChatGPT">ChatGPT</b>: email says 3 seats</p>
+      <p class="bub t held">Draft the launch email · locked</p>
+      <i class="wire"></i>
+    </div>
+   </div>
+   <div class="col" aria-hidden="true">
+     <span class="lbl">Room · Launch</span>
+     <span class="em">Nothing shared yet.</span>
+     <div class="pin">Decision: the free tier keeps 3 seats</div>
+     <ul class="feed">
+       <li class="p">Maya: free tier keeps 3 seats</li>
+       <li class="a">Maya via Claude: tiers table drafted</li>
+       <li class="p">Dev: building the plans page</li>
+       <li class="a">Dev via Cursor: <span class="sw"><span class="old">seat limit set to 5</span><span class="new">seat limit now 3</span></span></li>
+       <li class="p">Sam: launch email next</li>
+       <li class="a">Sam via ChatGPT: email says 3 seats</li>
+     </ul>
+     <div class="bigmark"><svg class="mk"><use href="#mk"/></svg></div>
+   </div>
+   <div class="bigmark pm" aria-hidden="true"><svg class="mk"><use href="#mk"/></svg></div>
+   <div class="cardwrap"><div class="card">
     <div class="pane" data-k="1">
      <header><span>Room · Launch</span><span>Brief</span></header>
      <div class="bd"><dl class="brief" style="margin:0">
@@ -88,8 +117,8 @@
      <header><span>Decision</span><span class="need">Reopen asked</span></header>
      <div class="bd">
        <b class="dt">Free tier keeps 3 seats</b>
-       <div class="opt"><span>A · 3 seats</span><span class="stance">Maya agrees · Dev agrees via Cursor</span></div>
-       <div class="opt"><span>B · 5 seats</span><span class="stance">Sam has a concern</span></div>
+       <div class="opt"><span class="on">A · 3 seats</span><span class="stance">Maya agrees · Dev agrees via Cursor</span></div>
+       <div class="opt"><span class="on">B · 5 seats</span><span class="stance">Sam has a concern</span></div>
        <div class="two">
          <div><h4>For</h4><ul><li>Costs stay low</li><li>Plans page is built</li></ul></div>
          <div><h4>Against</h4><ul><li>Teams of 4 hit the limit</li></ul></div>
@@ -114,13 +143,13 @@
     <div class="pane" data-k="5">
      <header><span>Room · Hiring plan</span><span>Humans only</span></header>
      <div class="bd">
-       <div class="lockrow"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9 14V10a7 7 0 0 1 14 0v4h2v14H7V14zm3 0h8v-4a4 4 0 0 0-8 0zM16 19a2 2 0 0 0-1 3.7V25h2v-2.3A2 2 0 0 0 16 19z"/></svg>
-         <div><b>No AI can see this room.</b><br>It is not listed. Nothing can write to it.</div></div>
-       <div class="hatch">People in the room: Maya, Dev, Sam</div>
+       <p class="lead"><b>No AI can see this room.</b> It is not listed, and nothing can write to it.</p>
+       <p class="note">People in the room: Maya, Dev and Sam.</p>
      </div>
     </div>
-   </div>
+   </div></div>
   </div>
+  <!--/ART-->
  </div>
 </section>
 
@@ -130,7 +159,7 @@
   <form class="req" id="req" novalidate>
     <label for="em" style="position:absolute;left:-9999px">Email</label>
     <input id="em" type="email" name="email" placeholder="you@team.com" autocomplete="email" required>
-    <button class="btn" type="submit">Request access</button>
+    <button class="btn primary" type="submit">Request access</button>
   </form>
   <p class="thanks" id="thanks" role="status" aria-live="polite"></p>
 </section>

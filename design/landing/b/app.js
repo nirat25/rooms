@@ -1,160 +1,186 @@
-/* Rooms landing, direction B. One damped progress value drives sheets, words, card and chips. */
+/* Rooms landing, direction B. Three lanes feed one shared room column.
+   One damped progress value drives everything. Each chapter owns one stage state:
+   state is a function of (chapter, progress inside the chapter), so nothing from a later chapter shows early. */
 (function () {
   'use strict';
   var root = document.body;
   var qs = new URLSearchParams(location.search);
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || qs.has('still');
-  var N = 6; // stops 0..6: hero, five value moments, peak
+  var N = 6; // chapters 0..6: hero, five value moments, close
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function ease(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
 
-  /* scroll length between stops (the demo gets the most) */
-  var G = [1, 1, 1, 1.3, 1.7, 1];
+  /* scroll length of each chapter (demo chapter is longest) */
+  var G = [1, 1, 1, 1.3, 1.7, 1, .8];
   var T = G.reduce(function (a, b) { return a + b; }, 0);
-  var P = [0]; G.forEach(function (g) { P.push(P[P.length - 1] + g / T); });
-  var B = []; for (var i = 0; i < N; i++) B.push((P[i] + P[i + 1]) / 2); // boundaries between stops
-  var WIPE = .022;
+  var E = [0]; G.forEach(function (g) { E.push(E[E.length - 1] + g / T); }); // chapter k spans E[k]..E[k+1]
+  var B = []; for (var i = 1; i <= N; i++) B.push(E[i]);                     // boundaries B[0]..B[5]
+  var MID = []; for (i = 0; i <= N; i++) MID.push((E[i] + E[i + 1]) / 2);
+  var WIPE = .018;
 
-  /* sheet edges as fractions of stage width: left page left edge, right page left edge. Pages are .62 wide. */
-  var LX = [0, .04, .00, .03, .04, .02, .04];
-  var RX = [.5, .36, .38, .37, .36, 1.1, .36];
-  /* card: width on desktop and centre x */
-  var CW = [540, 540, 460, 680, 780, 420, 420];
-  var CX = [.5, .5, .27, .5, .5, .27, .27];
-
-  var LT = [['Maya: the free tier keeps 3 seats', 'Claude: tiers table drafted', 'Maya: pricing page copy next', 'Claude: seat limit stays 3',
-             'Maya: launch week is the 14th', 'Claude: email draft is waiting', 'Maya: who owns the plans page?', 'Claude: ask Dev about seats'],
-            [.78, .6, .92, .7, .84, .64, .9, .74], 5];
-  var RT = [['Dev: building the plans page', 'Cursor: seat limit set to 5', 'Dev: which seat count?', 'Cursor: free tier cards ready',
-             'Dev: plans page needs a check', 'Cursor: tests pass with 5 seats', "Dev: Sam's email says 3", 'Cursor: no note from Maya'],
-            [.9, .74, .66, .88, .96, .7, .82, .62], 4];
+  function chapter(p) {
+    var k = 0; for (var i = 0; i < N; i++) if (p > B[i]) k = i + 1;
+    return { k: k, u: clamp((p - E[k]) / (E[k + 1] - E[k]), 0, 1) };
+  }
+  function stateOf(k, u) {
+    var s = {};
+    s.rd = k < 1 ? 0 : k === 1 ? ease(u) : 1;                 // wires: every AI reads the room
+    s.fl = k < 2 ? 0 : k === 2 ? ease(u) : 1;                 // messages travel into the room
+    s.fill = k < 2 ? 0 : k === 2 ? clamp(u * 2, 0, 1) : 1;    // the room turns ink once it is shared
+    s.rs = k < 3 ? 0 : k === 3 ? ease(clamp(u * 1.3, 0, 1)) : 1; // 3 vs 5 resolves
+    s.pin = k < 3 ? 0 : k === 3 ? clamp(u * 2.5, 0, 1) : 1;
+    s.t = k === 4 ? clamp(u * 3, 0, 1) : k === 5 ? 1 - clamp(u * 6, 0, 1) : 0;   // task lock
+    s.g = k === 4 ? clamp((u - .3) * 3, 0, 1) : k === 5 ? 1 : 0;                   // grey in the other lane
+    s.a = k === 5 ? 1 - Math.min(clamp(u / .1, 0, 1), clamp((1 - u) / .1, 0, 1)) : 1; // AI lanes vanish
+    s.mk = k === 6 ? clamp(u * 2.5, 0, 1) : 0;
+    s.signed = k >= 2;
+    return s;
+  }
 
   function Stage(el, fixedK) {
-    this.el = el;
+    this.el = el; this.fixedK = fixedK;
     this.art = el.querySelector('.art');
-    this.fixedK = fixedK;
-    this.setup();
-  }
-  Stage.prototype.setup = function () {
-    var el = this.el;
-    this.sheetL = el.querySelector('.sheet.l');
-    this.sheetR = el.querySelector('.sheet.r');
-    this.ov = el.querySelector('.ov');
-    this.ov.textContent = '';
-    this.ovL = this.sheetL.cloneNode(true); this.ovR = this.sheetR.cloneNode(true);
-    this.ov.appendChild(this.ovL); this.ov.appendChild(this.ovR);
+    this.lanes = el.querySelector('.lanes');
+    this.bubs = [].slice.call(el.querySelectorAll('.bub'));
     this.chips = [].slice.call(el.querySelectorAll('.chip'));
-    this.mark = el.querySelector('.bigmark');
+    this.wires = [].slice.call(el.querySelectorAll('.wire'));
+    this.col = el.querySelector('.col');
+    this.feed = [].slice.call(el.querySelectorAll('.feed li'));
+    this.marks = [].slice.call(el.querySelectorAll('.bigmark'));
     this.says = [].slice.call(el.querySelectorAll('.say'));
+    this.wrap = el.querySelector('.cardwrap');
     this.card = el.querySelector('.card');
-    this.panes = [].slice.call(el.querySelectorAll('.pane'));
-    this.rows = null;
+    this.panes = this.card ? [].slice.call(el.querySelectorAll('.pane')) : [];
+    this.whos = [].slice.call(el.querySelectorAll('.who'));
+    this.signed = null;
     this.measure();
-  };
-  Stage.prototype.fill = function (host, side, pitch, h) {
-    var d = side === 0 ? LT : RT, rows = 36;
-    host.textContent = '';
-    host.style.setProperty('--bh', h + 'px');
-    for (var r = side; r < rows; r += 2) {
-      var j = Math.floor(r / 2), i = document.createElement('i');
-      var person = (r % 4) < 2;
-      i.className = person ? 'p' : 'a';
-      i.textContent = d[0][j % 8];
-      i.style.top = (r * pitch + (pitch - h) / 2) + 'px';
-      var w = d[1][j % 8];
-      if (side === 0) { i.style.left = '5%'; i.style.width = (w * 95) + '%'; }
-      else { i.style.textAlign = 'right'; i.style.left = (d[2] * (j % 3)) + '%'; i.style.width = ((w * 95) - d[2] * (j % 3)) + '%'; }
-      host.appendChild(i);
-    }
-  };
-  Stage.prototype.buildRows = function () {
-    var phone = this.phone, pitch = phone ? 28 : 34, h = phone ? 19 : 23;
-    this.pitch = pitch;
-    this.el.style.setProperty('--fs', phone ? '11px' : '12px');
-    var self = this;
-    [[this.sheetL, 0], [this.ovL, 0], [this.sheetR, 1], [this.ovR, 1]].forEach(function (x) {
-      self.fill(x[0].querySelector('.rows'), x[1], pitch, h);
-    });
-  };
+  }
   Stage.prototype.measure = function () {
     var W = this.W = this.el.clientWidth, H = this.H = this.el.clientHeight;
     var phone = this.phone = W <= 760;
-    if (this.builtPhone !== phone) { this.builtPhone = phone; this.buildRows(); }
     var self = this;
-    // card pane heights at each stop's width
-    this.cardW = []; this.cardH = [];
-    for (var k = 0; k <= N; k++) this.cardW.push(phone ? W - 24 : Math.min(CW[k], W - 40));
+    this.cw = phone ? W - 24 : Math.min(620, Math.round(W * .43));
+    if (this.wrap) { this.wrap.style.width = this.cw + 'px'; }
     this.paneH = {};
-    this.panes.forEach(function (p) {
-      var k = +p.dataset.k;
-      self.card.style.width = self.cardW[k] + 'px';
-      p.style.clipPath = 'none';
-      self.paneH[k] = p.offsetHeight + 4;
-    });
-    var firstK = Object.keys(this.paneH).map(Number).sort()[0];
-    for (k = 0; k <= N; k++) {
-      var kk = k === 0 ? 1 : k === N ? 5 : k;
-      if (this.paneH[kk] === undefined) kk = firstK;
-      this.cardH.push(this.paneH[kk]);
+    this.panes.forEach(function (p) { p.style.clipPath = 'none'; self.paneH[+p.dataset.k] = p.offsetHeight + 6; });
+    var maxH = 0; for (var k in this.paneH) maxH = Math.max(maxH, this.paneH[k]);
+    // lane strip height on phone
+    this.laneH = phone && this.lanes ? this.lanes.offsetHeight : 0;
+    // zone: band top just under each chapter's words
+    this.Z = !this.says.length ? [0, 0, 0, 0, 0, 0, 0] : this.says.map(function (s) { return clamp((s.offsetTop + s.offsetHeight + 14) / H, .14, .6); });
+    // desktop column geometry
+    this.colW = this.cw + 32;
+    this.colLeft = W - 24 - this.colW;
+    this.lw = Math.max(260, this.colLeft - 28 - 48);
+    if (!phone) {
+      this.art.style.setProperty('--cw2', this.colW + 'px');
+      this.art.style.setProperty('--lw', this.lw + 'px');
+      this.art.style.setProperty('--wg', (this.colLeft - 28 - this.lw) + 'px');
     }
-    // band top per stop: just under that stop's words
-    this.Z = !this.says.length ? [0,0,0,0,0,0,0] : this.says.map(function (s) { return clamp((s.offsetTop + s.offsetHeight + 16) / H, .14, .6); });
-    this.cx = CX.map(function (c) { return phone ? .5 : c; });
   };
-  function wipeFrac(p, a, b) { // 0..1 visibility for p between boundaries a (arrive) and b (leave)
+  function wipeFrac(p, a, b) {
     return Math.min(a === null ? 1 : clamp((p - a) / WIPE, 0, 1), b === null ? 1 : clamp((b - p) / WIPE, 0, 1));
   }
+  function zAt(Z, p, k) { // band top eases only across a chapter boundary
+    for (var j = 0; j < N; j++) if (Math.abs(p - B[j]) < WIPE) return lerp(Z[j], Z[j + 1], ease((p - (B[j] - WIPE)) / (2 * WIPE)));
+    return Z[k];
+  }
   Stage.prototype.render = function (p) {
-    var W = this.W, H = this.H;
-    var i = N - 1; for (var q = 0; q < N; q++) if (p < P[q + 1]) { i = q; break; }
-    var t = ease(clamp((p - P[i]) / (P[i + 1] - P[i]), 0, 1));
-    var z = lerp(this.Z[i], this.Z[i + 1], t);
+    var W = this.W, H = this.H, fk = this.fixedK, ph = this.phone;
+    var c = chapter(p), k = fk !== undefined ? fk : c.k, u = fk !== undefined ? .5 : c.u;
+    var s = stateOf(k, u);
+    var z = fk !== undefined ? this.Z[fk] : zAt(this.Z, p, k);
     this.art.style.setProperty('--zt', (z * 100).toFixed(3) + '%');
-    var lx = lerp(LX[i], LX[i + 1], t) * W, rx = lerp(RX[i], RX[i + 1], t) * W;
-    var tl = 'translate3d(' + lx.toFixed(1) + 'px,0,0)', tr = 'translate3d(' + rx.toFixed(1) + 'px,0,0)';
-    this.sheetL.style.transform = this.ovL.style.transform = tl;
-    this.sheetR.style.transform = this.ovR.style.transform = tr;
-    var ovl = rx, ovr = lx + .62 * W; // overlap spans rx .. ovr
-    this.ov.style.clipPath = ovr > ovl ? 'inset(0 ' + (W - ovr).toFixed(1) + 'px 0 ' + ovl.toFixed(1) + 'px)' : 'inset(0 100% 0 0)';
-    var shift = -((p * 24 * this.pitch) % (16 * this.pitch));
-    var ts = 'translate3d(0,' + shift.toFixed(1) + 'px,0)';
-    [this.sheetL, this.ovL, this.sheetR, this.ovR].forEach(function (s) { s.querySelector('.rows').style.transform = ts; });
-    // people-only stop: AI lines and AI names leave
-    var a = p < B[4] - .001 || p > B[5] + .001 ? 1 : 1 - Math.min(clamp((p - B[4]) / .03, 0, 1), clamp((B[5] - p) / .03, 0, 1));
-    this.art.style.setProperty('--a', a.toFixed(3));
-    this.chips.forEach(function (c) { c.style.setProperty('--a', a.toFixed(3)); });
-    var mk = clamp((p - B[5] - .01) / .05, 0, 1);
-    if (this.mark) { this.mark.style.setProperty('--o', mk.toFixed(3)); this.mark.style.setProperty('--s', (.8 + .2 * mk).toFixed(3)); }
+    var bandH = H * (1 - z), art = this.art.style;
+
+    // signatures switch at chapter 2
+    if (this.signed !== s.signed) {
+      this.signed = s.signed;
+      this.whos.forEach(function (w) { w.textContent = s.signed ? w.dataset.b : w.dataset.a; });
+    }
+    // card visibility (needed for dimming)
+    var vis;
+    if (fk !== undefined) vis = fk >= 1 && fk <= 5 ? 1 : 0;
+    else vis = Math.min(clamp((p - B[0]) / WIPE, 0, 1), clamp((B[4] - p) / WIPE + 0, 0, 1) * 0 + clamp((B[4] + (B[5] - B[4]) - p) / WIPE, 0, 1));
+    if (fk === undefined) vis = Math.min(clamp((p - B[0]) / WIPE, 0, 1), clamp((B[5] - p) / WIPE, 0, 1));
+    art.setProperty('--dim', ph ? 0 : vis.toFixed(3));
+
+    // lanes: messages travel into the room, then ghost
+    var drift = Math.sin(p * 50) * 3;
+    var travel = (this.colLeft - 28 - this.lw + 120);
+    this.bubs.forEach(function (b, i) {
+      var isT = b.classList.contains('t');
+      if (isT) {
+        b.style.setProperty('--t', s.t.toFixed(3));
+        if (b.classList.contains('gone')) b.style.setProperty('--g', s.g.toFixed(3));
+        return;
+      }
+      var isA = b.classList.contains('a');
+      var f = clamp(s.fl * 1.0 - (i % 3) * .08, 0, 1);
+      b.style.setProperty('--o', ph ? '1' : (1 - .62 * f).toFixed(3));
+      b.style.setProperty('--x', ph ? '0px' : (f * 34 + (i % 2 ? drift : -drift)).toFixed(1) + 'px');
+    });
+    art.setProperty('--a', s.a.toFixed(3));
+    this.chips.forEach(function (x) { x.style.setProperty('--a', s.a.toFixed(3)); });
+    art.setProperty('--rs', s.rs.toFixed(3));
+    art.setProperty('--rd', s.rd.toFixed(3));
+
+    // room column
+    if (this.col && !ph) {
+      var cs = this.col.style;
+      cs.setProperty('--fill', s.fill.toFixed(3));
+      cs.setProperty('--lc', s.fill > .5 ? 'var(--paper)' : 'var(--ink)');
+      cs.setProperty('--pin', s.pin.toFixed(3));
+      cs.setProperty('--lo', (1 - vis).toFixed(3));
+      cs.setProperty('--em', (k === 0 ? 1 : 0).toFixed(3));
+      var cardBottom = 64 + lerp(0, this.curH || 0, vis);
+      var top = vis > 0 ? 64 + (this.curH || 0) + 16 : 64;
+      var lineH = 31, room = bandH - top - 8;
+      var showN = Math.max(0, Math.floor(room / lineH));
+      this.feed.forEach(function (li, i) {
+        var f = clamp(s.fl * 1.4 - i * .12, 0, 1);
+        li.style.setProperty('--o', (i < showN ? f : 0).toFixed(3));
+      });
+      cs.setProperty('--ft', top.toFixed(1) + 'px');
+    }
+    if (this.col && ph) { this.col.style.setProperty('--em', (k === 0 ? 1 : 0).toFixed(3)); this.col.style.top = (this.laneH + 14) + 'px'; }
+    this.marks.forEach(function (m) { m.style.setProperty('--o', s.mk.toFixed(3)); m.style.setProperty('--s', (.8 + .2 * s.mk).toFixed(3)); });
+
     // words
-    var self = this, fk = this.fixedK;
     this.says.forEach(function (el) {
-      var k = +el.dataset.k, f;
-      if (fk !== undefined) { el.style.display = k === fk ? '' : 'none'; f = 1; }
-      else f = wipeFrac(p, k === 0 ? null : B[k - 1], k === N ? null : B[k]);
+      var kk = +el.dataset.k, f;
+      if (fk !== undefined) { el.style.display = kk === fk ? '' : 'none'; f = 1; }
+      else f = wipeFrac(p, kk === 0 ? null : B[kk - 1], kk === N ? null : B[kk]);
       el.style.setProperty('--c', ((1 - f) * 100).toFixed(1) + '%');
       el.style.setProperty('--y', ((1 - f) * -10).toFixed(1) + 'px');
       el.style.visibility = f > 0 ? 'visible' : 'hidden';
       el.inert = f < .6;
     });
+
+    // card: one fixed place; the frame resizes, contents swap
     if (!this.card) return;
-    // card: one frame, swapping contents
-    var cw = lerp(this.cardW[i], this.cardW[i + 1], t), ch = lerp(this.cardH[i], this.cardH[i + 1], t);
-    var cx = lerp(this.cx[i], this.cx[i + 1], t) * W;
-    var vis;
-    if (fk !== undefined) { vis = fk >= 1 && fk <= 5 ? 1 : 0; cw = this.cardW[fk]; ch = this.cardH[fk]; cx = this.cx[fk] * W; }
-    else vis = Math.min(clamp((p - B[0]) / WIPE, 0, 1), clamp((B[4] + (B[5] - B[4]) - p + 0) / WIPE, 0, 1));
-    if (fk === undefined) vis = Math.min(clamp((p - B[0]) / WIPE, 0, 1), clamp((B[5] - p) / WIPE, 0, 1));
-    var c = this.card;
-    c.style.width = cw.toFixed(1) + 'px'; c.style.height = ch.toFixed(1) + 'px';
-    c.style.left = (cx - cw / 2).toFixed(1) + 'px';
-    c.style.setProperty('--c', ((1 - vis) * 100).toFixed(1) + '%');
-    c.style.visibility = vis > 0 ? 'visible' : 'hidden';
+    var ch;
+    if (fk !== undefined) ch = this.paneH[fk] || 0;
+    else {
+      var a = Math.min(Math.max(c.k, 1), 5), kk2 = a;
+      // blend height across a boundary only
+      ch = this.paneH[kk2] || 0;
+      for (var j = 1; j < 5; j++) if (Math.abs(p - B[j]) < WIPE) ch = lerp(this.paneH[j] || 0, this.paneH[j + 1] || 0, ease((p - (B[j] - WIPE)) / (2 * WIPE)));
+    }
+    this.curH = ch;
+    var w = this.wrap.style;
+    w.height = ch.toFixed(1) + 'px';
+    if (ph) { w.left = '12px'; w.top = (this.laneH + 14).toFixed(1) + 'px'; }
+    else { w.left = (this.colLeft + 16) + 'px'; w.top = '64px'; }
+    this.card.style.setProperty('--c', ((1 - vis) * 100).toFixed(1) + '%');
+    this.wrap.style.visibility = vis > 0 ? 'visible' : 'hidden';
+    if (ph) this.marks.forEach(function (m) { if (m.classList.contains('pm')) m.style.top = (this.laneH + 30) + 'px'; }, this);
     this.panes.forEach(function (el) {
-      var k = +el.dataset.k, f;
-      if (fk !== undefined) f = k === fk ? 1 : 0;
-      else f = wipeFrac(p, k === 1 ? null : B[k - 1], k === 5 ? null : B[k]);
+      var kk = +el.dataset.k, f;
+      if (fk !== undefined) f = kk === fk ? 1 : 0;
+      else f = wipeFrac(p, kk === 1 ? null : B[kk - 1], kk === 5 ? null : B[kk]);
       el.style.setProperty('--c', ((1 - f) * 100).toFixed(1) + '%');
       el.style.visibility = f > 0 ? 'visible' : 'hidden';
       el.inert = f < .6;
@@ -167,12 +193,8 @@
 
   if (document.querySelector('.authwrap')) { // sign in / sign up: quiet static stage
     root.classList.add('live');
-    var art = document.querySelector('.authwrap .art');
-    var host = art.parentNode;
-    var fake = document.createElement('div'); fake.className = 'stage'; fake.style.cssText = 'position:absolute;inset:0;height:auto;min-height:0;background:transparent';
-    host.insertBefore(fake, host.firstChild); fake.appendChild(art);
-    var st = new Stage(fake); st.art.style.setProperty('--zt', '0%');
-    var draw = function () { st.measure(); st.render(P[2]); st.art.style.setProperty('--zt', '0%'); };
+    var st = new Stage(document.querySelector('.authwrap .stage'));
+    var draw = function () { st.measure(); st.render(MID[6]); st.art.style.setProperty('--zt', '0%'); st.art.style.setProperty('--dim', '1'); };
     draw(); window.addEventListener('resize', draw);
     return;
   }
@@ -190,10 +212,11 @@
       var hb = cl.querySelector('#herobtn'); if (hb) hb.removeAttribute('id');
       story.appendChild(cl);
       var s = new Stage(cl, k);
-      s.render(P[k]);
+      s.render(MID[k]);
+      s.render(MID[k]);
       stages.push(s);
     }
-    window.addEventListener('resize', function () { stages.forEach(function (s, k) { s.measure(); s.render(P[k]); }); });
+    window.addEventListener('resize', function () { stages.forEach(function (s, k) { s.measure(); s.render(MID[k]); s.render(MID[k]); }); });
     window.__scene = { mode: 'still', stops: N + 1 };
     if (navreq && 'IntersectionObserver' in window) {
       var hbtn = story.querySelector('.cta .btn');
@@ -206,24 +229,24 @@
     var layout = function () { live.measure(); range = Math.max(1, story.offsetHeight - 56 - stage0.offsetHeight); };
     var readTarget = function () { target = clamp(window.scrollY / range, 0, 1); };
     layout(); readTarget();
-    var u = parseFloat(qs.get('u'));
-    if (!isNaN(u)) { window.scrollTo(0, clamp(u, 0, 1) * range); readTarget(); }
+    var u0 = parseFloat(qs.get('u'));
+    if (!isNaN(u0)) { window.scrollTo(0, clamp(u0, 0, 1) * range); readTarget(); }
     cur = target;
-    live.render(cur);
+    live.render(cur); live.render(cur);
     window.addEventListener('scroll', readTarget, { passive: true });
     window.addEventListener('resize', function () { layout(); readTarget(); live.render(cur); });
     (function frame() {
       var d = target - cur;
       cur = Math.abs(d) < 1e-4 ? target : cur + d * .2;
       live.render(cur); stats.drawn++;
-      if (navreq) navreq.classList.toggle('show', cur > .03);
+      if (navreq) navreq.classList.toggle('show', cur > B[0] - WIPE);
       requestAnimationFrame(frame);
     })();
     window.__scene = {
       get p() { return cur; },
       get target() { return target; },
-      settle: function () { cur = target; live.render(cur); },
-      scrollFor: function (k) { return P[k] * range; },
+      settle: function () { cur = target; live.render(cur); live.render(cur); },
+      scrollFor: function (k) { return MID[k] * range; },
       at: function (u) { return u * range; },
       stats: stats
     };
