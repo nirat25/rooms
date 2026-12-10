@@ -42,9 +42,10 @@
   var vw, vh, mobile, geo = [], snaps = [];
   function layout() {
     vw = window.innerWidth; vh = window.innerHeight; mobile = vw < 900;
-    var base = Math.max(vw / 1536, vh / 1024) * (mobile ? 1.3 : 1.34);
-    var dw = 1536 * base, dh = 1024 * base, ty = mobile ? 0.4 : 0.5;
+    var ty = mobile ? 0.4 : 0.5;
     geo = plates.map(function (el) {
+      var base = Math.max(vw / 1536, vh / 1024) * (mobile ? 1.3 : parseFloat(el.dataset.z || 1.34));
+      var dw = 1536 * base, dh = 1024 * base;
       var ax = parseFloat(el.dataset.ax), ay = parseFloat(el.dataset.ay);
       var ox = mobile ? Math.min(0, Math.max(vw - dw, vw / 2 - ax * dw)) : Math.min(0, Math.max(vw - dw, (vw - dw) / 2 + parseFloat(el.dataset.dx || 0) * vw / 1440));
       var oy = Math.min(0, Math.max(vh - dh, ty * vh - ay * dh));
@@ -118,14 +119,6 @@
   function rv(el, e, dy) { el.style.opacity = e.toFixed(3); el.style.transform = "translateY(" + ((1 - e) * dy).toFixed(1) + "px)"; }
   function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
 
-  /* the divider sweeps once on arrival, then rests. Visitors can still drag it. */
-  function sweepPos(t) {
-    if (t < 0.8) return 50;
-    if (t < 2.2) return 50 - 24 * sm((t - 0.8) / 1.4);
-    if (t < 4.0) return 26 + 44 * sm((t - 2.2) / 1.8);
-    if (t < 5.2) return 70 - 20 * sm((t - 4.0) / 1.2);
-    return 50;
-  }
   var s2done = false, claimKey = "", POST = [[-320, -50, -6], [340, 40, 5], [-280, 70, -4], [320, -40, 6], [-300, 50, -5], [280, -60, 4]];
 
   var maxT = [];
@@ -140,11 +133,6 @@
         r.style.opacity = Math.min(1, e * 2.2).toFixed(3);
         r.style.transform = "translate(" + (p[0] * (1 - e)).toFixed(1) + "px," + (p[1] * (1 - e)).toFixed(1) + "px) rotate(" + (p[2] * (1 - e)).toFixed(1) + "deg)";
       });
-    } else if (i === 2) {
-      if (!window.__splitUsed && window.__split) {
-        if (t < 5.4) { s2done = false; window.__split(sweepPos(t)); }
-        else if (!s2done) { s2done = true; window.__split(50); }
-      }
     } else if (i === 3) {
       rv(dq, sm((t - 0.2) / 0.5), 8);
       rv(dfor, sm((t - 0.9) / 0.6), 10);
@@ -310,28 +298,4 @@
     fm.addEventListener("submit", function (e) { e.preventDefault(); var ok = fm.querySelector(".ok"); if (ok) ok.hidden = false; });
   });
 
-  /* the divider: sweeps by itself once, can be dragged by mouse or touch, or moved with the arrow keys */
-  var dual = document.getElementById("dual"), sp = document.getElementById("split");
-  if (dual && sp) {
-    var pos = 50;
-    var setSplit = function (v) {
-      pos = Math.max(20, Math.min(80, v));
-      dual.style.setProperty("--l", pos + "%");
-      sp.setAttribute("aria-valuenow", String(Math.round(pos)));
-      sp.setAttribute("aria-valuetext", pos < 45 ? "More text" : pos > 55 ? "More page" : "Half page, half text");
-    };
-    var used = function () { window.__splitUsed = true; };
-    var from = function (e) { var r = dual.getBoundingClientRect(); setSplit((e.clientX - r.left) / r.width * 100); };
-    sp.addEventListener("pointerdown", function (e) { e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add("drag"); used(); from(e); });
-    sp.addEventListener("pointermove", function (e) { if (sp.classList.contains("drag")) from(e); });
-    var end = function () { sp.classList.remove("drag"); };
-    sp.addEventListener("pointerup", end); sp.addEventListener("pointercancel", end);
-    sp.addEventListener("keydown", function (e) {
-      var d = e.key === "ArrowLeft" ? -5 : e.key === "ArrowRight" ? 5 : 0;
-      if (d) { e.preventDefault(); used(); setSplit(pos + d); }
-      else if (e.key === "Home") { e.preventDefault(); used(); setSplit(20); }
-      else if (e.key === "End") { e.preventDefault(); used(); setSplit(80); }
-    });
-    window.__split = setSplit;
-  }
 })();

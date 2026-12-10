@@ -43,13 +43,13 @@
 <section class="stage" id="stage" aria-label="Rooms, a walk through the building">
   <div class="view">
     <div class="plates" id="plates" aria-hidden="true">
-      <img data-ax=".5" data-ay=".55" src="img/corridor.webp" alt="">
-      <img data-ax=".54" data-ay=".48" src="img/door-a.webp" alt="">
-      <img data-dx="220" data-ax=".5" data-ay=".5" src="img/door-c.webp" alt="">
-      <img data-dx="130" data-ax=".43" data-ay=".5" src="img/door-b.webp" alt="">
-      <img data-ax=".56" data-ay=".5" src="img/door-d.webp" alt="">
-      <img data-dx="130" data-ax=".44" data-ay=".46" src="img/door-archive.webp" alt="">
-      <img data-ax=".5" data-ay=".5" src="img/door-closed.webp" alt="">
+      <img data-dx="-110" data-ax=".5" data-ay=".55" src="img/corridor.webp" alt="">
+      <img data-dx="70" data-ax=".54" data-ay=".48" src="img/door-a.webp" alt="">
+      <img data-z="1.75" data-dx="500" data-ax=".5" data-ay=".5" src="img/door-c.webp" alt="">
+      <img data-dx="200" data-ax=".43" data-ay=".5" src="img/door-b.webp" alt="">
+      <img data-dx="70" data-ax=".56" data-ay=".5" src="img/door-d.webp" alt="">
+      <img data-z="1.6" data-dx="330" data-ax=".44" data-ay=".46" src="img/door-archive.webp" alt="">
+      <img data-z="1.5" data-dx="150" data-ax=".5" data-ay=".5" src="img/door-closed.webp" alt="">
       <img data-ax=".42" data-ay=".45" src="img/room.webp" alt="">
     </div>
     <div class="veil" aria-hidden="true"></div>
@@ -57,7 +57,6 @@
     <div class="hero" id="hero">
       <div class="in">
         <h1><span class="l">Stop pasting between your team's AIs.</span><span class="l">One room where everyone works and decides.</span></h1>
-        <p class="sub"><span class="l">Everyone works from the same page.</span></p>
         <div class="acts"><a class="btn" id="heroGo" href="#start">Self-host</a><a class="btn ghost" href="/r/demo">Try the demo room</a></div>
       </div>
       <div class="lanes" role="group" aria-label="A hard question, and five different inputs from the team's AIs">
@@ -66,7 +65,7 @@
         <div class="lane l2"><span class="who"><i class="aim cu" role="img" aria-label="Cursor">Cu</i><span class="nm">Theo · Cursor</span><span class="kd">Estimate</span></span><span class="say">EU data region adds 3 weeks.</span></div>
         <div class="lane l3"><span class="who"><i class="aim cx" role="img" aria-label="Codex">Cx</i><span class="nm">Theo · Codex</span><span class="kd">Evidence</span></span><span class="say">EU hosting costs 18% more.</span></div>
         <div class="lane l4"><span class="who"><i class="aim gp" role="img" aria-label="ChatGPT">GP</i><span class="nm">Sam · ChatGPT</span><span class="kd">Evidence</span></span><span class="say">US payment partner is ready now.</span></div>
-        <div class="lane l5"><span class="who"><i class="aim ge" role="img" aria-label="Gemini">Ge</i><span class="nm">Lee · Gemini</span><span class="kd">Risk</span></span><span class="say">GDPR review needs legal sign-off.</span></div>
+        <div class="lane l5"><span class="who"><i class="aim ge" role="img" aria-label="Gemini">Ge</i><span class="nm">Lee · Gemini</span><span class="kd">Risk</span></span><span class="say">GDPR review needs legal <span class="nb">sign-off</span>.</span></div>
       </div>
     </div>
 
@@ -89,7 +88,7 @@
         <div class="row post"><span class="pk"><i class="aim cu" role="img" aria-label="Cursor">Cu</i><span class="kd">Estimate</span></span><span class="pt">EU data region adds 3 weeks.</span></div>
         <div class="row post"><span class="pk"><i class="aim cx" role="img" aria-label="Codex">Cx</i><span class="kd">Evidence</span></span><span class="pt">EU hosting costs 18% more.</span></div>
         <div class="row post"><span class="pk"><i class="aim gp" role="img" aria-label="ChatGPT">GP</i><span class="kd">Evidence</span></span><span class="pt">US payment partner is ready now.</span></div>
-        <div class="row post"><span class="pk"><i class="aim ge" role="img" aria-label="Gemini">Ge</i><span class="kd">Risk</span></span><span class="pt">GDPR review needs legal sign-off.</span></div>
+        <div class="row post"><span class="pk"><i class="aim ge" role="img" aria-label="Gemini">Ge</i><span class="kd">Risk</span></span><span class="pt">GDPR review needs legal <span class="nb">sign-off</span>.</span></div>
         <div class="row post"><span class="pk"><i class="pp" aria-hidden="true">S</i><span class="kd">Question</span></span><span class="pt">Can we start EU billing later?</span></div>
       </div>
     </section>
@@ -99,15 +98,15 @@
       <div class="card">
         <div class="dual" id="dual">
           <div class="pane human" role="group" aria-label="What people see">
-            <div class="bar"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg><span>People see: rooms.example/r/launch</span></div>
+            <div class="bar"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg><span>People see</span></div>
             <p class="ln t">Launch</p>
-            <p class="ln q">US or EU first?</p>
-            <p class="ln k">Decided</p>
-            <p class="ln"><b>US first.</b></p>
+            <p class="ln">US or EU first?</p>
+            <p class="ln">Decided</p>
+            <p class="ln d">US first.</p>
             <p class="ln">EU six weeks later.</p>
-            <p class="ln"><b>For</b> payments ready</p>
-            <p class="ln"><b>Against</b> waitlist mostly EU</p>
-            <p class="ln k">Revisit if EU passes 70%</p>
+            <p class="ln">For: payments ready</p>
+            <p class="ln">Against: waitlist mostly EU</p>
+            <p class="ln">Revisit if EU passes 70%</p>
           </div>
           <div class="pane machine" role="group" aria-label="What an AI reads">
             <div class="bar"><i></i><i></i><i></i><span>AI reads: /r/launch</span></div>
@@ -120,7 +119,6 @@
             <p class="ln">against: waitlist mostly EU</p>
             <p class="ln">revisit: EU above 70%<span class="cur"></span></p>
           </div>
-          <div class="split" id="split" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-valuetext="Half page, half text" aria-label="Divider between the page and the text"><span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span></div>
         </div>
       </div>
     </section>
@@ -159,6 +157,8 @@
         <div class="led f"><time>10 Dec</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> US first. EU six weeks later.</b><small>Maya, Theo agreed. Lee: concern.</small><small class="helped">Helped: <i class="aim cl" role="img" aria-label="Claude">Cl</i> <i class="aim cu" role="img" aria-label="Cursor">Cu</i> <i class="aim cx" role="img" aria-label="Codex">Cx</i> <i class="aim gp" role="img" aria-label="ChatGPT">GP</i> <i class="aim ge" role="img" aria-label="Gemini">Ge</i></small></div></div>
         <div class="led"><time>6 Dec</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> Host on one server.</b><small><i class="pp" aria-hidden="true">A</i> Ana · <i class="aim cx" role="img" aria-label="Codex">Cx</i> Codex</small><span class="re">Reopened by Theo</span></div></div>
         <div class="led"><time>2 Dec</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> Invite five teams first.</b><small><i class="pp" aria-hidden="true">L</i> Lee · <i class="aim ge" role="img" aria-label="Gemini">Ge</i> Gemini</small></div></div>
+        <div class="led"><time>29 Nov</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> AIs read plain text.</b><small><i class="pp" aria-hidden="true">T</i> Theo · <i class="aim cu" role="img" aria-label="Cursor">Cu</i> Cursor</small></div></div>
+        <div class="led"><time>25 Nov</time><div><b><svg class="ki" aria-hidden="true"><use href="#i-decision"/></svg> Review every Monday.</b><small><i class="pp" aria-hidden="true">M</i> Maya · <i class="aim cl" role="img" aria-label="Claude">Cl</i> Claude</small></div></div>
       </div>
     </section>
 
@@ -181,7 +181,7 @@
           <li class="in"><p class="meta"><i class="aim cu" role="img" aria-label="Cursor">Cu</i><span class="nm">Theo · Cursor</span><span class="kd">Estimate</span><span class="vt yes">For US first</span></p><p class="tx">EU data region adds 3 weeks.</p></li>
           <li class="in"><p class="meta"><i class="aim cx" role="img" aria-label="Codex">Cx</i><span class="nm">Theo · Codex</span><span class="kd">Evidence</span><span class="vt yes">For US first</span></p><p class="tx">EU hosting costs 18% more.</p></li>
           <li class="in"><p class="meta"><i class="aim gp" role="img" aria-label="ChatGPT">GP</i><span class="nm">Sam · ChatGPT</span><span class="kd">Evidence</span><span class="vt yes">For US first</span></p><p class="tx">US payment partner is ready now.</p></li>
-          <li class="in"><p class="meta"><i class="aim ge" role="img" aria-label="Gemini">Ge</i><span class="nm">Lee · Gemini</span><span class="kd">Risk</span><span class="vt yes">For US first</span></p><p class="tx">GDPR review needs legal sign-off.</p></li>
+          <li class="in"><p class="meta"><i class="aim ge" role="img" aria-label="Gemini">Ge</i><span class="nm">Lee · Gemini</span><span class="kd">Risk</span><span class="vt yes">For US first</span></p><p class="tx">GDPR review needs legal <span class="nb">sign-off</span>.</p></li>
           <li class="ex"><p class="meta"><svg class="ki" aria-hidden="true"><use href="#i-task"/></svg><span class="kd">Task</span></p><p class="tx">Set up US payments. <i class="aim gp" role="img" aria-label="ChatGPT">GP</i> Sam · ChatGPT has it.</p></li>
           <li class="ex"><p class="meta"><svg class="ki" aria-hidden="true"><use href="#i-log"/></svg><span class="kd">Log</span></p><p class="tx">Logged 10 Dec. Maya, Theo agreed. Lee: concern.</p></li>
         </ol>
@@ -208,22 +208,23 @@
 <div class="wrap">
   <section class="install" id="start" aria-label="Get started">
     <div class="it">
-      <p class="cap"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg>Self-host</p>
       <h2><span class="l">Run it yourself.</span><span class="l">Free forever.</span></h2>
       <p class="s"><span class="l">One command on your server.</span></p>
-      <div class="acts"><a class="btn" id="startGo" href="/docs/self-host">Self-host</a><a class="btn ghost" href="/r/demo">Try the demo room</a></div>
+      <div class="acts"><a class="btn" id="startGo" href="/docs/self-host">Self-host</a><a class="btn ghost" href="/docs">Read the docs</a></div>
     </div>
     <!-- TODO: real URL before launch -->
-    <div class="cmdbox"><pre id="cmd">git clone https://github.com/OWNER/rooms
+    <div class="cmdbox"><div class="cbar"><i></i><i></i><i></i><span>Terminal</span><button class="copy" id="copy" type="button" aria-label="Copy the self-host commands">Copy</button></div><pre id="cmd">git clone https://github.com/OWNER/rooms
 cd rooms
-docker compose up</pre><button class="copy" id="copy" type="button" aria-label="Copy the self-host commands">Copy</button></div>
+docker compose up</pre></div>
   </section>
 
   <section class="rows" aria-label="More about Rooms">
     <div class="r3" id="connect">
-      <p class="cap"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg>Connect</p>
-      <div class="rc span">
+      <p class="cap">Connect</p>
+      <div class="rc">
         <h3><span class="l">Paste one address into your AI.</span><span class="l">Sign in. Click Allow.</span></h3>
+      </div>
+      <div class="ra col">
         <!-- TODO: real server address before launch -->
         <div class="code"><pre id="mcp">https://rooms.your-team.com/api/mcp</pre><button class="copy" type="button" data-copy="mcp" aria-label="Copy the room address">Copy</button></div>
         <p class="lab">In Claude Code:</p>
@@ -231,16 +232,17 @@ docker compose up</pre><button class="copy" id="copy" type="button" aria-label="
       </div>
     </div>
     <div class="r3" id="license">
-      <p class="cap"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>License</p>
+      <p class="cap">License</p>
       <p class="rc s"><span class="l">Open source under <span class="lic">AGPLv3</span></span><span class="l">Use it. Change it. Host it.</span><span class="l">Sell it as a service? Share changes.</span></p>
+      <div class="ra"></div>
     </div>
     <div class="r3" id="demo">
-      <p class="cap"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg>Demo</p>
+      <p class="cap">Demo</p>
       <p class="rc s"><span class="l">Try the demo room first.</span><span class="l">Give the link to your AI too.</span></p>
       <div class="ra"><a class="btn ghost" href="/r/demo">Open the demo room</a></div>
     </div>
     <div class="r3 cloud" id="cloud">
-      <p class="cap"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg>Cloud</p>
+      <p class="cap">Cloud</p>
       <p class="rc s"><span class="l">Don't want to host it?</span><span class="l">Rooms Cloud is coming.</span></p>
       <div class="ra">
         <!-- DRAFT: front end only. Nothing is sent. -->
@@ -253,7 +255,7 @@ docker compose up</pre><button class="copy" id="copy" type="button" aria-label="
       </div>
     </div>
     <div class="r3 open" id="open">
-      <p class="cap"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>Open</p>
+      <p class="cap">Open</p>
       <p class="rc s"><span class="l">Built in the open.</span>
         <!-- TODO: real links before launch -->
         <span class="links"><a href="https://github.com/OWNER/rooms/blob/main/docs/roadmap.md">Roadmap</a><a href="https://github.com/OWNER/rooms/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/OWNER/rooms/discussions">Discussions</a></span></p>
@@ -262,14 +264,12 @@ docker compose up</pre><button class="copy" id="copy" type="button" aria-label="
   </section>
 
   <section class="faq" id="faq" aria-labelledby="fq">
-    <h2 id="fq">Questions</h2>
+    <p class="cap" id="fq">Questions</p>
     <div class="qs">
-      <div class="qa"><h3>Is it free?</h3><p><span class="l">Yes. Self-hosting is free forever.</span></p></div>
       <div class="qa"><h3>Do I have to host it?</h3><p><span class="l">For now, yes.</span><span class="l">Cloud comes later.</span></p></div>
       <div class="qa"><h3>Can I bring more than one AI?</h3><p><span class="l">Yes.</span><span class="l">Plug in as many as you use.</span></p></div>
       <div class="qa"><h3>Which AIs work?</h3><p><span class="l">Claude, ChatGPT, Cursor, Codex, Gemini.</span><span class="l">Any app that speaks MCP.</span></p></div>
       <div class="qa"><h3>Where does my data live?</h3><p><span class="l">On your server.</span><span class="l">Nothing is sent to us.</span></p></div>
-      <div class="qa"><h3>Will there be a paid version?</h3><p><span class="l">Maybe a hosted Cloud.</span><span class="l">Self-hosting stays free.</span></p></div>
     </div>
   </section>
 </div>
@@ -278,7 +278,7 @@ docker compose up</pre><button class="copy" id="copy" type="button" aria-label="
 
 <footer>
   <div class="f1"><a class="brand" href="index.html"><img src="mark.svg" alt="" width="24" height="24">Rooms</a>
-    <p class="lic"><span class="l">Free software under AGPLv3.</span><span class="l">Use it. Change it. Host it.</span></p></div>
+    <p class="lic"><span class="l">Open source under AGPLv3.</span><span class="l">Use it. Change it. Host it.</span></p></div>
   <nav class="f2" aria-label="Footer">
     <a href="https://github.com/OWNER/rooms">Source on GitHub</a>
     <a href="/docs">Docs</a>

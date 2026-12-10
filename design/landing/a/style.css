@@ -604,3 +604,120 @@ html.la-snap{scroll-snap-type:y proximity}
 @media (min-width:900px){.la-a .install h2{font-size:clamp(30px,3.1vw,44px)}}
 .la-a .install>*{min-width:0}
 @media (max-width:899px){.la-a .cmdbox pre{font-size:13px}.la-a.live .stop .words::before{content:"";position:absolute;inset:-26px -30px -22px -30px;background:radial-gradient(ellipse at 40% 50%,rgba(243,236,224,.82),rgba(243,236,224,0) 72%);pointer-events:none}.la-a.live .stop .words h2,.la-a.live .stop .words p{position:relative}}
+
+/* ROUND 9: one grid. Everything hangs on --L (left edge) and --W (column width). */
+.la-a{--g:max(20px,4vw);--W:min(1120px,calc(100vw - 2*var(--g)));--L:calc((100vw - var(--W))/2)}
+@media (max-width:899px){.la-a{--g:16px}}
+.la-a .nav{width:var(--W)}
+.la-a .nb{white-space:nowrap}
+.la-a footer{padding-left:var(--L);padding-right:var(--L)}
+.la-a.live .veil{display:none}
+.la-a.live .rail{right:max(2px,calc(var(--L)/2 - 11px))}
+
+@media (min-width:900px){
+ /* hero */
+ .la-a.live .hero{padding:0 var(--L) 8vh}
+ .la-a .hero h1{font-size:clamp(30px,3.75vw,54px);line-height:1.04;letter-spacing:-.035em}
+ .la-a .hero .acts{margin-top:22px}
+ .la-a.live .hero .lanes{right:var(--L);top:max(100px,11.5vh);width:min(440px,calc(var(--W)*.4))}
+ /* stops: headline high on the left column, card on the right columns */
+ .la-a.live .stop .words{left:var(--L);top:14vh;width:min(440px,calc(var(--W)*.38))}
+ .la-a.live .stop h2{font-size:clamp(32px,3.4vw,50px)}
+ .la-a.live .stop .card{right:var(--L);top:17vh;width:min(520px,calc(var(--W)*.46))}
+ .la-a.live .s0 .card{top:21vh;width:min(480px,calc(var(--W)*.43))}
+ .la-a.live .s2 .card{width:min(600px,calc(var(--W)*.54))}
+ .la-a.live .s3 .card{top:15vh;width:min(640px,calc(var(--W)*.57))}
+ .la-a.live .s3 .dec .row b.big{font-size:28px}
+ .la-a.live .s3 .dec ul{font-size:18px}
+ .la-a.live .s3 .dec .cols{gap:16px}
+ .la-a.live .s3 .dec .col{padding:14px 16px}
+ .la-a.live .s3 .dres .big{font-size:36px}
+ .la-a.live .s3 .dres .sm{font-size:17px}
+ .la-a.live .s4 .card{top:50vh;width:min(500px,calc(var(--W)*.45))}
+ .la-a.live .s5 .card{top:13vh;width:min(520px,calc(var(--W)*.46))}
+ .la-a.live .s5 .led{padding:16px 0}
+ .la-a.live .s6 .card{right:auto;left:calc(50vw - 230px);top:36vh;width:460px}
+ .la-a.live .peak h2{font-size:clamp(34px,4.4vw,62px)}
+}
+
+/* split card: two equal halves, one rule between */
+.la-a .dual{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.la-a .pane{min-width:0;display:flex;flex-direction:column;padding:0 18px 16px;overflow:hidden}
+.la-a .pane .bar{display:flex;align-items:center;gap:8px;height:40px;margin:0 -18px 8px;padding:0 18px;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line)}
+.la-a .human{background:#fff;padding-right:18px;color:var(--ink)}
+.la-a .human .bar{color:var(--muted)}
+.la-a .machine{background:#1b1915;color:#e8e1d0;border:0;border-radius:0;margin:0;padding:0 18px 16px;border-left:1px solid var(--ink)}
+.la-a .machine .bar{margin:0 -18px 8px;padding:0 18px;border-bottom:1px solid #38342d;color:#9a927f;font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+.la-a .pane .ln{height:32px;line-height:32px;margin:0;white-space:nowrap}
+.la-a .human .ln{font-size:16px;color:#4a4437;font-weight:400}
+.la-a .human .ln.t{font-size:21px;font-weight:700;color:var(--ink)}
+.la-a .human .ln.d{font-weight:800;color:var(--ink);font-size:17px}
+.la-a .machine .ln{font:500 14px/32px ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8e1d0}
+.la-a .machine .ln:nth-of-type(-n+2){color:#fff;font-weight:600}
+
+/* closing section on the grid */
+.la-a .wrap{max-width:none;width:var(--W);margin:0 auto;padding:0 0 clamp(56px,9vh,96px)}
+.la-a .install,.la-a .r3,.la-a .faq{scroll-margin-top:100px}
+.la-a .install{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;align-items:center;padding:8px 0 64px}
+.la-a .install .it{grid-column:1/6}
+.la-a .install .cmdbox{grid-column:6/13}
+.la-a .install h2{margin-top:0;font-size:clamp(30px,3.1vw,44px)}
+.la-a .cmdbox{padding:0;overflow:hidden}
+.la-a .cbar{display:flex;align-items:center;gap:7px;height:48px;padding:0 10px 0 18px;border-bottom:1px solid #38342d;color:#9a927f;font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.la-a .cbar i{width:9px;height:9px;border-radius:50%;background:#4a463d;flex:none}
+.la-a .cbar span{margin-left:6px;flex:1}
+.la-a .cmdbox .cbar .copy{position:static;top:auto;bottom:auto;right:auto;padding:4px 16px}
+.la-a .cmdbox pre{padding:20px 24px 24px}
+.la-a .install .acts .btn{min-height:48px}
+.la-a .r3{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px 24px;align-items:start;padding:28px 0}
+.la-a .r3 .cap{grid-column:1/3;padding-top:6px;display:block}
+.la-a .r3 .rc{grid-column:3/8;min-width:0}
+.la-a .r3 .rc.span{grid-column:3/8}
+.la-a .r3 .ra{grid-column:8/13;display:flex;justify-content:flex-start;align-items:flex-start;min-width:0}
+.la-a .r3 .ra.col{flex-direction:column;align-items:stretch}
+.la-a .r3 .ra.col .code{margin-top:0}
+.la-a .r3 h3{font-size:clamp(24px,2.3vw,30px)}
+.la-a .faq .cap{display:block;font-size:15px;font-weight:600;color:var(--muted);margin:0 0 8px}
+.la-a .faq .qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.la-a .faq .qa{border-top:1px solid var(--line);padding:20px 0 22px}
+.la-a .faq .qa:nth-child(-n+2){border-top:0}
+.la-a .faq .qs .qa:nth-child(odd){padding-right:24px}
+
+@media (max-width:899px){
+ /* phone hero: headline first, then the question and three inputs */
+ .la-a.live .hero{padding:0}
+ .la-a.live .hero .in{position:absolute;left:16px;right:16px;top:104px;bottom:auto}
+ .la-a .hero h1{font-size:clamp(25px,7.2vw,32px);line-height:1.06}
+ .la-a .hero .acts{margin-top:16px}
+ .la-a.live .hero .lanes{top:auto;bottom:34px;left:16px;right:16px}
+ .la-a .lanes .lane:nth-child(4),.la-a .lanes .lane:nth-child(5){display:none}
+ .la-a .lane .say{white-space:normal}
+ .la-a.live .stop .words h2{font-size:clamp(26px,7.2vw,32px)}
+ .la-a.live .peak h2{font-size:clamp(28px,8vw,34px)}
+ .la-a.live .peak .pw{top:108px}
+ /* split card stacks on a phone */
+ .la-a .dual{grid-template-columns:1fr}
+ .la-a .machine{border-left:0;border-top:1px solid var(--ink)}
+ .la-a .pane .ln{height:28px;line-height:28px}
+ .la-a .pane p.ln:nth-of-type(n+5){display:none}
+ .la-a .machine .ln{font-size:13px;line-height:28px}
+ .la-a .pane{padding-bottom:10px}
+ /* decision: both columns side by side so the revisit line fits */
+ .la-a .dec .cols{grid-template-columns:1fr 1fr;gap:8px}
+ .la-a .dec .col{padding:8px 10px}
+ .la-a .dec ul{font-size:14.5px}
+ .la-a .dec .row b.big{font-size:19px}
+ .la-a .dres{margin-top:8px;padding-top:8px}
+ .la-a .dres .big{font-size:21px;display:block}
+ .la-a .stances{margin-top:8px}
+ /* closing */
+ .la-a .install .it,.la-a .install .cmdbox,.la-a .r3 .cap,.la-a .r3 .rc,.la-a .r3 .rc.span,.la-a .r3 .ra{grid-column:1/-1}
+ .la-a .install{gap:20px}
+ .la-a .r3{gap:10px}
+ .la-a .faq .qs{grid-template-columns:1fr}
+ .la-a .faq .qa:nth-child(2){border-top:1px solid var(--line)}
+ .la-a .faq .qs .qa:nth-child(odd){padding-right:0}
+ .la-a .cmdbox pre{font-size:13px;padding:16px 16px 18px}
+}
+@media (min-width:900px){.la-a.live .s6 .card{left:calc(50vw + 70px)}}
+.la-a.live .hero .btn.ghost{background:rgba(251,248,241,.88)}
