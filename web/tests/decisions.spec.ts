@@ -153,7 +153,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await expect(opts.locator("li").nth(1)).toContainText("Hides the cost of heavy teams.");
   // Evidence is open by default, in two columns, with neutral counts and neutral ink (no green or red).
   const ev = dev.locator(".dv-ev");
-  await expect(ev.locator("h4")).toContainText("2 for · 1 against");
+  await expect(ev.locator("h4")).toHaveText("Evidence");
   await expect(ev.getByText("We only want to pay for active seats.")).toBeVisible();
   await expect(ev.getByText("Customer call 3 Dec")).toBeVisible();
   const colour = (sel: string) => ev.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
@@ -205,7 +205,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   const log = sam.locator(".dv-ledger");
   // The panel is titled for its scope; the table has one status word per row and a column for the room.
   await expect(sam.getByRole("heading", { name: "Decisions from every room", level: 2 })).toBeVisible();
-  await expect(sam.getByText("2 decisions", { exact: true })).toHaveCount(1);
+  await expect(sam.getByText("2 decisions", { exact: true })).toHaveCount(0); // the tab carries the count
   await expect(switcherTab(sam, "Decisions")).toHaveAttribute("aria-label", /Decisions \(2\)/);
   await expect(log.getByRole("columnheader")).toHaveText(["Date", "Question", "Outcome", "Room", "Status"]);
   const rows = log.locator("tr.dv-logrow");

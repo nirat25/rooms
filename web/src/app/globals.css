@@ -84,7 +84,7 @@
     --pw-messages: 100vw;
     --pw-ledger: 100vw;
     --stage-top: 64px;
-    --stage-bottom: 88px;
+    --stage-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); /* tab bar height plus the safe area: nothing sits under it */
   }
 }
 

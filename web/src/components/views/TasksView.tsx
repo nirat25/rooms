@@ -18,7 +18,7 @@ const dm = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "nu
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${days(n)} ago`);
 /** The Done lane shows its latest few; the rest sit behind "Show all". */
-const DONE_SHOWN = 5;
+const DONE_SHOWN = 3;
 
 /** One age phrase per state: "Opened 16 days ago", "Started 2 days ago", "Done 8 Dec". A quiet claim adds how long it has been quiet. */
 function whenText(t: TaskCard): string {

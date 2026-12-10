@@ -8,6 +8,6 @@ export { useSpringy } from "./use-springy";
 export { springy } from "./springy";
 export { MotionProvider, useReducedMotion } from "./motion-context";
 export { Panel, type PanelProps } from "./panel";
-export { Disc, DiscStack, StatusMark, DecisionGlyph, AuthorTag, AppMark, appMonogram, initialsOf, personTone, type AuthorLike } from "./parts";
+export { Disc, DiscStack, StatusMark, DecisionGlyph, AuthorTag, initialsOf, personTone, type AuthorLike } from "./parts";
 export * from "./icons";
 export * from "./room-identity";

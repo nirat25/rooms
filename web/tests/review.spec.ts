@@ -35,8 +35,9 @@ test("review shots", async ({ browser }) => {
   await shot("02-change-popover-1440");
   await page.keyboard.press("Escape");
 
-  await go(`${main}?view=decisions`, "room");
-  await shot("03-decisions-list-1440");
+  // 03: a decided decision (no band) with evidence on both sides; 04: the reopen band with one-sided evidence.
+  await go(`${main}?view=decisions&d=D-1`, "room");
+  await shot("03-decisions-index-and-document-1440");
   await go(`${main}?view=decisions&d=D-3`, "room");
   await expect(page.getByRole("group", { name: "Reopen request" })).toBeVisible();
   await shot("04-decision-detail-before-1440");

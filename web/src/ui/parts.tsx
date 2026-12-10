@@ -49,39 +49,17 @@ export function Disc({ initials, name, tone, id, size = "md", className = "", ap
       aria-hidden={name ? undefined : true}
     >
       {text}
-      {app ? (
-        <i className="rm-badge" aria-hidden="true">
-          {appMonogram(app)}
-        </i>
-      ) : null}
     </span>
   );
 }
 
-/* ---------- AppMark and AuthorTag: who wrote it, and the AI app that acted for them ---------- */
-
-const MONOGRAMS: Record<string, string> = { claude: "Cl", chatgpt: "GP", cursor: "Cu", "claude code": "CC", codex: "Cx", gemini: "Ge" };
-
-/** Two letters for an AI app: "Cursor" gives "Cu", "ChatGPT" gives "GP". */
-export function appMonogram(app: string): string {
-  const a = app.trim();
-  return MONOGRAMS[a.toLowerCase()] ?? a.slice(0, 2).replace(/^./, (c) => c.toUpperCase());
-}
-
-/** A 16 px rounded square with the app's monogram: ink on a light neutral tint. No vendor logos or colours. */
-export function AppMark({ app, className = "" }: { app: string; className?: string }) {
-  return (
-    <span className={`rm-appmark ${className}`} aria-hidden="true">
-      {appMonogram(app)}
-    </span>
-  );
-}
+/* ---------- AuthorTag: who wrote it, and the AI app that acted for them ---------- */
 
 export type AuthorLike = { personId?: string; name: string; initials: string; colorIndex: number; ai?: { vendor: string; machine?: string } };
 
 /**
  * The one way an author shows, in every view. A person writing alone: the name. An AI acting for a person: the name,
- * the app mark, then the app name in muted text (wide screens only). The disc, when shown, carries the same mark as a badge.
+ * a thin separator, then the app name in muted text ("Dev Okonkwo · Cursor"). The AI shows once: no badge, no chip.
  */
 export function AuthorTag({
   who,
@@ -100,12 +78,14 @@ export function AuthorTag({
   const name = you ? "You" : who.name;
   return (
     <span className={`rm-author ${className}`} title={who.ai ? `${who.name} with ${who.ai.vendor}${who.ai.machine ? ` on ${who.ai.machine}` : ""}` : who.name}>
-      {avatar ? <Disc id={who.personId} initials={who.initials} tone={who.colorIndex} size={size} app={who.ai?.vendor} /> : null}
+      {avatar ? <Disc id={who.personId} initials={who.initials} tone={who.colorIndex} size={size} /> : null}
       <span className="rm-author-n">
         <b>{name}</b>
         {who.ai ? (
           <>
-            <AppMark app={who.ai.vendor} />
+            <span className="rm-author-sep" aria-hidden="true">
+              ·
+            </span>
             <span className="rm-author-app" aria-hidden="true">
               {who.ai.vendor}
             </span>

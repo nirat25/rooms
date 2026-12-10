@@ -277,7 +277,7 @@ export function ConnectFlow({
         <Panel
           viewKey="connect"
           width="var(--pw-connect)"
-          minHeight="62%"
+          height="100%"
           fade
           title="Connect your AI in 3 steps"
           actions={

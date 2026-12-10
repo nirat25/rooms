@@ -89,7 +89,7 @@ test("tasks: sections, claim, release, done, keyboard, and a claim race", async 
   // The tab shows the total of the view: 5 tasks in all.
   await expect(sam.getByRole("radio", { name: /^Tasks/ })).toHaveAttribute("aria-label", /Tasks \(5\)/);
   await expect(section(sam, "Done").locator('[data-item-ref="T-5"]')).toBeVisible();
-  await expect(sam.getByRole("button", { name: /^Show all/ })).toHaveCount(0); // Done shows up to 5 and offers the rest only past that
+  await expect(sam.getByRole("button", { name: /^Show all/ })).toHaveCount(0); // Done shows up to 3 and offers the rest only past that
   await expect(section(sam, "Open").locator('[data-item-ref="T-1"]')).toContainText("Keep it under 120 words.");
   await expect(section(sam, "Open").locator('[data-item-ref="T-1"]')).toContainText("Opened today");
   await expect(row(sam, "T-2")).toContainText("Alex Member");

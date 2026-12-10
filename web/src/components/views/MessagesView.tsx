@@ -455,7 +455,7 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
         return (
           <article key={e.id} className="mv-row" data-entry={e.id} data-ai={a.ai ? "" : undefined}>
             <span className="mv-av">
-              <Disc id={a.personId} name={a.name} initials={a.initials} tone={a.colorIndex} size="sm" app={a.ai?.vendor} />
+              <Disc id={a.personId} name={a.name} initials={a.initials} tone={a.colorIndex} size="sm" />
             </span>
             <div className="mv-rb">
               <div className="mv-top">

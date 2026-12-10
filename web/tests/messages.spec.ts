@@ -153,12 +153,13 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   await expect(page.locator(".mv-rp").first()).toContainText("Sam Owner: Pick a plan");
   await expect(page.locator(".mv-rp").filter({ hasText: /\b[DT]-\d+\b/ })).toHaveCount(0);
 
-  // AI authors read "Dev Two", the app mark, then "Cursor"; names are bold, body text regular weight.
+  // AI authors read "Dev Two", a separator, then "Cursor"; names are bold, body text regular weight.
   const ai = page.locator('.mv-row[data-ai]').last();
   await expect(ai.locator(".mv-name")).toContainText("Dev Two");
-  await expect(ai.locator(".mv-name .rm-appmark")).toHaveText("Cu");
   await expect(ai.locator(".mv-name .rm-author-app")).toHaveText("Cursor");
-  await expect(ai.locator(".rm-badge")).toHaveText("Cu");
+  await expect(ai.locator(".mv-name .rm-author-sep")).toHaveText("·");
+  // The AI shows once: no badge on the avatar and no chip.
+  await expect(page.locator(".rm-badge, .rm-appmark")).toHaveCount(0);
   expect(await ai.locator(".mv-name b").evaluate((e) => getComputedStyle(e).fontWeight)).toBe("700");
   expect(await ai.locator(".mv-body").evaluate((e) => getComputedStyle(e).fontWeight)).toBe("400");
 

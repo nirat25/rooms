@@ -99,6 +99,16 @@
   color: #7a4f12;
   font-weight: 600;
 }
+.tk-when[data-stale]::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: #b9822b; /* a small warm marker, not the one red */
+  vertical-align: 0.5px;
+}
 .tk-row[data-done="true"] .tk-title {
   color: var(--muted);
   font-weight: 500;

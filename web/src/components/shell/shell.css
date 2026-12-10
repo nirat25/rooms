@@ -849,7 +849,8 @@
     height: 27px;
   }
   .rs-people .rm-disc-more {
-    display: none; /* the count stays in the popover; the bar keeps room for the names */
+    width: 27px;
+    height: 27px;
   }
   .rs-allrooms-ic {
     width: 40px;
@@ -859,11 +860,13 @@
   .hw-card:not([data-front="true"]) .hw-lock {
     visibility: hidden; /* neighbours only peek in at the edges: no clipped names */
   }
-  .rs-pc-w {
-    display: none; /* the number stays, the same as on a wide screen */
-  }
   .rs-pc {
-    margin-left: 7px;
+    /* The discs and "+N" say the count, the same as on a wide screen; the words stay for screen readers. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   /* Phone: every view is a full-width sheet below the top bar; the photo shows as a strip above it. */
   .rs-stage .rm-frame {
@@ -872,6 +875,15 @@
   }
   .rs-stage .rm-frame[data-placement="end"] {
     margin-right: 0;
+  }
+  /* The last row can always scroll clear of the sheet's soft bottom edge. */
+  .rs-stage .rm-scroll > .rs-view::after {
+    content: "";
+    display: block;
+    height: 28px;
+  }
+  .rs-stage .rm-scroll:has(.mv) > .rs-view::after {
+    display: none;
   }
 }
 

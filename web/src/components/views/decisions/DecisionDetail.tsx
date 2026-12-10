@@ -203,15 +203,11 @@ function EvidenceColumn({ title, items }: { title: string; items: EvidenceView[]
       <h5>
         {title} <span>{items.length}</span>
       </h5>
-      {items.length ? (
-        <ul>
-          {items.map((e) => (
-            <EvidenceItem key={e.id} e={e} />
-          ))}
-        </ul>
-      ) : (
-        <p className="dv-evnone">None yet</p>
-      )}
+      <ul>
+        {items.map((e) => (
+          <EvidenceItem key={e.id} e={e} />
+        ))}
+      </ul>
     </div>
   );
 }
@@ -219,18 +215,21 @@ function EvidenceColumn({ title, items }: { title: string; items: EvidenceView[]
 function Evidence({ d }: { d: DecisionCard }) {
   const f = d.evidence.for;
   const a = d.evidence.against;
+  const one = f.length === 0 || a.length === 0;
   return (
     <section className="dv-ev" aria-label="Evidence">
-      <h4 className="dv-h">
-        Evidence <span className="dv-count">{f.length} for · {a.length} against</span>
-      </h4>
+      <h4 className="dv-h">Evidence</h4>
       {f.length + a.length === 0 ? (
         <p className="dv-evnone">No evidence yet.</p>
       ) : (
-        <div className="dv-evcols">
-          <EvidenceColumn title="For" items={f} />
-          <EvidenceColumn title="Against" items={a} />
-        </div>
+        <>
+          <div className="dv-evcols" data-one={one || undefined}>
+            {f.length ? <EvidenceColumn title="For" items={f} /> : null}
+            {a.length ? <EvidenceColumn title="Against" items={a} /> : null}
+          </div>
+          {f.length === 0 ? <p className="dv-evnone">Nothing for yet.</p> : null}
+          {a.length === 0 ? <p className="dv-evnone">Nothing against yet.</p> : null}
+        </>
       )}
     </section>
   );
