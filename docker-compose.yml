@@ -1,0 +1,44 @@
+# Rooms self-host. Run: docker compose up   Then open http://localhost:3000
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rooms
+      POSTGRES_PASSWORD: rooms
+      POSTGRES_DB: rooms
+    volumes:
+      - rooms-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rooms -d rooms"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    # The database port is not published to your machine. Only the app reaches it.
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://rooms:rooms@db:5432/rooms
+      # Change this when Rooms runs behind a domain, for example https://rooms.example.com
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      # Optional. When empty, a secret is made on first start and kept in the rooms-data volume.
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-}
+      ROOMS_ALLOWED_EMAILS: ${ROOMS_ALLOWED_EMAILS:-}
+      # Optional model keys for AI features. Rooms runs without them.
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+    volumes:
+      - rooms-data:/data
+
+volumes:
+  rooms-db:
+  rooms-data:

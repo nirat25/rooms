@@ -2,6 +2,7 @@
   "name": "@rooms/store",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "SQLite (node:sqlite) and Postgres (pg) adapters for the Rooms Store interface. Separate entry points; no root barrel.",
   "exports": {

@@ -2,6 +2,7 @@
   "name": "@rooms/engine",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "Rooms decision engine: decision model, grounded extraction, cited Ask, visual planner, comment anchoring and the LLM client. TypeScript source, compiled by consumers.",
   "main": "./src/index.ts",

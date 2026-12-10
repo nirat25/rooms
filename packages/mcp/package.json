@@ -2,6 +2,7 @@
   "name": "@rooms/mcp",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "Rooms MCP server: a stateless Streamable HTTP handler (Request -> Response) over @rooms/core. Web-standard APIs only.",
   "main": "./src/index.ts",
