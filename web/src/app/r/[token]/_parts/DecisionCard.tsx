@@ -42,7 +42,7 @@ export function DecisionCard({ d, check }: { d: ItemView; check?: ItemView }) {
       {check ? (
         <p className="revisit">
           <span className="kd">Revisit</span> {check.body}
-          {check.due ? <span className="mut"> Due {check.due}.</span> : null}
+          {check.due ? <span className="mut"> Due <When at={check.due} />.</span> : null}
           {check.result ? <span className="mut"> Result: {check.result}.</span> : null}
         </p>
       ) : null}
