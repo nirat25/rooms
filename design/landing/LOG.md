@@ -12,7 +12,7 @@ Started 10 Dec 2026. Skill: flagship-site-director. Update every round.
   3. Decisions hold: options, evidence for and against, where people stand, and a reopen request when new evidence appears.
   4. Tasks can't be taken twice: a claim stops two AIs doing the same work.
   5. People-only rooms: some rooms no AI can see.
-- **Primary action:** Request access (email). **Secondary:** Sign in (quiet link).
+- **Primary action (round 3):** Self-host (one command / GitHub). **Secondary:** Open the demo room. Quiet: Sign in, Star on GitHub, Cloud waitlist. (Rounds 1–2 used Request access.)
 - **Engine:** "Everyone on your team has an AI that knows half the project; Rooms is the one page where the halves meet."
 - **Copy source:** `docs/marketing/copy.md` (recommended tagline "Stop pasting context between your team's AIs."). Truth table in `positioning.md` decides what may be claimed.
 
@@ -23,9 +23,21 @@ Started 10 Dec 2026. Skill: flagship-site-director. Update every round.
 - Main action: **Request access**. Page: **scroll story**, and sign-in / sign-up get the same look. World: **one direction in the rooms world, one deliberately different**. Media: **Codex image generation allowed** (owner's ChatGPT subscription).
 - Help videos: keep them all for now. The per-app connect videos repeat each other and can be consolidated later. The owner finds some not smooth enough.
 
+### Round 3 direction (owner, 10 Dec 2026)
+
+- **Lean on A, fused with B.** "I know this scroll and step-by-step in option A is standard design, but I like that uniqueness or creativity of option B. Somehow, can we fuse those two and see how we can really drive home the point? It's more about messaging, simplifying, and telling what it is."
+- **Names:** no "Dev" ("Dave is sounding like Dev"). Persona renamed to Theo (Theo Okonkwo in the seed).
+- **Headline must say what it is:** a common place where you and your team work together with your team's AIs.
+- **Must say:** whatever is in a room is readable and understandable by machines as well as humans.
+- **Must say:** use the AI subscriptions you already have; together they get shared context, common understanding, and a traceable decision log.
+- **Open source.** "At this point, this will mostly be an open-source project." The site should look like an open-source project's site. No pricing: "free forever", within bounds; the owner will not pay for others' hosting. Keep a path to monetise later without barriers to trying now.
+- **License: AGPLv3** (owner choice). Self-hosting is free; a hosted Cloud or commercial license can come later.
+- **Try path: self-host + live demo room** (owner choice). Main action: run it yourself (one command). Second: open a live read-only demo room (a person sees a page; an AI gets clean text from the same link). "Rooms Cloud, later" email list keeps the paid path open.
+
 ## Must survive
 
-(Fill after the owner chooses.)
+- From A: the photographic birch-and-beige building, doors as beats, the arrival where the far wall becomes the room page, the specific Pro launch copy, the live claim demo.
+- From B: lanes (each person with their own AI) visibly feeding one shared room; the disagreement (3 seats vs 5) resolving into one decision; the decision card layout (options, stances, for/against, reopen).
 
 ## Rejected
 
@@ -41,5 +53,6 @@ Started 10 Dec 2026. Skill: flagship-site-director. Update every round.
 
 ## Open
 
-- Request access has no backend yet (needs a store table or an email destination). Owner decides where requests go.
+- Before launch these must exist, or the site must not claim them: a public repository, a LICENSE file (AGPLv3), a one-command self-host path (Docker Compose), self-host docs, a seeded public demo room with a read link. The plan lists Docker and the license as planned (R7).
+- The Cloud waitlist has no backend yet. Owner decides where emails go.
 - No customer numbers, quotes or logos exist. None may be invented. Pricing not decided.

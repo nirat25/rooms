@@ -59,7 +59,7 @@ export type AuthorLike = { personId?: string; name: string; initials: string; co
 
 /**
  * The one way an author shows, in every view. A person writing alone: the name. An AI acting for a person: the name,
- * a thin separator, then the app name in muted text ("Dev Okonkwo · Cursor"). The AI shows once: no badge, no chip.
+ * a thin separator, then the app name in muted text ("Theo Okonkwo · Cursor"). The AI shows once: no badge, no chip.
  */
 export function AuthorTag({
   who,

@@ -89,7 +89,7 @@ export async function seedTeam(teamSlug: string, ownerEmail: string): Promise<Se
   const uid = () => Math.random().toString(36).slice(2, 8);
 
   const others: Array<{ name: string; vendor: Vendor; machine: string; label: string }> = [
-    { name: "Dev Okonkwo", vendor: "cursor", machine: "dev-mbp", label: "Dev's Cursor" },
+    { name: "Theo Okonkwo", vendor: "cursor", machine: "theo-mbp", label: "Theo's Cursor" },
     { name: "Ana Lopez", vendor: "claude-code", machine: "ana-studio", label: "Ana's Claude Code" },
     { name: "Eli Park", vendor: "codex", machine: "eli-linux", label: "Eli's Codex" },
   ];
@@ -166,7 +166,7 @@ export async function seedTeam(teamSlug: string, ownerEmail: string): Promise<Se
   day(5, 10);
   ok(await commands.decide(ctx, region.id, human(2), "fra"), "decide");
   day(2, 45);
-  // Dev's Cursor raises the challenge, so the reopen band reads "Dev Okonkwo via Cursor asks to reopen: ...".
+  // Theo's Cursor raises the challenge, so the reopen band reads "Theo Okonkwo via Cursor asks to reopen: ...".
   const challenge = await post(main, ais[1]!, { kind: "evidence", subtype: "claim", body: "Frankfurt capacity is sold out until March.", quote: "Frankfurt takes no new tenants before March." });
   ok(await commands.linkItems(ctx, main.id, ais[1]!, challenge.id, region.id, "contradicts"), "challenge");
 
