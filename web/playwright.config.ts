@@ -44,10 +44,10 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: "chromium", testIgnore: ["**/gated.spec.ts", "**/landing.spec.ts"], use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: ["**/gated.spec.ts", "**/landing.spec.ts", "**/read-room.spec.ts"], use: { ...devices["Desktop Chrome"] } },
     {
       name: "landing",
-      testMatch: "**/landing.spec.ts",
+      testMatch: ["**/landing.spec.ts", "**/read-room.spec.ts"],
       use: { ...devices["Desktop Chrome"], baseURL: PUBLIC_URL },
     },
     {

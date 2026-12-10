@@ -1,4 +1,4 @@
-import { BRIEF_NOTICE, itemRef, type Agent, type Event, type Item, type Person, type Room } from "@rooms/core";
+import { BRIEF_NOTICE, itemRef, type Agent, type Event, type Item, type Link, type Person, type Room } from "@rooms/core";
 import { VENDOR_LABELS } from "./mcp-config";
 import { describeEvent } from "./timeline";
 
@@ -10,6 +10,8 @@ export interface RoomSnapshotData {
   agents: Agent[];
   /** Newest first. */
   events: Event[];
+  /** Links of the room. Optional: only used to mark evidence as for or against a decision. */
+  links?: Link[];
 }
 
 export interface ByView {
@@ -38,6 +40,10 @@ export interface ItemView {
   addressedTo?: string;
   due?: string;
   result?: string;
+  /** Checks: the decision this check belongs to. */
+  decisionId?: string;
+  /** Evidence that supports or contradicts a decision. Page only; not in the Markdown. */
+  stance?: "for" | "against";
 }
 
 export interface TimelineView {
@@ -107,6 +113,7 @@ export function buildRoomView(snap: RoomSnapshotData, timelineLimit = 30): RoomV
         break;
       case "check":
         v.body = i.condition;
+        v.decisionId = i.decisionId;
         v.due = i.dueOn;
         if (i.result) v.result = `${i.result.met ? "met" : "not met"}: ${i.result.value}`;
         break;
@@ -114,8 +121,20 @@ export function buildRoomView(snap: RoomSnapshotData, timelineLimit = 30): RoomV
     return v;
   };
 
+  const stances = new Map<string, "for" | "against">();
+  const decisionIds = new Set(snap.items.filter((i) => i.kind === "decision").map((i) => i.id));
+  for (const l of snap.links ?? []) {
+    if (!decisionIds.has(l.toId)) continue;
+    if (l.kind === "supports") stances.set(l.fromId, "for");
+    else if (l.kind === "contradicts") stances.set(l.fromId, "against");
+  }
+
   const newestFirst = (a: Item, b: Item) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? 1 : -1);
   const views = [...snap.items].sort(newestFirst).map(toView);
+  for (const v of views) {
+    const st = stances.get(v.id);
+    if (st && v.kind === "evidence") v.stance = st;
+  }
   const decisions = views.filter((v) => v.kind === "decision");
   const tasks = views.filter((v) => v.kind === "task");
   const taskNo = (v: ItemView) => Number(v.ref.slice(2));
