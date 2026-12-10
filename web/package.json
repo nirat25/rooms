@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
-    "test:unit": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/ui/room-identity.test.ts && vitest run src/server/hallway.test.ts src/server/views.test.ts src/server/oauth.test.ts"
+    "test:unit": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/ui/room-identity.test.ts && vitest run src/server/hallway.test.ts src/server/views.test.ts src/server/oauth.test.ts src/server/demo.test.ts src/app/api/waitlist/route.test.ts"
   },
   "dependencies": {
     "@rooms/core": "file:../packages/core",
