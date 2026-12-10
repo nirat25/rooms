@@ -21,6 +21,52 @@ const feed = (page: Page) => page.getByRole("log", { name: /Messages|Notes/ });
 const rows = (page: Page) => page.locator(".mv-row");
 const scroller = (page: Page) => page.locator(".rm-scroll").filter({ has: page.locator(".mv") });
 
+/** Rows that a header above them cuts through (partly hidden): none may show at the top of the list. */
+async function cutAtTop(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const head = document.querySelector<HTMLElement>(".mv-head")!.getBoundingClientRect();
+    const stuck = [...document.querySelectorAll<HTMLElement>(".mv-dayh")].find((d) => Math.abs(d.getBoundingClientRect().top - head.bottom) < 2 && getComputedStyle(d).visibility !== "hidden");
+    const edge = stuck ? stuck.getBoundingClientRect().bottom : head.bottom;
+    const out: string[] = [];
+    for (const r of document.querySelectorAll<HTMLElement>(".mv-row")) {
+      const b = r.getBoundingClientRect();
+      if (b.top < edge - 1 && b.bottom > edge + 1) out.push(`${r.dataset.entry} is cut: top ${Math.round(b.top)}, header ends ${Math.round(edge)}`);
+    }
+    return out;
+  });
+}
+
+/** Scrolls through the list and reports any day header that shows over no message, or two stuck headers at once. */
+async function headerFaults(page: Page): Promise<string[]> {
+  const found: string[] = [];
+  const total = await scroller(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+  for (let n = 0; n <= 40; n++) {
+    await scroller(page).evaluate((el, y) => (el.scrollTop = y), Math.round((total * n) / 40));
+    await page.waitForTimeout(40);
+    const here = await page.evaluate(() => {
+      const sc = document.querySelector<HTMLElement>(".rm-scroll")!;
+      const head = document.querySelector<HTMLElement>(".mv-head")!.getBoundingClientRect();
+      const bottom = sc.getBoundingClientRect().bottom;
+      const out: string[] = [];
+      let stuck = 0;
+      for (const h of document.querySelectorAll<HTMLElement>(".mv-dayh")) {
+        if (getComputedStyle(h).visibility === "hidden") continue;
+        const hb = h.getBoundingClientRect();
+        if (hb.bottom <= head.bottom + 1 || hb.top >= bottom) continue; // not on screen
+        if (hb.top < head.bottom + 2) stuck++;
+        const rows = [...h.parentElement!.querySelectorAll<HTMLElement>(".mv-row")];
+        if (hb.top >= head.bottom + 2) continue; // only a stuck header can sit over nothing; the rest flow with their rows
+        const under = rows.some((r) => r.getBoundingClientRect().bottom > hb.bottom + 8);
+        if (!under) out.push(`"${h.textContent}" shows over no message`);
+      }
+      if (stuck > 1) out.push(`${stuck} day headers stuck at once`);
+      return out;
+    });
+    for (const f of here) found.push(`offset ${n}/40: ${f}`);
+  }
+  return found;
+}
+
 /** Writes 120 messages (people and an AI), a decision and a task into the room with a controlled clock. */
 async function seedMessages(teamSlug: string, roomSlug: string, samEmail: string) {
   const dir = process.env.ROOMS_E2E_DIR;
@@ -83,7 +129,8 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
 
   await page.goto(`${roomUrl}?view=messages`);
   await expect(feed(page)).toBeVisible();
-  await expect(page.locator(".mv-dayh").first()).toBeVisible();
+  // At least one day header shows; one over no message stays hidden (data-empty).
+  await expect(page.locator(".mv-dayh:not([data-empty])").first()).toBeVisible();
 
   // Opens scrolled to the bottom: the newest message is last and in view.
   const last = rows(page).last();
@@ -92,10 +139,26 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   expect(await rows(page).count()).toBeLessThanOrEqual(52);
   await shot(page, "messages-1440");
 
-  // AI authors read "Dev Two · Cursor"; names are bold, body text regular weight.
+  // The thread is docked to the right edge of the room, tall, and the photo stays open on the left.
+  const frame = await page.locator(".rm-frame").boundingBox();
+  expect(frame!.x + frame!.width).toBeGreaterThan(1440 - 30);
+  expect(frame!.width).toBeGreaterThan(560);
+  expect(frame!.width).toBeLessThanOrEqual(640);
+  expect(frame!.height).toBeGreaterThan(640);
+  // The search field has no shadow of its own on the panel.
+  expect(await page.locator(".mv .lg-search").evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none");
+  // The first message that shows is never cut by the header above it.
+  expect(await cutAtTop(page)).toEqual([]);
+  // Reply references name the author and the first words, never an internal id.
+  await expect(page.locator(".mv-rp").first()).toContainText("Sam Owner: Pick a plan");
+  await expect(page.locator(".mv-rp").filter({ hasText: /\b[DT]-\d+\b/ })).toHaveCount(0);
+
+  // AI authors read "Dev Two", the app mark, then "Cursor"; names are bold, body text regular weight.
   const ai = page.locator('.mv-row[data-ai]').last();
   await expect(ai.locator(".mv-name")).toContainText("Dev Two");
-  await expect(ai.locator(".mv-ag")).toHaveText(/· Cursor/);
+  await expect(ai.locator(".mv-name .rm-appmark")).toHaveText("Cu");
+  await expect(ai.locator(".mv-name .rm-author-app")).toHaveText("Cursor");
+  await expect(ai.locator(".rm-badge")).toHaveText("Cu");
   expect(await ai.locator(".mv-name b").evaluate((e) => getComputedStyle(e).fontWeight)).toBe("700");
   expect(await ai.locator(".mv-body").evaluate((e) => getComputedStyle(e).fontWeight)).toBe("400");
 
@@ -147,6 +210,9 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   // The anchor moved down by the new content, never jumped to the top: it is still below the sticky header.
   expect(relAfter).toBeGreaterThan(relBefore - 1);
   await sc.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  // Scrolling through the whole list: no header over nothing, never two stuck at once.
+  expect(await headerFaults(page)).toEqual([]);
+  await sc.evaluate((el) => (el.scrollTop = el.scrollHeight));
 
   // Search: one field, a count, warm highlight, Escape clears.
   const search = page.getByRole("searchbox", { name: "Search messages" });
@@ -181,8 +247,8 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   await pop.getByRole("radio", { name: /^Decisions & tasks/ }).click();
   await expect(page.locator(".lg-search-count")).toHaveText("17 found");
   await expect(page.locator(".mv-sys")).toHaveCount(2);
-  await expect(page.getByRole("link", { name: "Open decision: Pick a plan" }).first()).toBeVisible();
-  await page.getByRole("link", { name: "Open decision: Pick a plan" }).first().click();
+  await expect(page.getByRole("link", { name: "Open decision: Sam Owner: Pick a plan" }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Open decision: Sam Owner: Pick a plan" }).first().click();
   await expect(page).toHaveURL(/view=decisions/);
   await page.goBack();
   await expect(page).toHaveURL(/view=messages/);

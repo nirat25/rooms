@@ -278,6 +278,7 @@ export function ConnectFlow({
           viewKey="connect"
           width="var(--pw-connect)"
           minHeight="62%"
+          fade
           title="Connect your AI in 3 steps"
           actions={
             <>

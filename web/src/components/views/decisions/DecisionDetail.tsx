@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Disc, GlassButton } from "@/ui";
+import { AuthorTag, GlassButton, type AuthorLike } from "@/ui";
 import { respondToReopenAction, setStanceAction } from "@/server/actions";
-import type { DecisionCard, EvidenceView } from "@/server/view-types";
+import type { DecisionCard, DecisionsData, EvidenceView } from "@/server/view-types";
 import { shortDate } from "./format";
+import { via } from "./DecisionList";
 import { useAct } from "./use-act";
 
 type Base = { team: string; room: string };
 
-/** Slim banner on top of a challenged decision. The viewer answers; the server then drops "Waiting on you". */
+/** Reports an answer so the page can show a toast, with an Undo when there is a clean inverse. */
 export type Answered = (message: string, undo?: () => Promise<void>) => void;
 
+/** The first band of a challenged decision. The viewer answers; the server then drops "Waiting on you". */
 function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: Base; canAct: boolean; onAnswered: Answered }) {
   const { state, pending, run } = useAct(respondToReopenAction, base);
   const [answer, setAnswer] = useState<"reopen" | "keep" | null>(null);
@@ -54,7 +56,13 @@ function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: 
         <span>Waiting on you</span>
       </span>
       <p className="dv-bannertext">
-        <strong>Reopen this decision?</strong> {challenge ? challenge.quote ?? challenge.body : "Someone asked to rethink this."}
+        {challenge ? (
+          <>
+            <strong>{via(challenge.by)}</strong> asks to reopen: {challenge.quote ?? challenge.body}
+          </>
+        ) : (
+          "Someone asked to rethink this."
+        )}
       </p>
       <span className="dv-bannerbtns">
         <GlassButton variant="primary" size="sm" disabled={pending} onClick={() => send("reopen")}>
@@ -73,7 +81,10 @@ function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: 
   );
 }
 
-function Stand({ d, base, canAct }: { d: DecisionCard; base: Base; canAct: boolean }) {
+const WORD = { agrees: "agreed", concern: "have a concern", disagrees: "disagree" } as const;
+
+/** Your own row in "Where people stand": your stance and Change, or the three choices. */
+function YourRow({ d, base, canAct, viewer }: { d: DecisionCard; base: Base; canAct: boolean; viewer: DecisionsData["viewer"] }) {
   const { state, pending, run } = useAct(setStanceAction, base);
   const [changing, setChanging] = useState(false);
   const change = useRef<HTMLButtonElement>(null);
@@ -100,23 +111,27 @@ function Stand({ d, base, canAct }: { d: DecisionCard; base: Base; canAct: boole
     setChanging(false);
     run({ item: d.id, stance });
   };
-  const youWord = d.mine ? (d.mine === "agrees" ? "You agreed" : d.mine === "concern" ? "You have a concern" : "You disagree") : "";
+  const ai = d.stances.find((s) => s.person.personId === viewer.personId)?.person.ai;
+  const who: AuthorLike = { personId: viewer.personId, name: viewer.name, initials: viewer.initials, colorIndex: viewer.colorIndex, ...(ai ? { ai } : {}) };
   return (
-    <div className="dv-yours">
+    <li className="dv-you" data-you="">
+      <AuthorTag who={who} you />
       {d.mine && !changing ? (
-        <p className="dv-youline" aria-live="polite">
-          <span>{youWord}</span> <span aria-hidden="true">·</span>{" "}
+        <span className="dv-youline" aria-live="polite">
+          {" "}
+          <span>{WORD[d.mine]}</span>
           {canAct ? (
-            <button type="button" className="dv-link" ref={change} onClick={() => setChanging(true)}>
-              Change
-            </button>
+            <>
+              {" "}
+              <span aria-hidden="true">·</span>{" "}
+              <button type="button" className="dv-link" ref={change} onClick={() => setChanging(true)}>
+                Change
+              </button>
+            </>
           ) : null}
-        </p>
+        </span>
       ) : canAct ? (
-        <div role="group" aria-label="Where do you stand?" className="dv-stancebtns">
-          <span className="dv-ask" aria-hidden="true">
-            Where do you stand?
-          </span>
+        <span role="group" aria-label="Where do you stand?" className="dv-stancebtns">
           <button type="button" className="dv-chip" ref={first} aria-pressed={d.mine === "agrees"} disabled={pending} onClick={() => set("agrees")}>
             Agree
           </button>
@@ -126,149 +141,169 @@ function Stand({ d, base, canAct }: { d: DecisionCard; base: Base; canAct: boole
           <button type="button" className="dv-chip" disabled={pending} onClick={() => set("clear")}>
             Not yet
           </button>
-        </div>
+        </span>
       ) : null}
       {state.error ? (
-        <p role="alert" className="dv-error">
+        <span role="alert" className="dv-error">
           {state.error}
-        </p>
+        </span>
       ) : null}
-    </div>
+    </li>
   );
 }
 
-function EvidenceItem({ e, kind }: { e: EvidenceView; kind: "for" | "against" }) {
+function Stands({ d, base, canAct, viewer }: { d: DecisionCard; base: Base; canAct: boolean; viewer: DecisionsData["viewer"] }) {
+  const others = d.stances.filter((s) => s.person.personId !== viewer.personId);
+  // A decided decision takes no new stance: its block lists the stances that were recorded, if any.
+  const settled = d.status === "decided";
+  const showYou = (canAct && !settled) || !!d.mine;
+  if (settled && !showYou && others.length === 0) return null;
   return (
-    <li className="dv-quote" data-kind={kind}>
+    <section className="dv-stands" aria-label="Where people stand">
+      <div className="dv-stands-in">
+        <h4 className="dv-h">Where people stand</h4>
+        <ul className="dv-stand">
+          {showYou ? <YourRow key={d.id} d={d} base={base} canAct={canAct && !settled} viewer={viewer} /> : null}
+          {others.map((s) => (
+            <li key={s.person.personId}>
+              <AuthorTag who={s.person} />{" "}
+              <span className="dv-word">{s.word}</span>
+            </li>
+          ))}
+        </ul>
+        {others.length === 0 && !showYou ? <p className="dv-evnone">No one has said yet.</p> : null}
+      </div>
+    </section>
+  );
+}
+
+function EvidenceItem({ e }: { e: EvidenceView }) {
+  return (
+    <li className="dv-quote">
       <p>“{e.quote ?? e.body}”</p>
-      <span>
+      <span className="dv-evby">
+        <AuthorTag who={e.by} />
         {e.source ? (
           e.source.url ? (
             <a href={e.source.url} rel="noreferrer noopener" target="_blank">
               {e.source.label}
             </a>
           ) : (
-            e.source.label
+            <span>{e.source.label}</span>
           )
         ) : null}
-        {e.source ? " · " : ""}
-        {e.by.text}
       </span>
     </li>
+  );
+}
+
+function EvidenceColumn({ title, items }: { title: string; items: EvidenceView[] }) {
+  return (
+    <div className="dv-evcol">
+      <h5>
+        {title} <span>{items.length}</span>
+      </h5>
+      {items.length ? (
+        <ul>
+          {items.map((e) => (
+            <EvidenceItem key={e.id} e={e} />
+          ))}
+        </ul>
+      ) : (
+        <p className="dv-evnone">None yet</p>
+      )}
+    </div>
   );
 }
 
 function Evidence({ d }: { d: DecisionCard }) {
   const f = d.evidence.for;
   const a = d.evidence.against;
-  if (f.length + a.length === 0) return <p className="dv-evnone">Evidence: none yet</p>;
   return (
-    <details className="dv-ev">
-      <summary>
-        <span>
-          Evidence: <span className="dv-for">{f.length} for</span>, <span className="dv-against">{a.length} against</span>
-        </span>
-        <span className="dv-chev" aria-hidden="true">
-          ▾
-        </span>
-      </summary>
-      {f.length ? (
-        <>
-          <h4 className="dv-evh dv-for">For <span>{f.length}</span></h4>
-          <ul>
-            {f.map((e) => (
-              <EvidenceItem key={e.id} e={e} kind="for" />
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {a.length ? (
-        <>
-          <h4 className="dv-evh dv-against">Against <span>{a.length}</span></h4>
-          <ul>
-            {a.map((e) => (
-              <EvidenceItem key={e.id} e={e} kind="against" />
-            ))}
-          </ul>
-        </>
-      ) : null}
-    </details>
+    <section className="dv-ev" aria-label="Evidence">
+      <h4 className="dv-h">
+        Evidence <span className="dv-count">{f.length} for · {a.length} against</span>
+      </h4>
+      {f.length + a.length === 0 ? (
+        <p className="dv-evnone">No evidence yet.</p>
+      ) : (
+        <div className="dv-evcols">
+          <EvidenceColumn title="For" items={f} />
+          <EvidenceColumn title="Against" items={a} />
+        </div>
+      )}
+    </section>
   );
 }
 
+/**
+ * One decision as a document: the reopen request as the first band, the question, one line of facts, options,
+ * evidence in two columns, and "Where people stand" fixed at the bottom of the page.
+ * `nav` adds the back bar and previous/next of the narrow layout.
+ */
 export function DecisionDetail({
   d,
-  index,
-  total,
-  prev,
-  next,
   base,
   canAct,
-  onBack,
-  onGo,
+  viewer,
+  focusTitle,
+  nav,
   onAnswered,
 }: {
   d: DecisionCard;
-  index: number;
-  total: number;
-  prev?: DecisionCard;
-  next?: DecisionCard;
   base: Base;
   canAct: boolean;
-  onBack: () => void;
-  onGo: (d: DecisionCard) => void;
+  viewer: DecisionsData["viewer"];
+  focusTitle: boolean;
+  nav?: { index: number; total: number; prev?: DecisionCard; next?: DecisionCard; onBack: () => void; onGo: (d: DecisionCard) => void };
   onAnswered: Answered;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    title.current?.focus({ preventScroll: true });
-  }, [d.id]);
+    if (focusTitle) title.current?.focus({ preventScroll: true });
+  }, [d.id, focusTitle]);
   const chosen = d.options.find((o) => o.chosen);
-  // A decided decision says who decided and when; "Raised by" would repeat it, so it shows for open decisions only.
   const decidedLine = d.status === "decided" && !!chosen && !!d.decidedBy;
   const waitingNames = d.reopen?.waitingOn.map((p) => p.name) ?? [];
   const keptNames = d.reopen?.keptBy.map((p) => p.name) ?? [];
   return (
     <article className="dv-detail" aria-label={d.title}>
-      <div className="dv-bar">
-        <GlassButton variant="quiet" size="sm" icon="back" onClick={onBack}>
-          All decisions
-        </GlassButton>
-        <div className="dv-nav">
-          <span className="dv-frac">
-            {index + 1} of {total}
-          </span>
-          <button type="button" className="dv-step" disabled={!prev} aria-label={prev ? `Previous decision: ${prev.title}` : "Previous decision"} onClick={() => prev && onGo(prev)}>
-            ‹
-          </button>
-          <button type="button" className="dv-step" disabled={!next} aria-label={next ? `Next decision: ${next.title}` : "Next decision"} onClick={() => next && onGo(next)}>
-            ›
-          </button>
+      {nav ? (
+        <div className="dv-bar">
+          <GlassButton variant="quiet" size="sm" icon="back" onClick={nav.onBack}>
+            All decisions
+          </GlassButton>
+          <div className="dv-nav">
+            <span className="dv-frac">
+              {nav.index + 1} of {nav.total}
+            </span>
+            <button type="button" className="dv-step" disabled={!nav.prev} aria-label={nav.prev ? `Previous decision: ${nav.prev.title}` : "Previous decision"} onClick={() => nav.prev && nav.onGo(nav.prev)}>
+              ‹
+            </button>
+            <button type="button" className="dv-step" disabled={!nav.next} aria-label={nav.next ? `Next decision: ${nav.next.title}` : "Next decision"} onClick={() => nav.next && nav.onGo(nav.next)}>
+              ›
+            </button>
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <ReopenBanner key={d.id} d={d} base={base} canAct={canAct} onAnswered={onAnswered} />
-
-      <div className="dv-body" data-item-ref={d.ref}>
+      <div className="dv-page" data-doc-ref={d.ref}>
+        <ReopenBanner key={d.id} d={d} base={base} canAct={canAct} onAnswered={onAnswered} />
         <h3 className="dv-title" ref={title} tabIndex={-1}>
           {d.title}
         </h3>
-        <p className="dv-sum">
+        <p className="dv-meta">
           {decidedLine ? (
             <>
-              {chosen.title}
-              {d.decidedBy ? <> · Decided by {d.decidedBy.text}</> : null}
+              {chosen.title} · Decided by <AuthorTag who={d.decidedBy!} avatar={false} />
               {d.decidedAt ? <> · {shortDate(d.decidedAt)}</> : null}
             </>
           ) : (
-            d.statusLabel
+            <>
+              {d.statusLabel} · Raised by <AuthorTag who={d.proposedBy} avatar={false} /> · {shortDate(d.createdAt)}
+            </>
           )}
         </p>
-        {decidedLine ? null : (
-          <p className="dv-raised">
-            Raised by {d.proposedBy.text} · {shortDate(d.createdAt)}
-          </p>
-        )}
         {d.reopen && !d.reopen.waitingOnYou ? (
           <p className="dv-raised">
             Rethink proposed
@@ -303,26 +338,9 @@ export function DecisionDetail({
           ))}
         </ol>
 
-        <h4 className="dv-h">Where people stand</h4>
-        {d.stances.length ? (
-          <ul className="dv-stand">
-            {d.stances.map((s) => (
-              <li key={s.person.personId}>
-                <Disc name={s.person.name} initials={s.person.initials} tone={s.person.colorIndex} size="sm" />
-                <span>
-                  <b>{s.person.name}</b> {s.word}
-                  {s.person.ai ? <span className="dv-via"> via {s.person.ai.vendor}</span> : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="dv-evnone">No one has said yet.</p>
-        )}
-        <Stand key={d.id} d={d} base={base} canAct={canAct} />
-
         <Evidence d={d} />
       </div>
+      <Stands d={d} base={base} canAct={canAct} viewer={viewer} />
     </article>
   );
 }

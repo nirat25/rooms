@@ -1,7 +1,7 @@
-/* Decisions view. Class names start with dv-. Reading text sits on the solid panel sheet; glass is only on buttons. */
+/* Decisions view. Class names start with dv-. Reading text sits on solid sheets; glass is only on buttons.
+   Wide: an index (left) beside the selected decision as a document (right). Narrow: index, then one document. */
 
 .dv {
-  padding: 0 0 18px;
   font-size: var(--t-item);
 }
 .dv ul,
@@ -12,6 +12,7 @@
 }
 .dv h3,
 .dv h4,
+.dv h5,
 .dv p {
   margin: 0;
 }
@@ -34,89 +35,177 @@
   padding-top: 8px;
 }
 
-/* ---------- List ---------- */
-.dv-grouphead {
+/* ---------- Wide: the frame does not scroll, its two columns do ---------- */
+.rm-scroll:has(.dv-split) {
+  overflow: hidden;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 18px 22px 6px;
-  font-size: var(--t-meta);
-  font-weight: 600;
-  color: var(--muted);
+  flex-direction: column;
 }
-.dv-grouphead[data-waiting] {
-  color: var(--attn);
+.rm-scroll:has(.dv-split) > .rs-view,
+.rm-scroll:has(.dv-split) .dv {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
-.dv-grouphead .rm-dot {
-  margin: 0 2px 0 0;
+.dv-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
+.dv-split > .dv-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-right: 1px solid var(--line);
+  background: var(--sheet);
+}
+.dv-doc {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--sheet-card);
+}
+.dv-doc > .dv-detail {
+  min-height: 100%;
+}
+
+/* ---------- Index ---------- */
 .dv-row {
-  border-top: 1px solid var(--line);
-}
-.dv-group ul > li:first-child {
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .dv-rowbtn {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
   width: 100%;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 13px 22px;
+  padding: 13px 18px 13px 20px;
   background: transparent;
   border: 0;
   color: inherit;
   font: inherit;
   text-align: left;
-  text-decoration: none;
   cursor: pointer;
 }
 .dv-rowbtn:hover {
   background: rgba(40, 32, 20, 0.04);
 }
+.dv-rowbtn[aria-current="true"] {
+  /* Light enough that the red "Waiting on you" stays above 4.5:1; the dark bar on the left carries the selection. */
+  background: rgba(40, 32, 20, 0.03);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
 .dv-rowbtn:focus-visible,
 .dv-chip:focus-visible,
 .dv-step:focus-visible,
-.dv-link:focus-visible,
-.dv-ev summary:focus-visible {
+.dv-link:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
   border-radius: 6px;
 }
-.dv-rowmain {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
 .dv-rowtitle {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
+  font-size: 16px;
   font-weight: 650;
-}
-.dv-rowline {
-  font-size: var(--t-meta);
-  color: var(--muted);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .dv-rowstate {
-  flex: none;
-}
-.dv-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 9px;
-  border-radius: 8px;
-  background: rgba(40, 32, 20, 0.07);
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
+  color: var(--muted);
 }
-/* ---------- Detail ---------- */
-/* The panel title ("Decisions") and the back row are one line here: the title stays in the page for screen readers, the bar
-   below carries the back button and the position. The panel's bottom fade is off so the stance row never reads as cut off. */
-.rm-panel-body:has(.dv-detail) > .rm-phead {
+.dv-rowstate[data-waiting] {
+  color: var(--attn);
+}
+.dv-rowline {
+  display: block;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* Narrow index: the same rows, a little wider apart */
+.dv > .dv-list .dv-rowbtn {
+  padding-left: 22px;
+  padding-right: 22px;
+}
+
+/* ---------- Ledger (the decision log of a people-only room) ---------- */
+.dv-ledger table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 15px;
+}
+.dv-ledger th {
+  padding: 12px 10px 8px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.dv-ledger td {
+  padding: 13px 10px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.dv-ledger th:first-child,
+.dv-ledger td:first-child {
+  padding-left: 22px;
+}
+.dv-ledger th:last-child,
+.dv-ledger td:last-child {
+  padding-right: 22px;
+}
+.dv-ledger th:nth-child(1) {
+  width: 84px;
+}
+.dv-ledger th:nth-child(3) {
+  width: 21%;
+}
+.dv-ledger th:nth-child(4) {
+  width: 15%;
+}
+.dv-ledger th:nth-child(5) {
+  width: 138px;
+}
+.dv-c-date {
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dv-c-q a {
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: none;
+}
+.dv-c-q a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dv-c-q a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.dv-c-state {
+  font-weight: 600;
+  color: var(--muted);
+}
+.dv-c-state[data-waiting] {
+  color: var(--attn);
+}
+.dv-ledger tbody tr:hover {
+  background: rgba(40, 32, 20, 0.035);
+}
+
+/* ---------- Document ---------- */
+/* The panel title and the back row are one line in the narrow layout: the title stays in the page for screen readers. */
+.rm-panel-body:has(.dv > .dv-detail > .dv-bar) > .rm-phead {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -164,16 +253,35 @@
   opacity: 0.4;
   cursor: default;
 }
+.dv-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--sheet-card);
+}
+.dv-page {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 724px; /* 680 of text plus its side padding */
+  margin: 0 auto;
+  padding: 28px 22px 26px;
+}
+.dv-split .dv-page {
+  padding-top: 24px;
+}
+
+/* The reopen request: the first band of the page */
 .dv-banner {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 14px;
-  padding: 11px 22px;
-  background: rgba(40, 32, 20, 0.05);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  font-size: var(--t-meta);
+  margin: 0 0 22px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 15px;
 }
 .dv-bannermark {
   display: inline-flex;
@@ -189,6 +297,7 @@
 .dv-bannertext {
   flex: 1 1 260px;
   min-width: 0;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .dv-bannerbtns {
@@ -196,42 +305,39 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.dv-body {
-  padding: 16px 22px 0;
-}
-.dv-detail {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-.dv-detail > .dv-body {
-  flex: 1 1 auto;
-}
-/* Focus moves here on open for screen readers. The title is not a control, so it shows no ring. */
+/* Focus moves to the title on open in the narrow layout, for screen readers. The title is not a control, so it shows no ring. */
 .dv-title:focus,
 .dv-title:focus-visible {
   outline: none;
 }
 .dv-title {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  font-size: 24px;
-  line-height: 1.2;
+  font-size: 28px;
+  line-height: 1.18;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
-.dv-sum {
+.dv-meta {
   margin-top: 8px !important;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.dv-meta .rm-author {
+  color: var(--ink);
+  vertical-align: bottom;
+}
+.dv-meta .rm-author-n b {
+  font-weight: 600;
 }
 .dv-raised {
-  margin-top: 3px !important;
+  margin-top: 4px !important;
   font-size: var(--t-meta);
   color: var(--muted);
 }
 .dv-promises {
-  margin-top: 8px !important;
-  font-size: var(--t-meta);
+  margin-top: 10px !important;
+  font-size: 15px;
   font-weight: 600;
 }
 .dv-promises span {
@@ -240,19 +346,28 @@
 }
 .dv-h {
   margin: 22px 0 6px !important;
-  font-size: var(--t-meta);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--muted);
+}
+.dv-count {
+  font-weight: 500;
 }
 .dv-opts li {
   display: grid;
   grid-template-columns: 22px 1fr;
   gap: 8px;
-  padding: 11px 0;
+  padding: 9px 0;
   border-top: 1px solid var(--line);
 }
 .dv-opts li:first-child {
   border-top: 0;
+  padding-top: 4px;
 }
 .dv-on {
   color: var(--muted);
@@ -264,7 +379,7 @@
   min-width: 0;
 }
 .dv-ot > span:not(.dv-oh) {
-  font-size: var(--t-meta);
+  font-size: 15px;
   color: var(--muted);
 }
 .dv-oh {
@@ -290,51 +405,124 @@
   font-weight: 500;
   color: var(--muted);
 }
+
+/* Evidence: open, two columns, neutral */
+.dv-evcols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+}
+.dv-evcol h5 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.dv-evcol h5 span {
+  font-weight: 500;
+  color: var(--muted);
+}
+.dv-quote {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dv-quote p {
+  font-size: 16px;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.dv-evby {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.dv-evby .rm-author-n b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.dv-evby a {
+  color: inherit;
+}
+.dv-evnone {
+  margin-top: 10px !important;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+/* Where people stand: one block, fixed at the bottom of the page */
+.dv-stands {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  max-height: 46%;
+  overflow-y: auto;
+  background: var(--sheet-card);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -8px 14px -12px rgba(45, 32, 16, 0.3);
+}
+.dv-stands-in {
+  max-width: 724px;
+  margin: 0 auto;
+  padding: 2px 22px 10px;
+}
+.dv-stands .dv-h {
+  margin: 8px 0 6px !important;
+}
 .dv-stand {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 26px;
+  gap: 8px 28px;
 }
 .dv-stand li {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 15px;
 }
-.dv-via {
-  font-size: var(--t-meta);
+.dv-stand li.dv-you {
+  flex: 1 0 100%;
+  font-size: var(--t-item);
+}
+.dv-stand li.dv-you:not(:only-child) {
+  padding-bottom: 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--line);
+}
+.dv-word {
   color: var(--muted);
 }
-/* The stance row sticks to the bottom of the panel, so it is on screen at any window height. */
-.dv-yours {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 14px -22px 0;
-  padding: 12px 22px 14px;
-  background: var(--sheet);
-  border-top: 1px solid var(--line);
+.dv-youline {
+  font-weight: 600;
 }
 .dv-stancebtns {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
-}
-.dv-ask {
-  font-size: var(--t-meta);
-  color: var(--muted);
-  margin-right: 4px;
+  gap: 8px;
+  margin-left: 6px;
 }
 .dv-chip {
-  padding: 7px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(40, 32, 20, 0.28);
+  padding: 6px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(40, 32, 20, 0.3);
   background: #fff;
   color: var(--ink);
   font: inherit;
   font-size: var(--t-meta);
   font-weight: 600;
   cursor: pointer;
+}
+.dv-chip:hover {
+  background: rgba(40, 32, 20, 0.05);
 }
 .dv-chip[aria-pressed="true"] {
   background: var(--ink);
@@ -344,109 +532,81 @@
   opacity: 0.55;
   cursor: default;
 }
-.dv-youline {
-  font-size: var(--t-item);
-  font-weight: 600;
-}
 .dv-link {
   background: none;
   border: 0;
   padding: 0;
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.dv-evnone {
-  margin-top: 18px !important;
-  font-size: var(--t-meta);
-  color: var(--muted);
-}
-.dv-ev {
-  margin-top: 16px;
-}
-.dv-ev summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-weight: 600;
-  list-style: none;
-  padding: 4px 0;
-}
-.dv-ev summary::-webkit-details-marker {
-  display: none;
-}
-.dv-chev {
-  font-size: 12px;
-  transition: transform 160ms ease-out;
-}
-.dv-ev[open] .dv-chev {
-  transform: rotate(180deg);
-}
-.dv-for {
-  color: var(--evidence);
-}
-.dv-against {
-  color: var(--attn);
-}
-.dv-evh {
-  margin: 14px 0 4px !important;
-  font-size: var(--t-meta);
-  font-weight: 700;
-}
-.dv-evh span {
-  font-weight: 500;
-}
-.dv-quote {
-  padding: 9px 0 9px 14px;
-  border-left: 3px solid var(--line);
-}
-.dv-quote[data-kind="for"] {
-  border-left-color: var(--evidence);
-}
-.dv-quote[data-kind="against"] {
-  border-left-color: var(--attn);
-}
-.dv-quote p {
-  overflow-wrap: anywhere;
-}
-.dv-quote span {
-  font-size: var(--t-meta);
-  color: var(--muted);
-}
-.dv-quote a {
-  color: inherit;
-}
 
-@media (max-width: 560px) {
-  .dv-rowbtn {
+@media (max-width: 1099px) {
+  .dv-evcols {
+    gap: 0 20px;
+  }
+}
+@media (max-width: 700px) {
+  .dv-ledger table,
+  .dv-ledger tbody,
+  .dv-ledger tr,
+  .dv-ledger td {
+    display: block;
+  }
+  .dv-ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .dv-ledger tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
     padding: 12px 16px;
-    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
   }
-  .dv-grouphead {
-    padding-left: 16px;
-    padding-right: 16px;
+  .dv-ledger td {
+    padding: 0 !important;
+    border: 0;
   }
-  .dv-banner,
-  .dv-body {
-    padding-left: 16px;
-    padding-right: 16px;
+  .dv-c-q {
+    grid-column: 1;
+    grid-row: 1;
   }
-  .dv-yours {
-    margin-left: -16px;
-    margin-right: -16px;
-    padding-left: 16px;
-    padding-right: 16px;
+  .dv-c-state {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .dv-c-out,
+  .dv-c-room,
+  .dv-c-date {
+    grid-column: 1 / -1;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+}
+@media (max-width: 600px) {
+  .dv-page {
+    padding: 20px 16px 20px;
+  }
+  .dv-stands-in {
+    padding: 4px 16px 12px;
   }
   .dv-title {
-    font-size: 22px;
+    font-size: 24px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dv-chev {
-    transition: none;
+  .dv-evcols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dv-evcol + .dv-evcol {
+    margin-top: 18px;
+  }
+  .dv-stands {
+    max-height: 52%;
   }
 }

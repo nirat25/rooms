@@ -8,7 +8,7 @@ import { fetchMessagesAction } from "./messages/fetch";
 import { dayKey, dayLabel, groupByDay, jumpChoices, localMidnight, searchTerms, splitHits, timeLabel } from "./messages/format";
 import { postMessageAction } from "@/server/actions";
 import type { ItemRef, MessageEntry, MessageFilter, MessagesData } from "@/server/view-types";
-import { DecisionGlyph, Disc, GlassPopover, GlassSearch, PopoverSections, type PopSection } from "@/ui";
+import { AuthorTag, DecisionGlyph, Disc, GlassPopover, GlassSearch, PopoverSections, type PopSection } from "@/ui";
 
 type Page = Pick<MessagesData, "entries" | "nextBefore" | "nextAfter" | "total" | "counts">;
 type Loaded = { q: string; filter: MessageFilter; jump: string | null };
@@ -38,6 +38,55 @@ function merge(older: readonly MessageEntry[], newer: readonly MessageEntry[]): 
   const byId = new Map<string, MessageEntry>();
   for (const e of [...older, ...newer]) byId.set(e.id, e);
   return [...byId.values()].sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1));
+}
+
+
+/**
+ * A day header that is stuck at the top shows only while a message sits under it. When the day's last message has
+ * scrolled away, the header goes (the next day's header takes over), so no header ever shows over nothing.
+ */
+function updateDays(sc: HTMLElement) {
+  const head = sc.querySelector<HTMLElement>(".mv-head");
+  if (!head) return;
+  const edge = head.getBoundingClientRect().bottom;
+  for (const sec of sc.querySelectorAll<HTMLElement>(".mv-day")) {
+    const h = sec.firstElementChild as HTMLElement | null;
+    if (!h) continue;
+    const r = sec.getBoundingClientRect();
+    h.toggleAttribute("data-empty", r.top < edge && r.bottom - edge < h.offsetHeight + 6);
+  }
+}
+
+/**
+ * Scrolls to the newest message, then makes the first visible message start clean under the header instead of cut
+ * through. The few pixels that takes become room under the last message.
+ */
+function snapToBottom(sc: HTMLElement) {
+  const feed = sc.querySelector<HTMLElement>(".mv-feed");
+  const head = sc.querySelector<HTMLElement>(".mv-head");
+  if (!feed || !head) return;
+  feed.style.paddingBottom = "";
+  sc.scrollTop = sc.scrollHeight;
+  if (sc.scrollHeight <= sc.clientHeight + 4) return;
+  // A message the header (or the day label stuck under it) cuts through is pushed fully under it, so the first one
+  // that shows starts clean. Pushing can change which day label sticks, so look again, a few times at most.
+  let pad = 0;
+  for (let i = 0; i < 4; i++) {
+    updateDays(sc);
+    const top = head.getBoundingClientRect().bottom;
+    const stuck = [...sc.querySelectorAll<HTMLElement>(".mv-dayh")].find((h) => !h.hasAttribute("data-empty") && Math.abs(h.getBoundingClientRect().top - top) < 2);
+    const edge = top + (stuck?.offsetHeight ?? 0);
+    const cut = [...sc.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => {
+      const r = n.getBoundingClientRect();
+      return r.top < edge - 0.5 && r.bottom > edge + 0.5;
+    });
+    if (!cut) break;
+    const push = Math.ceil(cut.getBoundingClientRect().bottom - edge);
+    if (pad + push > sc.clientHeight / 2) break;
+    pad += push;
+    feed.style.paddingBottom = `${8 + pad}px`;
+    sc.scrollTop = sc.scrollHeight;
+  }
 }
 
 export function MessagesView({ data }: { data: MessagesData | null }) {
@@ -175,9 +224,20 @@ function Feed({ data }: { data: MessagesData }) {
     const grew = lastId !== lastSeen.current;
     lastSeen.current = lastId;
     // A newer entry (the room re-reads every few seconds) keeps a reader at the bottom where they were.
-    if (how === "bottom" || (how === "none" && grew && nearBottom.current)) sc.scrollTop = sc.scrollHeight;
+    if (how === "bottom" || (how === "none" && grew && nearBottom.current)) snapToBottom(sc);
     else if (how === "top") sc.scrollTop = 0;
     else if (how === "keep") sc.scrollTop = before.current.top + (sc.scrollHeight - before.current.h);
+    updateDays(sc);
+    if (how === "bottom") {
+      // Fonts and the panel's own size settle after the first paint: place the bottom again, only if the reader has not moved.
+      const again = () => {
+        if (!sc.isConnected || !nearBottom.current) return;
+        snapToBottom(sc);
+        updateDays(sc);
+      };
+      requestAnimationFrame(() => requestAnimationFrame(again));
+      void document.fonts?.ready.then(again);
+    }
     // A tall screen with few lines cannot scroll: fetch the older page so the user can reach it.
     if (sc.scrollHeight <= sc.clientHeight + 4 && page.nextBefore && !busy.current && !loaded.jump) {
       // Use this render's cursor: the older.current ref still points at the previous list until the next passive effect.
@@ -195,6 +255,7 @@ function Feed({ data }: { data: MessagesData }) {
       root.current?.setAttribute("data-scrolling", "");
       window.clearTimeout(calm);
       calm = window.setTimeout(() => root.current?.removeAttribute("data-scrolling"), 220);
+      updateDays(sc);
       nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
       if (nearBottom.current) remember(roomKey, { anchor: null });
       else {
@@ -394,19 +455,12 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
         return (
           <article key={e.id} className="mv-row" data-entry={e.id} data-ai={a.ai ? "" : undefined}>
             <span className="mv-av">
-              <Disc id={a.personId} name={a.name} initials={a.initials} tone={a.colorIndex} size="sm" />
+              <Disc id={a.personId} name={a.name} initials={a.initials} tone={a.colorIndex} size="sm" app={a.ai?.vendor} />
             </span>
             <div className="mv-rb">
               <div className="mv-top">
                 <span className="mv-name">
-                  <b>
-                    <Hl text={a.name} terms={terms} />
-                  </b>
-                  {a.ai ? (
-                    <span className="mv-ag" title={a.ai.machine ? `${a.ai.vendor} on ${a.ai.machine}` : a.ai.vendor}>
-                      · <Hl text={a.ai.vendor} terms={terms} />
-                    </span>
-                  ) : null}
+                  <AuthorTag who={a} avatar={false} />
                   {e.to ? (
                     <span className="mv-to">
                       to <Hl text={e.to} terms={terms} />
@@ -419,12 +473,13 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
                 <p className="mv-rp">
                   <span aria-hidden="true">↳ </span>
                   {e.parent.kind === "decision" || e.parent.kind === "task" ? (
-                    <Link href={`?view=${viewOf(e.parent.kind)}`} scroll={false} aria-label={`Open ${e.parent.kind} ${e.parent.ref}: ${e.parent.excerpt}`}>
-                      {e.parent.ref}: <Hl text={e.parent.excerpt} terms={terms} />
+                    <Link href={`?view=${viewOf(e.parent.kind)}`} scroll={false} aria-label={`Open ${e.parent.kind}: ${e.parent.author ?? "Someone"}: ${e.parent.excerpt}`}>
+                      <span>{e.parent.author ?? "Someone"}: </span>
+                      <Hl text={e.parent.excerpt} terms={terms} />
                     </Link>
                   ) : (
                     <>
-                      <span>{e.parent.author ?? e.parent.ref}: </span>
+                      <span>{e.parent.author ?? "Someone"}: </span>
                       <Hl text={e.parent.excerpt} terms={terms} />
                     </>
                   )}

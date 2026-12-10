@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { DiscStack, RoomIcon, ROOM_PLATES, StatusMark, useReducedMotion, useSpringy } from "@/ui";
 import type { HallwayRoom } from "@/lib/shell-api";
-import { PencilGlyph } from "./glyphs";
-import { LockGlyph } from "./glyphs";
+import { LockGlyph, PencilGlyph } from "./glyphs";
 
 const P = 1000; // perspective in px; keep in step with .hw-stage in hallway.css
 const STIFF = 125;
@@ -88,6 +87,8 @@ export function Ring({
   const drag = useRef<{ id: number; startX: number; from: number; moved: boolean } | null>(null);
   const wheel = useRef({ acc: 0, locked: false });
   const [target, setTarget] = useState(start); // the card the ring is turning to (unbounded integer)
+  const [menuFor, setMenuFor] = useState<string | null>(null); // the room whose "..." menu is open
+  const menuBtn = useRef<HTMLButtonElement | null>(null);
   const front = N ? ((target % N) + N) % N : 0;
 
   const draw = useCallback(() => {
@@ -117,10 +118,12 @@ export function Ring({
       const px = (sg * lerp(T.xs, ad) * base) / sc;
       const face = -sg * lerp(T.ang, ad);
       const wob = Math.max(-3, Math.min(3, v.current * 1.2));
-      c.style.transform = `translateX(${px.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${(face + wob).toFixed(2)}deg)`;
+      // The card itself only moves in depth; the turn shows on the photo alone, so names and text stay flat and readable.
+      c.style.transform = `translateX(${px.toFixed(1)}px) translateZ(${z.toFixed(1)}px)`;
+      c.style.setProperty("--face", `${(face + wob).toFixed(2)}deg`);
       // Only the front card and its two neighbours stay: cards further out would show a clipped name.
-      // On a phone the front card stands alone: neighbours fade out before they can show a clipped edge.
-      const op = wide ? 1 - smooth(1.55, 2.0, ad) : 1 - smooth(0.2, 0.7, ad);
+      // On a phone the front card shows a sliver of each neighbour at the edges; further cards fade out.
+      const op = wide ? 1 - smooth(1.55, 2.0, ad) : 1 - smooth(1.2, 1.7, ad);
       const side = ad < 0.05 ? "" : sg < 0 ? "l" : "r";
       if (c.dataset.side !== side) c.dataset.side = side;
       c.style.opacity = op.toFixed(3);
@@ -186,7 +189,10 @@ export function Ring({
     setTarget(start);
   }, [ids, start]);
 
-  const turn = (by: number) => setTarget((t) => t + by);
+  const turn = (by: number) => {
+    setMenuFor(null);
+    setTarget((t) => t + by);
+  };
   const nearest = (i: number) => {
     // The shortest way round to card i.
     const cur = Math.round(x.current);
@@ -333,20 +339,53 @@ export function Ring({
                       <span>{r.name}</span>
                     </h2>
                     {isFront && canManageIdentity && r.canManage ? (
-                      <button
-                        type="button"
-                        className="hw-change"
-                        aria-haspopup="dialog"
-                        aria-label={`Change icon or photo for ${r.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const card = (e.currentTarget as HTMLElement).closest<HTMLElement>(".hw-card");
-                          if (card) onChange(r, card);
+                      <span
+                        className="hw-menuwrap"
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape" && menuFor === r.id) {
+                            e.stopPropagation();
+                            setMenuFor(null);
+                            menuBtn.current?.focus();
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (menuFor === r.id && !e.currentTarget.contains(e.relatedTarget as Node | null)) setMenuFor(null);
                         }}
                       >
-                        <PencilGlyph /> Change
-                      </button>
-                  ) : null}
+                        <button
+                          ref={menuBtn}
+                          type="button"
+                          className="hw-change"
+                          aria-haspopup="menu"
+                          aria-expanded={menuFor === r.id}
+                          aria-label={`More for ${r.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMenuFor((cur) => (cur === r.id ? null : r.id));
+                          }}
+                        >
+                          <span aria-hidden="true">&hellip;</span>
+                        </button>
+                        {menuFor === r.id ? (
+                          <div className="hw-menu" role="menu" aria-label={`More for ${r.name}`}>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="hw-menuitem"
+                              autoFocus
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const card = (e.currentTarget as HTMLElement).closest<HTMLElement>(".hw-card");
+                                setMenuFor(null);
+                                if (card) onChange(r, card);
+                              }}
+                            >
+                              <PencilGlyph /> Change icon or photo
+                            </button>
+                          </div>
+                        ) : null}
+                      </span>
+                    ) : null}
                   </div>
                   <div className="hw-more" data-open={isFront}>
                     <div className="hw-more-in" inert={!isFront}>

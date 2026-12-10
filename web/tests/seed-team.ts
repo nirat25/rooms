@@ -166,8 +166,9 @@ export async function seedTeam(teamSlug: string, ownerEmail: string): Promise<Se
   day(5, 10);
   ok(await commands.decide(ctx, region.id, human(2), "fra"), "decide");
   day(2, 45);
-  const challenge = await post(main, human(3), { kind: "evidence", subtype: "claim", body: "Frankfurt capacity is sold out until March.", quote: "No new tenants before March." });
-  ok(await commands.linkItems(ctx, main.id, human(3), challenge.id, region.id, "contradicts"), "challenge");
+  // Dev's Cursor raises the challenge, so the reopen band reads "Dev Okonkwo via Cursor asks to reopen: ...".
+  const challenge = await post(main, ais[1]!, { kind: "evidence", subtype: "claim", body: "Frankfurt capacity is sold out until March.", quote: "Frankfurt takes no new tenants before March." });
+  ok(await commands.linkItems(ctx, main.id, ais[1]!, challenge.id, region.id, "contradicts"), "challenge");
 
   // A decision in another room, so the Leads log has rows from several rooms.
   day(11, 5);
@@ -202,13 +203,29 @@ export async function seedTeam(teamSlug: string, ownerEmail: string): Promise<Se
   ok(await commands.claimTask(ctx, done2.id, ais[3]!), "claim");
   day(7, 50);
   ok(await commands.completeTask(ctx, done2.id, ais[3]!), "done");
+  // More finished work, so the Done lane has more than it shows.
+  const finished: Array<[string, number, number]> = [
+    ["Rotate the sandbox keys", 12, 1],
+    ["Move the demo to the afternoon", 11, 2],
+    ["Write the FAQ from support tickets", 9, 0],
+    ["Pin the launch checklist", 5, 3],
+    ["Rebook two interview slots", 4, 2],
+  ];
+  for (const [title, d, who] of finished) {
+    day(d + 3, 5);
+    const x = await t(title);
+    ok(await commands.claimTask(ctx, x.id, human(who)), "claim");
+    day(d, 30);
+    ok(await commands.completeTask(ctx, x.id, human(who)), "done");
+  }
 
   // 120 messages across three weeks, from people and AIs, some replying to the decision.
   for (let i = 1; i <= 120; i++) {
     day(20 - Math.floor((i - 1) / 6), ((i - 1) % 6) * 7);
     const who = i % 3 === 0 ? ais[i % 4]! : human(i % 4);
     const parts = [LINES[(i * 7 + (i >> 3)) % LINES.length]!];
-    if (i % 15 === 0) parts.push(`cc @${people[0]!.name.split(" ")[0]}`);
+    // A mention goes to someone else, never to the author.
+    if (i % 15 === 0) parts.push(`cc @${people[(i % 4 + 1) % 4]!.name.split(" ")[0]}`);
     const draft: { kind: "message"; body: string; parentId?: string } = { kind: "message", body: parts.join(" ") };
     if (i % 8 === 0) draft.parentId = price.id;
     ok(await commands.postItem(ctx, main.id, who, draft), `message ${i}`);

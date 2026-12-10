@@ -1,49 +1,58 @@
-/* Tasks view: one list in status sections. Reading text sits on the solid sheet; glass only on the buttons. */
-.tk {
-  padding: 0 0 12px;
+/* Tasks view: a board of three lanes (Open, In progress, Done). Reading text sits on solid sheets; glass only on the buttons. */
+.tk,
+.rs-view[data-view-body="tasks"] {
+  padding: 0;
+  min-height: 100%;
+}
+.tk-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  min-height: 100%;
+}
+.tk-lane {
+  min-width: 0;
+  padding: 0 0 18px;
+  border-left: 1px solid var(--line);
+}
+.tk-lane:first-child {
+  border-left: 0;
+}
+.tk-lane[data-lane="done"] {
+  background: rgba(40, 32, 20, 0.025);
 }
 .tk-sec {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding: 18px 22px 6px;
-  font-size: var(--t-meta);
-  font-weight: 600;
-  color: var(--muted);
+  padding: 18px 22px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
 }
 .tk-sec .tk-ct {
-  font-weight: 400;
+  font-weight: 500;
+  color: var(--muted);
 }
 .tk-fold {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
+  display: block;
+  margin: 8px 22px 0;
+  padding: 4px 0;
   border-radius: 6px;
-}
-.tk-fold:hover {
+  font-size: 14px;
+  font-weight: 600;
   color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .tk-fold:focus-visible,
 .tk-row:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
-}
-.tk-chev {
-  flex: none;
-  align-self: center;
-  transition: transform 0.2s var(--ease);
-}
-.tk-fold[aria-expanded="true"] .tk-chev {
-  transform: rotate(180deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .tk-chev {
-    transition: none;
-  }
 }
 .tk-list {
   list-style: none;
@@ -52,22 +61,12 @@
 }
 .tk-row {
   display: grid;
-  /* One layout for every state: title, owner, age, action. The columns keep their width when a slot is empty. */
-  grid-template-columns: minmax(0, 1fr) 172px 136px 188px;
-  gap: 2px 14px;
-  align-items: center;
-  padding: 11px 22px;
+  gap: 3px;
+  padding: 12px 22px;
   border-top: 1px solid var(--line);
-}
-.tk-list > .tk-row:first-child {
-  border-top: 0;
-}
-.tk-main {
-  min-width: 0;
 }
 .tk-title {
   display: block;
-  margin: 0;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
@@ -75,36 +74,25 @@
 }
 .tk-note {
   display: block;
-  margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.tk-acts {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-}
-.tk-who {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  min-width: 0;
+.tk-meta {
+  margin-top: 4px;
   font-size: 14px;
-  white-space: nowrap;
 }
-.tk-who > span:not(.rm-disc) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.tk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 22px;
 }
 .tk-when {
   font-size: 13.5px;
   color: var(--muted);
-  white-space: nowrap;
 }
 /* Staleness lives here, in warm ink, not in a badge. */
 .tk-when[data-stale] {
@@ -115,11 +103,20 @@
   color: var(--muted);
   font-weight: 500;
 }
-.tk-row[data-done="true"] .tk-who {
-  color: var(--muted);
-}
 .tk-row[data-done="true"] .rm-disc {
-  opacity: 0.7;
+  opacity: 0.75;
+}
+/* Row actions: text beside the age, shown on hover or focus. Always shown where there is no hover (touch). */
+.tk-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px -8px -6px 0;
+}
+@media (hover: hover) {
+  .tk-row:not(:hover):not(:focus-within) .tk-acts {
+    opacity: 0;
+  }
 }
 .tk-none {
   margin: 0;
@@ -143,37 +140,28 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-@media (max-width: 920px) {
+@media (max-width: 999px) {
+  .tk-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tk-lane {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .tk-lane:first-child {
+    border-top: 0;
+  }
   .tk-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 11px 16px;
-  }
-  .tk-main {
-    grid-column: 1 / -1;
-  }
-  .tk-who {
-    justify-content: flex-start;
-    grid-column: 1;
-    margin-top: 4px;
-  }
-  .tk-acts {
-    order: 3;
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    margin-top: 6px;
-  }
-  .tk-acts:empty {
-    display: none;
-  }
-  .tk-when {
-    grid-column: 2;
-    margin-top: 4px;
-    text-align: right;
+    padding-left: 16px;
+    padding-right: 16px;
   }
   .tk-sec,
   .tk-none {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  .tk-fold {
+    margin-left: 16px;
   }
   .tk-msg {
     margin-left: 16px;

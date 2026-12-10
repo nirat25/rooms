@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { auditWorld, consentUrl, settle, type World } from "./audit-world";
+import { openChangeLook } from "./helpers";
 import { e2eStore } from "./seed-team";
 
 // The R4-T9 audit: accessibility (axe and keyboard), phone and tablet layouts, reduced motion, text contrast of
@@ -42,7 +43,7 @@ function screens(x: World): Screen[] {
       url: `/t/${x.team}`,
       kind: "hall",
       prepare: async (p) => {
-        await p.getByRole("button", { name: /Change icon or photo for/ }).click();
+        await openChangeLook(p);
         await expect(p.getByRole("dialog", { name: "Change icon and photo" })).toBeVisible();
       },
     },
@@ -205,9 +206,18 @@ test("keyboard: every flow is reachable, focus is visible, popovers return focus
   await expect(page.locator(".hw-cap")).not.toHaveText(before ?? "");
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator(".hw-cap")).toHaveText(before ?? "");
-  // The Change popover opens from the keyboard, traps Tab inside, and Escape returns focus to the button.
-  const change = page.getByRole("button", { name: /Change icon or photo for/ });
+  // The "..." menu opens from the keyboard and Escape closes it, returning focus to its button. Its one item
+  // opens the Change popover, which traps Tab inside, and Escape returns focus to the "..." button.
+  const change = page.getByRole("button", { name: /^More for/ });
   await change.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Change icon or photo" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  if (!(await change.evaluate((el) => el === document.activeElement))) problems.push("Card menu: Escape did not return focus to the button");
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Change icon and photo" });
   await expect(dialog).toBeVisible();
@@ -234,7 +244,10 @@ test("keyboard: every flow is reachable, focus is visible, popovers return focus
   await row.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/d=D-3/);
-  await expect(page.getByRole("heading", { name: "Which cloud region for EU data?" })).toBeFocused();
+  // Index and document sit side by side: the document shows and focus stays on the chosen row, so the arrow keys and Tab continue from there.
+  await expect(page.getByRole("heading", { name: "Which cloud region for EU data?" })).toBeVisible();
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute("aria-current", "true");
   check("decision detail", await tabWalk(page, 12));
   await page.getByRole("button", { name: "Keep the decision" }).focus();
   await page.keyboard.press("Enter");
@@ -449,7 +462,7 @@ test("reduced motion: the ring and the panel fade instead of moving, and no spri
   await page.locator(".hw-stage").focus();
   const ring = await distinctOverFrames(page, RING_SIGNATURE, 900, () => page.keyboard.press("ArrowRight"));
   if (ring > 2) problems.push(`ring: ${ring} different positions while turning (should jump once)`);
-  await page.getByRole("button", { name: /Change icon or photo for/ }).click();
+  await openChangeLook(page);
   await expect(page.getByRole("dialog", { name: "Change icon and photo" })).toBeVisible();
   problems.push(...(await movingProperties(page)).map((m) => `change popover: ${m}`));
   await page.keyboard.press("Escape");
@@ -473,8 +486,10 @@ test("reduced motion: the ring and the panel fade instead of moving, and no spri
   await page.keyboard.press("Escape");
   await page.goto(`${main}?view=decisions&d=D-1`);
   await settle(page, "room");
-  await page.locator(".dv-ev summary").click();
-  problems.push(...(await movingProperties(page)).map((m) => `evidence fold: ${m}`));
+  // Evidence is open by default now, so there is no fold. Picking another decision in the index must not move anything.
+  await page.locator('[data-item-ref="D-2"] button').click();
+  await expect(page.getByRole("heading", { name: "Offer an annual plan?" })).toBeVisible();
+  problems.push(...(await movingProperties(page)).map((m) => `decision switch: ${m}`));
   await page.goto(`${main}?view=tasks`);
   await settle(page, "room");
   const fold = page.locator(".tk-fold").first();
@@ -651,7 +666,7 @@ test("glass contrast: text on glass is at least 4.5:1 over all 12 photos, the co
     await page.keyboard.press("ArrowRight");
     await page.waitForTimeout(900);
   }
-  await page.getByRole("button", { name: /Change icon or photo for/ }).click();
+  await openChangeLook(page);
   await page.waitForTimeout(500);
   note("hallway change popover", await contrast(page, [".lg-pop-shell"]));
   await page.keyboard.press("Escape");

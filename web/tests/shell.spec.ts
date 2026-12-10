@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { createRoom, createTeam, openPeople, signUp, uid } from "./helpers";
+import { createRoom, createTeam, openChangeLook, openPeople, signUp, uid } from "./helpers";
 
 // The room shell: hallway ring, room, views in the URL, people popover, people-only rooms.
 // Set SHELL_SHOTS=1 to write screenshots to test-results/shell/.
@@ -60,7 +60,7 @@ test("hallway ring, room shell, views in the URL, people popover, people-only ro
   await expect(page.locator(".hw-card")).toHaveCount(2);
 
   // Change icon and photo on the front card.
-  await page.getByRole("button", { name: /Change icon or photo for/ }).click();
+  await openChangeLook(page);
   const change = page.getByRole("dialog", { name: "Change icon and photo" });
   await expect(change).toBeVisible();
   await expect(change.getByRole("radio", { name: "Black" })).toBeVisible();
@@ -87,7 +87,7 @@ test("hallway ring, room shell, views in the URL, people popover, people-only ro
   await page.getByRole("radio", { name: /Tasks/ }).click();
   await expect(page).toHaveURL(/view=tasks/);
   await expect(page.getByRole("heading", { name: "Tasks", level: 2 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Unclaimed/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Open/ })).toBeVisible();
   await shot(page, "room-tasks-1440");
   await page.getByRole("radio", { name: /Tasks/ }).focus();
   await page.keyboard.press("ArrowRight");

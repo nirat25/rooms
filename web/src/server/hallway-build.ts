@@ -2,6 +2,7 @@
 // so tests can run them on the memory store. `hallway.ts` adds the signed-in person.
 import {
   canManageTeam,
+  decisionLog,
   decisions as decisionRules,
   isPeopleOnly,
   type Agent,
@@ -194,13 +195,19 @@ export async function buildRoomShell(store: Store, teamSlug: string, roomSlug: s
   const items = await store.listItems(room.id);
   const hall = await makeRoom(c, room, items);
   const memberIds = new Set(hall.people.map((p) => p.id));
+  // Each tab shows the total of what its view lists. A people-only room lists the decision log across rooms.
+  let decisionTotal = items.filter((i) => i.kind === "decision").length;
+  if (hall.peopleOnly) {
+    const log = await decisionLog(store, { type: "person", personId: viewer.id });
+    decisionTotal = log.ok ? log.value.length : 0;
+  }
   return {
     team: { slug: team.slug, name: team.name },
     room: hall,
     viewer: disc(c.dir, viewer),
     counts: {
-      decisions: hall.openDecisions,
-      tasks: hall.openTasks,
+      decisions: decisionTotal,
+      tasks: items.filter((i) => i.kind === "task").length,
       messages: items.filter((i) => i.kind === "message").length,
     },
     waiting: {

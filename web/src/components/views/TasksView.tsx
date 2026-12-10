@@ -2,9 +2,9 @@
 
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Disc, useReducedMotion } from "@/ui";
+import { AuthorTag, useReducedMotion } from "@/ui";
 import { claimTaskAction, completeTaskAction, releaseTaskAction, type FormState } from "@/server/actions";
-import type { Actor, TaskCard, TasksData } from "@/server/view-types";
+import type { TaskCard, TasksData } from "@/server/view-types";
 import "./tasks/tasks.css";
 
 type Kind = "claim" | "release" | "complete";
@@ -16,26 +16,20 @@ const ACTIONS: Record<Kind, (prev: FormState, fd: FormData) => Promise<FormState
 
 const dm = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${days(n)} ago`);
+/** The Done lane shows its latest few; the rest sit behind "Show all". */
+const DONE_SHOWN = 5;
 
+/** One age phrase per state: "Opened 16 days ago", "Started 2 days ago", "Done 8 Dec". A quiet claim adds how long it has been quiet. */
 function whenText(t: TaskCard): string {
-  if (t.stale) return `${days(t.ageDays)}, no update`;
-  if (t.status === "done") return t.doneAt ? dm(t.doneAt) : "";
-  if (t.status === "claimed") return t.claimedAt ? `Since ${dm(t.claimedAt)}` : "";
-  return t.ageDays === 0 ? "Open today" : `Open ${days(t.ageDays)}`;
-}
-
-function Who({ a }: { a: Actor }) {
-  return (
-    <>
-      <Disc initials={a.initials} tone={a.colorIndex} id={a.personId} size="sm" />
-      <span title={a.ai ? `${a.name} with ${a.ai.vendor} on ${a.ai.machine}` : a.name}>{a.text}</span>
-    </>
-  );
+  if (t.status === "done") return t.doneAt ? `Done ${dm(t.doneAt)}` : "Done";
+  if (t.status === "claimed") return `Started ${ago(t.ageDays)}${t.stale ? ` · no update in ${days(t.quietDays)}` : ""}`;
+  return `Opened ${ago(t.ageDays)}`;
 }
 
 function Act({ label, task, pending, onRun }: { label: string; task: TaskCard; pending: boolean; onRun: () => void }) {
   return (
-    <button type="button" className="rm-act" aria-disabled={pending || undefined} aria-label={`${label}: ${task.title}`} onClick={pending ? undefined : onRun}>
+    <button type="button" className="rm-act rm-act-text" aria-disabled={pending || undefined} aria-label={`${label}: ${task.title}`} onClick={pending ? undefined : onRun}>
       {label}
     </button>
   );
@@ -67,10 +61,11 @@ export function TasksView({ data }: { data: TasksData }) {
       next.set(id, r);
       const was = rects.current.get(id);
       if (!was || typeof row.animate !== "function") return;
+      const dx = was.left - r.left;
       const dy = was.top - r.top;
-      if (Math.abs(dy) < 2) return;
+      if (Math.abs(dy) < 2 && Math.abs(dx) < 2) return;
       if (reduced) row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
-      else row.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.3,1.35,.5,1)" });
+      else row.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.3,1.35,.5,1)" });
     });
     rects.current = next;
     const f = focusRef.current;
@@ -116,54 +111,49 @@ export function TasksView({ data }: { data: TasksData }) {
         </p>
       ) : null}
       {all.length === 0 ? <p className="tk-none">No tasks yet.</p> : null}
-      {data.sections.map((s) => {
-        if (s.count === 0 && s.key !== "unclaimed") return null;
-        const folded = s.folded && !doneOpen;
-        return (
-          <section key={s.key} aria-label={s.title}>
-            <h3 className="tk-sec">
-              {s.folded ? (
-                <button type="button" className="tk-fold" data-fold="" aria-expanded={!folded} onClick={() => setDoneOpen((o) => !o)}>
-                  {s.title}
-                  <span className="tk-ct">{s.count}</span>
-                  <svg className="tk-chev" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="m5 7.5 5 5 5-5" />
-                  </svg>
-                </button>
-              ) : (
-                <>
-                  {s.title}
-                  <span className="tk-ct">{s.count}</span>
-                </>
-              )}
-            </h3>
-            {s.count === 0 && all.length > 0 ? <p className="tk-none">Nothing unclaimed.</p> : null}
-            {folded ? null : (
+      <div className="tk-board">
+        {data.sections.map((s) => {
+          const shown = s.folded && !doneOpen ? s.tasks.slice(0, DONE_SHOWN) : s.tasks;
+          const more = s.folded && s.tasks.length > DONE_SHOWN;
+          return (
+            <section key={s.key} aria-label={s.title} className="tk-lane" data-lane={s.key}>
+              <h3 className="tk-sec">
+                {s.title}
+                <span className="tk-ct">{s.count}</span>
+              </h3>
+              {s.count === 0 ? <p className="tk-none">{s.key === "unclaimed" ? "Nothing open." : s.key === "progress" ? "Nothing in progress." : "Nothing done yet."}</p> : null}
               <ul className="tk-list">
-                {s.tasks.map((t) => (
+                {shown.map((t) => (
                   <li key={t.id} className="tk-row" data-task-id={t.id} data-item-ref={t.ref} data-done={t.status === "done"} tabIndex={-1}>
-                    <div className="tk-main">
-                      <span className="tk-title">{t.title}</span>
-                      {t.note ? <span className="tk-note">{t.note}</span> : null}
-                    </div>
-                    <div className="tk-who">{t.holder ? <Who a={t.holder} /> : null}</div>
-                    <div className="tk-when" data-stale={t.stale || undefined}>
-                      {whenText(t)}
-                    </div>
-                    <div className="tk-acts">
-                      {t.status === "open" && t.can.claim ? (
-                        <Act label="Claim" task={t} pending={pending} onRun={() => run("claim", t)} />
-                      ) : null}
-                      {t.status === "claimed" && t.can.complete ? <Act label="Mark done" task={t} pending={pending} onRun={() => run("complete", t)} /> : null}
-                      {t.status === "claimed" && t.can.release ? <Act label="Release" task={t} pending={pending} onRun={() => run("release", t)} /> : null}
+                    <span className="tk-title">{t.title}</span>
+                    {t.note ? <span className="tk-note">{t.note}</span> : null}
+                    {t.status !== "open" ? (
+                      <div className="tk-meta">
+                        <AuthorTag who={t.holder ?? t.createdBy} />
+                      </div>
+                    ) : null}
+                    <div className="tk-foot">
+                      <span className="tk-when" data-stale={t.stale || undefined}>
+                        {whenText(t)}
+                      </span>
+                      <span className="tk-acts">
+                        {t.status === "open" && t.can.claim ? <Act label="Claim" task={t} pending={pending} onRun={() => run("claim", t)} /> : null}
+                        {t.status === "claimed" && t.can.complete ? <Act label="Mark done" task={t} pending={pending} onRun={() => run("complete", t)} /> : null}
+                        {t.status === "claimed" && t.can.release ? <Act label="Release" task={t} pending={pending} onRun={() => run("release", t)} /> : null}
+                      </span>
                     </div>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-        );
-      })}
+              {more ? (
+                <button type="button" className="tk-fold" data-fold="" aria-expanded={doneOpen} onClick={() => setDoneOpen((o) => !o)}>
+                  {doneOpen ? "Show fewer" : `Show all ${s.count}`}
+                </button>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

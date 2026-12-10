@@ -3,7 +3,7 @@
 import "./shell.css";
 import { useActionState, useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Disc, DiscStack, GlassButton, GlassPopover, GlassSwitcher, Panel, RoomIcon, ROOM_PLATES } from "@/ui";
+import { AppMark, Disc, DiscStack, GlassButton, GlassPopover, GlassSwitcher, Panel, RoomIcon, ROOM_PLATES } from "@/ui";
 import { ActionForm, Messages } from "@/components/ActionForm";
 import { ReadLinkForm } from "@/components/ReadLinkForm";
 import { quietButtonClass, inputClass } from "@/components/ui";
@@ -18,10 +18,11 @@ type FormAction = (fd: FormData) => Promise<void>;
 
 const noopSub = () => () => {};
 
-const VIEWS: Array<{ key: ViewKey; label: string; width: string }> = [
-  { key: "decisions", label: "Decisions", width: "var(--pw-decisions)" },
-  { key: "tasks", label: "Tasks", width: "var(--pw-tasks)" },
-  { key: "messages", label: "Messages", width: "var(--pw-messages)" },
+/** Each view has its own furniture in the room: a decision document with its index, a wide task board, a tall thread docked right. */
+const VIEWS: Array<{ key: ViewKey; label: string; width: string; height?: string; placement: "center" | "end" }> = [
+  { key: "decisions", label: "Decisions", width: "var(--pw-decisions)", height: "100%", placement: "center" },
+  { key: "tasks", label: "Tasks", width: "var(--pw-tasks)", height: "100%", placement: "center" },
+  { key: "messages", label: "Messages", width: "var(--pw-messages)", height: "100%", placement: "end" },
 ];
 
 const parseView = (v: string | null): ViewKey => (v === "tasks" || v === "messages" ? v : "decisions");
@@ -72,11 +73,15 @@ export function RoomShell({
 
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
   const items = VIEWS.map((v) => ({ value: v.key, label: v.label, count: shell.counts[v.key], waitingOnYou: v.key !== "tasks" && shell.waiting[v.key] > 0, hideMarker: v.key === view })); // red dot: someone waits on you. Held tasks show a plain count
+  // The caption repeats the tab's number in words, so the two always agree.
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const capFor = (k: ViewKey) =>
-    room.peopleOnly && k === "decisions" ? "All rooms, newest first" : k === "messages" ? `${shell.counts.messages} in all` : `${shell.counts[k]} open`;
-  // A people-only room names its panels for what they hold: the log across rooms, and notes.
-  const titleFor = (k: ViewKey, label: string) => (room.peopleOnly ? (k === "decisions" ? "Decision log" : k === "messages" ? "Notes" : label) : label);
-  const peopleLabel = `${room.people.length} ${room.people.length === 1 ? "person" : "people"}`;
+    k === "decisions" ? plural(shell.counts.decisions, "decision", "decisions") : k === "tasks" ? plural(shell.counts.tasks, "task", "tasks") : plural(shell.counts.messages, room.peopleOnly ? "note" : "message", room.peopleOnly ? "notes" : "messages");
+  // A people-only room names its panels for what they hold: decisions from every room, and notes.
+  const titleFor = (k: ViewKey, label: string) => (room.peopleOnly ? (k === "decisions" ? "Decisions from every room" : k === "messages" ? "Notes" : label) : label);
+  // The ledger is a table: it keeps its own width and grows with its rows.
+  const ledger = room.peopleOnly && view === "decisions";
+  const peopleWord = room.people.length === 1 ? "person" : "people";
 
   return (
     <main className="rs-root" data-ready={ready || undefined} data-people-only={room.peopleOnly || undefined}>
@@ -115,14 +120,25 @@ export function RoomShell({
             <span aria-hidden="true" className="rs-discs">
               <DiscStack people={room.people.map(toDisc)} size="md" ring="var(--sheet)" />
             </span>
-            <span className="rs-pc">{peopleLabel}</span>
+            <span className="rs-pc">
+              {room.people.length}
+              <span className="rs-pc-w"> {peopleWord}</span>
+            </span>
             <span className="sr-only">. Show who is in this room</span>
           </button>
         </span>
       </header>
 
       <div className="rs-stage">
-        <Panel viewKey={view} width={active.width} minHeight="62%" fade={view !== "messages"} title={titleFor(active.key, active.label)} caption={capFor(active.key)}>
+        <Panel
+          viewKey={ledger ? "ledger" : view}
+          width={ledger ? "var(--pw-ledger)" : active.width}
+          {...(ledger ? { minHeight: "56%" } : { height: active.height })}
+          placement={active.placement}
+          fade={view !== "messages"}
+          title={titleFor(active.key, active.label)}
+          caption={capFor(active.key)}
+        >
           <div className="rs-view" data-view-body={view}>
             {views[view]}
           </div>
@@ -177,7 +193,13 @@ function PeopleSheet({
                 {p.id === shell.viewer.id ? <span className="rs-you"> (you)</span> : null}
               </span>
               {p.ais.length ? (
-                <span className="rs-ais">{p.ais.map((a) => (a.machine ? `${a.vendor} on ${a.machine}` : a.vendor)).join(", ")}</span>
+                <span className="rs-ais">
+                  {p.ais.map((a, i) => (
+                    <span key={`${a.vendor}-${i}`} className="rs-ai">
+                      <AppMark app={a.vendor} /> {a.machine ? `${a.vendor} on ${a.machine}` : a.vendor}
+                    </span>
+                  ))}
+                </span>
               ) : (
                 <span className="rs-ais">
                   No AI connected

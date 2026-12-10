@@ -42,6 +42,10 @@
   font-weight: 600;
   color: var(--muted);
 }
+/* A stuck header whose day has no message left under it steps aside, so none ever shows over nothing. */
+.mv-dayh[data-empty] {
+  visibility: hidden;
+}
 /* Lines that scroll under the day header fade out instead of being cut mid-letter. */
 .mv-dayh::after {
   content: "";
@@ -93,9 +97,27 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.mv-name b {
+.mv-name .rm-author {
+  flex: none;
+}
+.mv-name .rm-author-n {
+  flex-wrap: nowrap;
+}
+.mv-name .rm-author-n b {
   flex: none;
   font-weight: 700;
+}
+/* The search field sits on the panel: flat, with no shadow of its own at rest. */
+.mv .lg-search {
+  box-shadow: none;
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid rgba(40, 32, 20, 0.18);
+}
+.mv .lg-search:focus-within {
+  box-shadow: 0 0 0 3px rgba(27, 25, 21, 0.08);
+  border-color: rgba(40, 32, 20, 0.34);
 }
 .mv-ag,
 .mv-to {

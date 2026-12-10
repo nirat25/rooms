@@ -43,11 +43,15 @@
   --t-item: 17px;
   --t-meta: 14px;
 
-  /* Panel width per view (the panel keeps a size per view and morphs between them) */
-  --pw-decisions: min(840px, calc(100vw - 48px));
-  --pw-tasks: min(860px, calc(100vw - 48px));
-  --pw-messages: min(680px, calc(100vw - 48px));
-  --pw-leads: min(760px, calc(100vw - 48px));
+  /* Panel geometry per view (the panel keeps a rectangle per view and morphs between them) */
+  --pw-decisions: min(840px, calc(100vw - 48px)); /* narrow: one decision at a time */
+  --pw-tasks: min(860px, calc(100vw - 48px)); /* narrow: lanes stack */
+  --pw-messages: max(min(620px, 46vw), min(520px, calc(100vw - 48px)));
+  --pw-ledger: min(1000px, calc(100vw - 48px));
+  --pw-leads: var(--pw-ledger);
+
+  --stage-top: 76px;
+  --stage-bottom: 96px;
 
   /* Motion. The spring numbers match the TypeScript constants in src/ui/motion.ts. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -57,11 +61,31 @@
   --dur-panel: 420ms;
   --dur-fade: 160ms;
 
-  --stage-top: clamp(150px, 13.7vw, 236px);
-
   /* Existing page names, kept so current pages follow the tokens */
   --background: #fafaf9;
   --foreground: var(--ink);
+}
+
+@media (min-width: 1000px) {
+  :root {
+    --pw-tasks: min(1320px, calc(100vw - 96px));
+  }
+}
+@media (min-width: 1100px) {
+  :root {
+    --pw-decisions: min(1180px, calc(100vw - 96px));
+    --pw-ledger: min(1040px, calc(100vw - 96px));
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --pw-decisions: 100vw;
+    --pw-tasks: 100vw;
+    --pw-messages: 100vw;
+    --pw-ledger: 100vw;
+    --stage-top: 64px;
+    --stage-bottom: 88px;
+  }
 }
 
 /* Dark tokens: not designed yet. Add `.dark { ... }` overrides here when the dark pass starts. */

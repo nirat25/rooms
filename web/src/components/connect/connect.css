@@ -42,10 +42,10 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--sheet);
+  background: rgba(40, 32, 20, 0.08);
+  color: var(--ink);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .cn-quiet {
   margin: 8px 0;
@@ -253,7 +253,7 @@ fieldset:disabled .cn-choice {
 .cn-steps {
   margin: 0 0 12px;
   padding-left: 22px;
-  list-style: decimal;
+  list-style: lower-alpha; /* a, b, c: the heading already says step 3, so no second "1." list under it */
   display: grid;
   gap: 12px;
   font-size: var(--t-item);

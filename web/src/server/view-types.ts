@@ -71,7 +71,7 @@ export interface DecisionCard {
   /** Where the card belongs: "open" (open or reopened), "reopen" (decided and challenged), "decided". */
   group: "open" | "reopen" | "decided";
   status: "open" | "decided" | "reopened";
-  /** Words for the status: "Open question", "Reopened", "Settled", "Rethink proposed". */
+  /** Words for the status: "Open", "Reopened", "Decided", "Rethink proposed". */
   statusLabel: string;
   proposedBy: Actor;
   createdAt: string;
@@ -94,7 +94,7 @@ export interface DecisionLogRow {
   ref: string;
   decisionId: string;
   title: string;
-  /** "Open question", "Settled", "Reopened" or "Rethink proposed". */
+  /** "Open", "Decided", "Reopened" or "Rethink proposed". */
   statusLabel: string;
   status: "open" | "decided" | "reopened" | "rethink proposed";
   room: { id: string; name: string; slug: string; teamSlug: string; archived: boolean };
@@ -115,7 +115,7 @@ export interface DecisionLogRow {
 export interface DecisionsData {
   team: { slug: string; name: string };
   room: { id: string; slug: string; name: string; peopleOnly: boolean };
-  viewer: { personId: string; name: string };
+  viewer: { personId: string; name: string; initials: string; colorIndex: number };
   /** False when the room is archived: show everything, offer no actions. */
   canAct: boolean;
   /** Open and reopened decisions, newest first. */
@@ -147,6 +147,8 @@ export interface TaskCard {
   ageDays: number;
   /** Claimed and older than the stale limit: anyone may release it. */
   stale: boolean;
+  /** Days since the task last changed. */
+  quietDays: number;
   /** Decisions this task implements or is about. */
   about: Array<{ id: string; ref: string; title: string }>;
   can: { claim: boolean; release: boolean; complete: boolean };
@@ -154,7 +156,7 @@ export interface TaskCard {
 
 export interface TaskSection {
   key: "unclaimed" | "progress" | "done";
-  /** "Unclaimed", "In progress", "Done". */
+  /** "Open", "In progress", "Done". */
   title: string;
   count: number;
   /** The section starts folded (Done). */
@@ -165,7 +167,7 @@ export interface TaskSection {
 export interface TasksData {
   team: { slug: string; name: string };
   room: { id: string; slug: string; name: string; peopleOnly: boolean };
-  viewer: { personId: string; name: string };
+  viewer: { personId: string; name: string; initials: string; colorIndex: number };
   canAct: boolean;
   /** Always three sections in this order: unclaimed, progress, done. */
   sections: TaskSection[];
@@ -196,7 +198,7 @@ export interface MessageEntry {
   to?: string;
   mentionsYou: boolean;
   /** What this message is a reply to (a message or any item). */
-  parent?: { id: string; ref: string; kind: ItemRef["kind"]; excerpt: string; author?: string };
+  parent?: { id: string; ref: string; kind: ItemRef["kind"]; excerpt: string; /** Name of the person who wrote the parent. */ author?: string };
   /** Items this entry links to (a system line points at its decision or task). */
   items: ItemRef[];
 }
@@ -204,7 +206,7 @@ export interface MessageEntry {
 export interface MessagesData {
   team: { slug: string; name: string };
   room: { id: string; slug: string; name: string; peopleOnly: boolean };
-  viewer: { personId: string; name: string };
+  viewer: { personId: string; name: string; initials: string; colorIndex: number };
   canPost: boolean;
   /** Echo of the request. */
   query: { q: string; filter: MessageFilter; before: string | null; after: string | null; jump: string | null };

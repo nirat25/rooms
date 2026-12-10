@@ -131,7 +131,7 @@ async function openRoom(store: Store, teamSlug: string, roomSlug: string, viewer
 const roomHead = (c: RoomContext) => ({
   team: { slug: c.team.slug, name: c.team.name },
   room: { id: c.room.id, slug: c.room.slug, name: c.room.name, peopleOnly: isPeopleOnly(c.room) },
-  viewer: { personId: c.viewer.id, name: c.viewer.name },
+  viewer: { personId: c.viewer.id, name: c.viewer.name, initials: c.person(c.viewer.id).initials, colorIndex: c.person(c.viewer.id).colorIndex },
 });
 
 const itemTitle = (i: Item): string =>
@@ -179,7 +179,7 @@ function evidenceView(c: RoomContext, e: EvidenceItem): EvidenceView {
 }
 
 export const statusLabel = (status: "open" | "decided" | "reopened" | "rethink proposed"): string =>
-  status === "open" ? "Open question" : status === "reopened" ? "Reopened" : status === "decided" ? "Settled" : "Rethink proposed";
+  status === "open" ? "Open" : status === "reopened" ? "Reopened" : status === "decided" ? "Decided" : "Rethink proposed";
 
 function decisionCard(c: RoomContext, d: DecisionItem): DecisionCard {
   const memberIds = c.members.map((m) => m.id);
@@ -384,6 +384,7 @@ export async function buildTasks(
       ...(t.doneAt ? { doneAt: t.doneAt } : {}),
       ageDays: age(t.status === "done" ? t.doneAt! : t.status === "claimed" ? t.claim!.at : t.createdAt),
       stale,
+      quietDays: age(t.updatedAt),
       about,
       can: {
         claim: c.canAct && t.status === "open",
@@ -405,7 +406,7 @@ export async function buildTasks(
     ...roomHead(c),
     canAct: c.canAct,
     sections: [
-      section("unclaimed", "Unclaimed", tasks.filter((t) => t.status === "open").sort((a, b) => a.number - b.number), false),
+      section("unclaimed", "Open", tasks.filter((t) => t.status === "open").sort((a, b) => a.number - b.number), false),
       section("progress", "In progress", tasks.filter((t) => t.status === "claimed").sort((a, b) => (a.claim!.at < b.claim!.at ? -1 : a.claim!.at > b.claim!.at ? 1 : a.number - b.number)), false),
       section("done", "Done", tasks.filter((t) => t.status === "done").sort((a, b) => (a.doneAt! < b.doneAt! ? 1 : a.doneAt! > b.doneAt! ? -1 : b.number - a.number)), true),
     ],
@@ -493,7 +494,7 @@ export async function buildMessages(
           ref: itemRef(parentItem),
           kind: parentItem.kind,
           excerpt: parentItem.kind === "message" ? clip(parentItem.body) : itemTitle(parentItem),
-          ...(parentItem.kind === "message" ? { author: c.actor(parentItem.author).text } : {}),
+          author: c.person(parentItem.author.personId).name,
         }
       : undefined;
     const linked = c.links

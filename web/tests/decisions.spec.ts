@@ -89,73 +89,80 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await tool(request, samToken, "room_challenge", { room: roomSlug, target: "D-1", body: "Churn reached 4.6% in the Q4 export.", subtype: "claim" });
   await tool(request, samToken, "room_decide", { room: roomSlug, decision: "D-2", action: "agree" });
 
-  // ---------- Dev: list ----------
+  // ---------- Dev: index and document ----------
   await dev.goto(`/t/${team}/r/${roomSlug}`);
   await expect(dev.locator(".rs-root[data-ready]")).toBeVisible();
-  const list = dev.locator(".dv-list");
-  await expect(list.getByRole("heading", { name: "Waiting on you" })).toBeVisible();
-  await expect(list.getByRole("heading", { name: "Waiting on you" })).toHaveCount(1);
+  const list = dev.getByRole("navigation", { name: "Decisions" });
   // Both decisions wait on Dev: the reopen request (D-1) and the open question with no stance from him (D-2).
+  await expect(list.locator("li")).toHaveCount(2);
   await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("How should Pro be priced?");
-  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Revisit 26 Feb 2027 if churn passes 4%");
-  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Raised by Sam Owner · Claude Code");
+  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Waiting on you");
+  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Usage-based");
   await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Offer an annual plan?");
+  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Waiting on you");
+  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Raised by Sam Owner");
   await expect(switcherTab(dev, "Decisions")).toHaveAttribute("aria-label", /waiting on you/);
+  // The tab shows the total, the same number as the index.
+  await expect(switcherTab(dev, "Decisions")).toHaveAttribute("aria-label", /Decisions \(2\)/);
+  // With nothing chosen the document shows the first decision that waits on you.
+  await expect(dev.getByRole("heading", { name: "Offer an annual plan?" })).toBeVisible();
+  await expect(dev.locator('[data-item-ref="D-2"] button')).toHaveAttribute("aria-current", "true");
   await shot(dev, "list-1440");
 
-  // ---------- Dev: detail ----------
+  // ---------- Dev: stance ----------
   await dev.locator('[data-item-ref="D-2"] button').click();
   await expect(dev).toHaveURL(/view=decisions&d=D-2/);
-  await expect(dev.getByRole("heading", { name: "Offer an annual plan?" })).toBeFocused();
-  await expect(dev.locator(".dv-frac")).toHaveText(/\d of 2/);
-  await expect(dev.locator(".dv-stand")).toContainText("Sam Owner agreed via Claude Code");
+  await expect(dev.getByRole("heading", { name: "Offer an annual plan?" })).toBeVisible();
+  await expect(dev.locator(".dv-stand")).toContainText("Sam Owner");
+  await expect(dev.locator(".dv-stand")).toContainText("Claude Code");
+  await expect(dev.locator(".dv-stand")).toContainText("agreed");
   await expect(dev.getByRole("group", { name: "Where do you stand?" })).toBeVisible();
-  // Nothing is selected until Dev chooses.
+  // Your own row comes first and holds the choices. Nothing is selected until Dev chooses.
+  await expect(dev.locator(".dv-stand li").first()).toHaveAttribute("data-you", "");
   await expect(dev.getByRole("button", { name: "Agree", exact: true })).toHaveAttribute("aria-pressed", "false");
   await shot(dev, "detail-before-1440");
   await dev.getByRole("button", { name: "I have a concern" }).click();
-  await expect(dev.getByText("You have a concern")).toBeVisible();
+  await expect(dev.locator(".dv-you")).toContainText("You have a concern");
   const change = dev.getByRole("button", { name: "Change" });
   await expect(change).toBeFocused();
-  await expect(dev.locator(".dv-stand").getByText("Dev Member").first()).toBeVisible();
-  await expect(dev.locator(".dv-stand")).toContainText("Dev Member has a concern");
   await shot(dev, "detail-after-1440");
   // Change to Agree, then clear with Not yet.
   await change.click();
   await dev.getByRole("button", { name: "Agree", exact: true }).click();
-  await expect(dev.getByText("You agreed")).toBeVisible();
+  await expect(dev.locator(".dv-you")).toContainText("You agreed");
   await dev.getByRole("button", { name: "Change" }).click();
   await dev.getByRole("button", { name: "Not yet" }).click();
   await expect(dev.getByRole("group", { name: "Where do you stand?" })).toBeVisible();
-  await expect(dev.locator(".dv-stand")).not.toContainText("Dev Member");
+  await expect(dev.locator(".dv-you")).not.toContainText("You agreed");
   // Agree for good: "Waiting on you" leaves the switcher once the reopen request is also answered (below).
   await dev.getByRole("button", { name: "Agree", exact: true }).click();
-  await expect(dev.getByText("You agreed")).toBeVisible();
+  await expect(dev.locator(".dv-you")).toContainText("You agreed");
 
   // ---------- Dev: reopen request on D-1 ----------
-  await dev.getByRole("button", { name: /^Previous decision/ }).click();
+  await dev.locator('[data-item-ref="D-1"] button').click();
   await expect(dev).toHaveURL(/d=D-1/);
-  await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeFocused();
-  // Focus moved to the title for screen readers, but no ring is drawn around a heading.
-  expect(await dev.getByRole("heading", { name: "How should Pro be priced?" }).evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
+  await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeVisible();
   const banner = dev.getByRole("group", { name: "Reopen request" });
   await expect(banner).toContainText("Waiting on you");
-  await expect(banner).toContainText("Churn reached 4.6% in the Q4 export.");
+  // The band says who raised it and quotes the reason.
+  await expect(banner).toContainText("Sam Owner via Claude Code asks to reopen: Churn reached 4.6% in the Q4 export.");
   // Options: chosen and cut with a reason.
   const opts = dev.locator(".dv-opts");
   await expect(opts.locator("li").nth(0)).toContainText("Chosen");
   await expect(opts.locator("li").nth(1)).toContainText("Cut");
   await expect(opts.locator("li").nth(1)).toContainText("Hides the cost of heavy teams.");
-  // Evidence: green For, red Against, words and colour.
+  // Evidence is open by default, in two columns, with neutral counts and neutral ink (no green or red).
   const ev = dev.locator(".dv-ev");
-  await expect(ev.locator("summary")).toContainText("Evidence: 2 for, 1 against");
-  await ev.locator("summary").click();
+  await expect(ev.locator("h4")).toContainText("2 for · 1 against");
   await expect(ev.getByText("We only want to pay for active seats.")).toBeVisible();
   await expect(ev.getByText("Customer call 3 Dec")).toBeVisible();
   const colour = (sel: string) => ev.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
-  expect(await colour("h4.dv-for")).toBe("rgb(43, 106, 70)");
-  expect(await colour("h4.dv-against")).toBe("rgb(194, 55, 31)");
-  await expect(ev.locator("li.dv-quote[data-kind=against]")).toContainText("Churn reached 4.6%");
+  const ink = await colour(".dv-evcol h5");
+  expect(await ev.locator(".dv-evcol h5").nth(1).evaluate((el) => getComputedStyle(el).color)).toBe(ink);
+  expect(ink).not.toBe("rgb(43, 106, 70)");
+  expect(ink).not.toBe("rgb(194, 55, 31)");
+  await expect(ev.locator(".dv-evcol").nth(1)).toContainText("Churn reached 4.6%");
+  await expect(ev.locator(".dv-evcol").nth(0)).toContainText("Customer call 3 Dec");
   await shot(dev, "detail-reopen-1440");
   await banner.getByRole("button", { name: "Keep the decision" }).click();
   await expect(dev.getByText("You kept the decision.")).toBeVisible();
@@ -170,38 +177,47 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeVisible();
   // Waiting on you is gone here and in the switcher.
   await expect(switcherTab(dev, "Decisions")).not.toHaveAttribute("aria-label", /waiting on you/, { timeout: 15_000 });
-  await dev.getByRole("button", { name: "All decisions" }).click();
-  await expect(dev.getByRole("heading", { name: "Waiting on you" })).toHaveCount(0);
-  await expect(dev.getByRole("heading", { name: "Decided" })).toBeVisible();
   await expect(dev.locator('[data-item-ref="D-1"]')).not.toContainText("Waiting on you");
-  await expect(dev.getByRole("heading", { name: "Open questions" })).toBeVisible();
+  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Decided");
+  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Open");
 
   // ---------- Phone width ----------
   await dev.setViewportSize({ width: 390, height: 844 });
+  // Narrow: one decision at a time. D-1 is open, so go back to the list first.
+  await dev.getByRole("button", { name: "All decisions" }).click();
+  await expect(dev.getByRole("navigation", { name: "Decisions" })).toBeVisible();
   await shot(dev, "list-390");
+  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Decided");
   await dev.locator('[data-item-ref="D-1"] button').click();
-  await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeVisible();
+  // Below 1100 px it is one decision at a time: focus moves to the title, with no ring drawn around it.
+  await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeFocused();
+  expect(await dev.getByRole("heading", { name: "How should Pro be priced?" }).evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
+  await expect(dev.locator(".dv-frac")).toHaveText(/\d of 2/);
   await shot(dev, "detail-390");
+  await dev.getByRole("button", { name: "All decisions" }).click();
+  await expect(dev.getByRole("navigation", { name: "Decisions" })).toBeVisible();
   await dev.setViewportSize({ width: 1440, height: 900 });
 
   // ---------- Leads: the decision log in a people-only room ----------
   await sam.goto(`/t/${team}`);
   await createRoom(sam, `Leads ${id}`, { peopleOnly: true });
   await expect(sam.getByText("Humans only")).toHaveCount(1);
-  const log = sam.locator(".dv-list");
-  // The panel itself is titled "Decision log"; the view does not repeat the heading.
-  await expect(sam.getByRole("heading", { name: "Decision log", level: 2 })).toBeVisible();
-  await expect(sam.getByText("All rooms, newest first")).toHaveCount(1);
-  await expect(log.getByRole("heading", { name: /Decision log/ })).toHaveCount(0);
-  const rows = log.locator("li.dv-logrow");
+  const log = sam.locator(".dv-ledger");
+  // The panel is titled for its scope; the table has one status word per row and a column for the room.
+  await expect(sam.getByRole("heading", { name: "Decisions from every room", level: 2 })).toBeVisible();
+  await expect(sam.getByText("2 decisions", { exact: true })).toHaveCount(1);
+  await expect(switcherTab(sam, "Decisions")).toHaveAttribute("aria-label", /Decisions \(2\)/);
+  await expect(log.getByRole("columnheader")).toHaveText(["Date", "Question", "Outcome", "Room", "Status"]);
+  const rows = log.locator("tr.dv-logrow");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(`Pricing ${id}`);
   // Sam raised the challenge and Dev kept the decision, so everyone has answered: it stands, no "Rethink proposed".
-  await expect(rows.filter({ hasText: "How should Pro be priced?" })).toContainText("Settled");
+  await expect(rows.filter({ hasText: "How should Pro be priced?" })).toContainText("Decided");
   await expect(rows.filter({ hasText: "How should Pro be priced?" })).not.toContainText("Rethink proposed");
   await expect(rows.filter({ hasText: "Offer an annual plan?" })).not.toContainText("Rethink proposed");
-  // Every row names its room as quiet text, repeated or not.
+  // Every row names its room, repeated or not, and has a status.
   await expect(rows.nth(1)).toContainText(`Pricing ${id}`);
+  for (let i = 0; i < 2; i++) await expect(rows.nth(i).locator(".dv-c-state")).not.toBeEmpty();
   await shot(sam, "leads-1440");
   await sam.setViewportSize({ width: 390, height: 844 });
   await shot(sam, "leads-390");

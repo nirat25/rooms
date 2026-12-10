@@ -158,6 +158,21 @@ describe("loadRoomShell (builder)", () => {
     expect((await buildRoomShell(store, "acme", "launch", s.dev))!.waiting.messages).toBe(0);
   });
 
+  it("counts every decision and task in the tab, finished or not, so the tab matches its view", async () => {
+    const { store, s } = await setup();
+    const a = await commands.postItem(s.ctx, "room_launch", s.samAuthor, { kind: "decision", title: "One", options: [{ id: "x", title: "X", summary: "x" }, { id: "y", title: "Y", summary: "y" }] });
+    const b = await commands.postItem(s.ctx, "room_launch", s.samAuthor, { kind: "decision", title: "Two", options: [{ id: "x", title: "X", summary: "x" }, { id: "y", title: "Y", summary: "y" }] });
+    const t = await commands.postItem(s.ctx, "room_launch", s.samAuthor, { kind: "task", title: "Ship" });
+    if (!a.ok || !b.ok || !t.ok) throw new Error("seed failed");
+    await commands.decide(s.ctx, a.value.item.id, s.samAuthor, "x");
+    await commands.claimTask(s.ctx, t.value.item.id, s.samAuthor);
+    await commands.completeTask(s.ctx, t.value.item.id, s.samAuthor);
+    const shell = (await buildRoomShell(store, "acme", "launch", s.sam))!;
+    // One decision is decided and the only task is done: neither leaves the tab.
+    expect(shell.counts).toMatchObject({ decisions: 2, tasks: 1 });
+    expect(shell.room.openDecisions).toBe(1);
+  });
+
   it("is null for a room the viewer is not in, or an unknown room", async () => {
     const { store, s } = await setup();
     expect(await buildRoomShell(store, "acme", "site", s.dev)).toBeNull();

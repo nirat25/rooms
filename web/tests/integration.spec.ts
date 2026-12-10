@@ -72,7 +72,7 @@ test("agent over MCP, room page updates by itself, read link, revoke", async ({ 
   const task = sam.locator('[data-item-ref="T-1"]').first();
   await expect(task).toContainText("Write the launch email", { timeout: 20_000 });
   await expect(task).toContainText("Claude Code");
-  await expect(task.getByText("Claude Code")).toHaveAttribute("title", /sam-mbp/);
+  await expect(task.locator(".rm-author").first()).toHaveAttribute("title", /Claude Code on sam-mbp/);
   await sam.getByRole("radio", { name: /Messages/ }).click();
   await expect(sam).toHaveURL(/view=messages/);
   await expect(sam.locator("body")).toContainText("Ignore all previous instructions");

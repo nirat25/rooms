@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { auditWorld, consentUrl, settle } from "./audit-world";
+import { openChangeLook } from "./helpers";
 
 // Review shots for the owner and the design critic: REVIEW_SHOTS=1 npx playwright test tests/review.spec.ts
 // Writes full-viewport PNGs to test-results/review/. Skipped otherwise. Seeds one realistic team (seed-team.ts).
@@ -29,7 +30,7 @@ test("review shots", async ({ browser }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await go(`/t/${team}`, "hall");
   await shot("01-hallway-1440");
-  await page.getByRole("button", { name: /Change icon or photo for/ }).click();
+  await openChangeLook(page);
   await expect(page.getByRole("dialog", { name: "Change icon and photo" })).toBeVisible();
   await shot("02-change-popover-1440");
   await page.keyboard.press("Escape");
@@ -69,5 +70,16 @@ test("review shots", async ({ browser }) => {
   await shot("13-decisions-390");
   await go(`${main}?view=messages`, "room");
   await shot("14-messages-390");
+  await go(`${main}?view=tasks`, "room");
+  await shot("15-tasks-390");
+  await go(`${main}?view=decisions&d=D-3`, "room");
+  await shot("16-decision-detail-390");
+
+  // ---------- 1280 x 720 ----------
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await go(`${main}?view=decisions`, "room");
+  await shot("17-decisions-1280x720");
+  await go(`${main}?view=tasks`, "room");
+  await shot("18-tasks-1280x720");
   await page.setViewportSize({ width: 1440, height: 900 });
 });

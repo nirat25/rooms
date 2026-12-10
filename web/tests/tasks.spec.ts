@@ -82,22 +82,24 @@ test("tasks: sections, claim, release, done, keyboard, and a claim race", async 
   await sam.goto(`/t/${team}/r/${roomSlug}?view=tasks`);
   await expect(sam.locator(".tk[data-ready]")).toBeVisible();
 
-  // Sections carry the status; the rows carry title, note, holder and date.
-  await expect(sam.getByRole("heading", { name: /^Unclaimed\s*3$/ })).toBeVisible();
+  // Three lanes carry the status; the rows carry title, note, owner and one age phrase.
+  await expect(sam.getByRole("heading", { name: /^Open\s*3$/ })).toBeVisible();
   await expect(sam.getByRole("heading", { name: /^In progress\s*1$/ })).toBeVisible();
-  const doneToggle = sam.getByRole("button", { name: /^Done\s*1/ });
-  await expect(doneToggle).toHaveAttribute("aria-expanded", "false");
-  await expect(row(sam, "T-5")).toHaveCount(0);
-  await expect(section(sam, "Unclaimed").locator('[data-item-ref="T-1"]')).toContainText("Keep it under 120 words.");
-  await expect(row(sam, "T-2")).toContainText("Alex Member · Claude Code");
+  await expect(sam.getByRole("heading", { name: /^Done\s*1$/ })).toBeVisible();
+  // The tab shows the total of the view: 5 tasks in all.
+  await expect(sam.getByRole("radio", { name: /^Tasks/ })).toHaveAttribute("aria-label", /Tasks \(5\)/);
+  await expect(section(sam, "Done").locator('[data-item-ref="T-5"]')).toBeVisible();
+  await expect(sam.getByRole("button", { name: /^Show all/ })).toHaveCount(0); // Done shows up to 5 and offers the rest only past that
+  await expect(section(sam, "Open").locator('[data-item-ref="T-1"]')).toContainText("Keep it under 120 words.");
+  await expect(section(sam, "Open").locator('[data-item-ref="T-1"]')).toContainText("Opened today");
+  await expect(row(sam, "T-2")).toContainText("Alex Member");
+  await expect(row(sam, "T-2")).toContainText("Claude Code");
+  await expect(row(sam, "T-2")).toContainText("Started today");
   await expect(row(sam, "T-2")).not.toContainText("In progress");
   await expect(row(sam, "T-2").getByRole("button")).toHaveCount(0); // not mine: no actions
-  await shot(sam, "tasks-1440");
-  await doneToggle.click();
-  await expect(doneToggle).toHaveAttribute("aria-expanded", "true");
-  await expect(section(sam, "Done").locator('[data-item-ref="T-5"]')).toBeVisible();
+  await expect(row(sam, "T-5")).toContainText(/Done \d+ \w{3}/);
   await expect(row(sam, "T-5").getByRole("button")).toHaveCount(0);
-  await doneToggle.click();
+  await shot(sam, "tasks-1440");
 
   // Claim with the keyboard: the row moves to In progress and focus stays inside it.
   const claim = sam.getByRole("button", { name: "Claim: Collect three quotes" });
@@ -105,19 +107,17 @@ test("tasks: sections, claim, release, done, keyboard, and a claim race", async 
   await sam.keyboard.press("Enter");
   await expect(section(sam, "In progress").locator('[data-item-ref="T-3"]')).toBeVisible();
   await expect(row(sam, "T-3")).toContainText("Sam Owner");
-  await expect(sam.getByRole("heading", { name: /^Unclaimed\s*2$/ })).toBeVisible();
+  await expect(sam.getByRole("heading", { name: /^Open\s*2$/ })).toBeVisible();
   await expect.poll(() => sam.evaluate(() => !!document.activeElement?.closest('[data-item-ref="T-3"]'))).toBe(true);
 
   // Release puts it back; claim again; mark done folds it into Done.
   await sam.getByRole("button", { name: "Release: Collect three quotes" }).click();
-  await expect(section(sam, "Unclaimed").locator('[data-item-ref="T-3"]')).toBeVisible();
+  await expect(section(sam, "Open").locator('[data-item-ref="T-3"]')).toBeVisible();
   await sam.getByRole("button", { name: "Claim: Collect three quotes" }).click();
   await expect(section(sam, "In progress").locator('[data-item-ref="T-3"]')).toBeVisible();
   await sam.getByRole("button", { name: "Mark done: Collect three quotes" }).click();
-  await expect(row(sam, "T-3")).toHaveCount(0);
-  await expect(sam.getByRole("button", { name: /^Done\s*2/ })).toBeVisible();
-  await sam.getByRole("button", { name: /^Done\s*2/ }).click();
   await expect(section(sam, "Done").locator('[data-item-ref="T-3"]')).toBeVisible();
+  await expect(sam.getByRole("heading", { name: /^Done\s*2$/ })).toBeVisible();
   await expect(row(sam, "T-3").getByRole("button")).toHaveCount(0);
 
   // A claim race: Alex's AI claims T-4 while Sam's page still shows Claim. One winner, a plain message.
@@ -129,7 +129,7 @@ test("tasks: sections, claim, release, done, keyboard, and a claim race", async 
   await sam.unroute(/_rsc=/);
   await expect(sam.locator(".tk [role=alert]")).toContainText("claimed this first", { timeout: 20_000 });
   await expect(sam.locator(".tk [role=alert]")).toContainText("Alex");
-  await expect(section(sam, "In progress").locator('[data-item-ref="T-4"]')).toContainText("Alex Member · Claude Code");
+  await expect(section(sam, "In progress").locator('[data-item-ref="T-4"]')).toContainText("Alex Member");
   await expect(sam.locator('[data-item-ref="T-4"]')).toHaveCount(1);
   await expect(sam.getByRole("button", { name: "Claim: Race task" })).toHaveCount(0);
 

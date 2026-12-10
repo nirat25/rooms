@@ -17,7 +17,7 @@ export interface RoomShell {
   team: { slug: string; name: string };
   room: HallwayRoom;
   viewer: DiscPerson;
-  counts: Record<ViewKey, number>;        // open decisions, open tasks, messages
+  counts: Record<ViewKey, number>;        // all decisions, all tasks, all messages (the log across rooms in a people-only room)
   waiting: Record<ViewKey, number>;       // what waits on the viewer per view
   readLinks: Array<{ id: string; createdAt: string; revokedAt?: string }>;
   addablePeople: Array<{ id: string; name: string }>;

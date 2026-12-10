@@ -8,12 +8,16 @@ import "./parts.css";
 export type PanelProps = {
   /**
    * Names the current view ("decisions", "tasks"). When it changes, the frame springs from its old
-   * width and height to the new ones while the old content fades out and the new content fades in.
+   * rectangle (width, height and position) to the new one while the old content fades out and the new content fades in.
    * Reduced motion: no size animation, fades only.
    */
   viewKey: string;
   /** CSS width of the frame for this view, for example "var(--pw-tasks)". */
   width?: string;
+  /** CSS height of the frame for this view, for example "100%" (the stage's full height). Leave out to fit the content. */
+  height?: string;
+  /** Where the frame sits in the stage: "center" (default) or "end" (docked to the right edge). */
+  placement?: "center" | "end";
   /** CSS min-height for this view, for example "70%" or "420px". */
   minHeight?: string;
   /** CSS max-height (default 100% of the parent). Give the parent a height. */
@@ -32,7 +36,7 @@ export type PanelProps = {
   children?: ReactNode;
 };
 
-type Snapshot = { w0: number; h0: number; ghost: HTMLElement } | null;
+type Snapshot = { w0: number; h0: number; x0: number; y0: number; ghost: HTMLElement } | null;
 
 type ClassProps = PanelProps & { reduced: boolean };
 
@@ -79,10 +83,11 @@ class PanelMorph extends Component<ClassProps> {
     if (!frame || !body || prev.viewKey === this.props.viewKey) return null;
     const w0 = frame.offsetWidth;
     const h0 = frame.offsetHeight;
+    const box = frame.getBoundingClientRect();
     const ghost = body.cloneNode(true) as HTMLElement;
     ghost.removeAttribute("id");
     ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
-    return { w0, h0, ghost };
+    return { w0, h0, x0: box.left, y0: box.top, ghost };
   }
 
   componentDidUpdate(_prev: ClassProps, _state: unknown, snap: Snapshot) {
@@ -92,12 +97,16 @@ class PanelMorph extends Component<ClassProps> {
     const frame = this.frame.current;
     const body = this.body.current;
     if (!frame || !body) return;
-    const { w0, h0, ghost } = snap;
-    // Natural size of the new view.
+    const { w0, h0, x0, y0, ghost } = snap;
+    // Size and place of the new view.
     frame.style.width = this.props.width ?? "";
-    frame.style.height = "";
+    frame.style.height = this.props.height ?? "";
+    frame.style.transform = "";
     const w1 = frame.offsetWidth;
     const h1 = frame.offsetHeight;
+    const end = frame.getBoundingClientRect();
+    const x1 = end.left;
+    const y1 = end.top;
 
     ghost.classList.add("rm-ghost");
     ghost.setAttribute("aria-hidden", "true");
@@ -118,6 +127,12 @@ class PanelMorph extends Component<ClassProps> {
       const e = springEase(t);
       frame.style.width = `${(w0 + (w1 - w0) * e).toFixed(2)}px`;
       frame.style.height = `${(h0 + (h1 - h0) * e).toFixed(2)}px`;
+      // The frame's rectangle runs from where it was to where it will rest: shift it by what layout alone would not do.
+      frame.style.transform = "";
+      const at = frame.getBoundingClientRect();
+      const dx = x0 + (x1 - x0) * e - at.left;
+      const dy = y0 + (y1 - y0) * e - at.top;
+      if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) frame.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
       ghost.style.opacity = String(1 - smooth(0, 0.5, t));
       body.style.opacity = String(smooth(0.3, 0.85, t));
     };
@@ -146,17 +161,18 @@ class PanelMorph extends Component<ClassProps> {
     if (frame) {
       // React owns the width prop; put it back rather than clearing it.
       frame.style.width = this.props.width ?? "";
-      frame.style.height = "";
+      frame.style.height = this.props.height ?? "";
+      frame.style.transform = "";
     }
     if (body) body.style.opacity = "";
   }
 
   render() {
-    const { width, minHeight, maxHeight, title, caption, actions, scroll = true, className = "", children, viewKey } = this.props;
-    const style: CSSProperties = { width, minHeight, maxHeight: maxHeight ?? "100%" };
+    const { width, height, placement = "center", minHeight, maxHeight, title, caption, actions, scroll = true, className = "", children, viewKey } = this.props;
+    const style: CSSProperties = { width, height, minHeight, maxHeight: maxHeight ?? "100%" };
     const hasHeader = title != null || actions != null;
     return (
-      <section ref={this.frame} className={`rm-frame ${className}`} data-view={viewKey} style={style}>
+      <section ref={this.frame} className={`rm-frame ${className}`} data-view={viewKey} data-placement={placement} style={style}>
         <div ref={this.body} className="rm-panel-body">
           {hasHeader ? (
             <header className="rm-phead">

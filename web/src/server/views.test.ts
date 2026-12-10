@@ -40,13 +40,13 @@ describe("buildDecisions", () => {
     expect(d.decided.map((x) => x.title)).toEqual(["Settled one"]);
     expect(d.reopen).toEqual([]);
     const card = d.open[0]!;
-    expect(card).toMatchObject({ group: "open", statusLabel: "Open question", mine: "agrees", waitingOnYou: false, ref: "D-1" });
+    expect(card).toMatchObject({ group: "open", statusLabel: "Open", mine: "agrees", waitingOnYou: false, ref: "D-1" });
     expect(card.stances).toHaveLength(1);
     expect(card.stances[0]).toMatchObject({ stance: "agrees", word: "agreed", text: "Dev agreed via ChatGPT", note: "fine by me" });
     expect(card.stances[0]!.person.ai).toMatchObject({ vendor: "ChatGPT", machine: "dev-laptop" });
     expect(card.proposedBy).toMatchObject({ name: "Sam", text: "Sam · Claude Code" });
     const done = d.decided[0]!;
-    expect(done).toMatchObject({ statusLabel: "Settled", waitingOnYou: false });
+    expect(done).toMatchObject({ statusLabel: "Decided", waitingOnYou: false });
     expect(done.options.find((o) => o.chosen)!.title).toBe("Annual");
     expect(done.decidedBy?.text).toBe("Sam · Claude Code");
     expect(d.waitingOnYou).toBe(0);
@@ -159,7 +159,7 @@ describe("buildDecisions", () => {
     expect(d.room.peopleOnly).toBe(true);
     expect(d.log!.map((r) => `${r.room.name}:${r.title}`).sort()).toEqual(["Launch:Here", "Site:On the site"]);
     const row = d.log!.find((r) => r.title === "Here")!;
-    expect(row).toMatchObject({ statusLabel: "Settled", chosen: "Monthly", decidedBy: "Sam", href: "/t/acme/r/launch", waitingOnYou: false });
+    expect(row).toMatchObject({ statusLabel: "Decided", chosen: "Monthly", decidedBy: "Sam", href: "/t/acme/r/launch", waitingOnYou: false });
     // The open decision in another room waits on Sam, so the log can show the marker for rooms other than this one.
     expect(d.log!.find((r) => r.title === "On the site")).toMatchObject({ waitingOnYou: true, room: { name: "Site" } });
     // Dev is in Launch only: the log has no Site rows.
@@ -213,7 +213,7 @@ describe("stance commands", () => {
 });
 
 describe("buildTasks and task commands", () => {
-  it("lists Unclaimed, In progress and Done with holder, age and what the viewer can do", async () => {
+  it("lists Open, In progress and Done with holder, age and what the viewer can do", async () => {
     const { store, s } = await setup();
     const t1 = ok(await commands.postItem(s.ctx, "room_launch", s.samAuthor, { kind: "task", title: "Write page", body: "Use the new copy" })).item.id;
     const t2 = ok(await commands.postItem(s.ctx, "room_launch", s.samAuthor, { kind: "task", title: "Review" })).item.id;
@@ -226,7 +226,7 @@ describe("buildTasks and task commands", () => {
 
     const asDev = (await buildTasks(store, "acme", "launch", s.dev, () => "2026-12-11T09:00:00.000Z"))!;
     expect(asDev.sections.map((x) => [x.key, x.title, x.count, x.folded])).toEqual([
-      ["unclaimed", "Unclaimed", 1, false],
+      ["unclaimed", "Open", 1, false],
       ["progress", "In progress", 1, false],
       ["done", "Done", 1, true],
     ]);
@@ -317,7 +317,7 @@ describe("buildMessages and postMessage", () => {
       ["message", "Sam", "Plain from Sam"],
     ]);
     const mention = m.entries[1]!;
-    expect(mention).toMatchObject({ mentionsYou: true, to: "Sam", parent: { ref: "D-1", kind: "decision", excerpt: "Pricing" } });
+    expect(mention).toMatchObject({ mentionsYou: true, to: "Sam", parent: { ref: "D-1", kind: "decision", excerpt: "Pricing", author: "Sam" } });
     expect(mention.body[0]).toEqual({ t: "mention", text: "@Sam", personId: s.sam.id, you: true });
     expect(m.entries[0]!.items).toEqual([{ id: d, ref: "D-1", kind: "decision", title: "Pricing" }]);
     expect(m.counts).toEqual({ all: 5, people: 1, items: 4, mentions: 1 });

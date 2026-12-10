@@ -49,3 +49,9 @@ export async function openTeamMenu(page: Page) {
   await expect(dialog).toBeVisible();
   return dialog;
 }
+
+/** On the hallway's front card: the "..." menu, then "Change icon or photo". Opens the Change popover. */
+export async function openChangeLook(page: Page) {
+  await page.getByRole("button", { name: /^More for/ }).click();
+  await page.getByRole("menuitem", { name: "Change icon or photo" }).click();
+}

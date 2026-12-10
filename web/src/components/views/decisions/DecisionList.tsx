@@ -1,7 +1,6 @@
 "use client";
 
-import { DecisionGlyph, StatusMark } from "@/ui";
-import type { DecisionCard } from "@/server/view-types";
+import type { Actor, DecisionCard } from "@/server/view-types";
 import { shortDate } from "./format";
 
 export interface DecisionGroups {
@@ -11,7 +10,7 @@ export interface DecisionGroups {
   all: DecisionCard[];
 }
 
-/** The order of the list. The detail view's "1 of N" and previous/next follow it. */
+/** The order of the index. The detail view's "1 of N" and previous/next follow it. */
 export function orderDecisions(data: { open: DecisionCard[]; reopen: DecisionCard[]; decided: DecisionCard[] }): DecisionGroups {
   const waiting = [...data.open, ...data.reopen].filter((d) => d.waitingOnYou);
   const open = data.open.filter((d) => !d.waitingOnYou);
@@ -19,57 +18,39 @@ export function orderDecisions(data: { open: DecisionCard[]; reopen: DecisionCar
   return { waiting, open, decided, all: [...waiting, ...open, ...decided] };
 }
 
-function Row({ d, onOpen, inWaiting }: { d: DecisionCard; onOpen: (d: DecisionCard) => void; inWaiting: boolean }) {
-  const promise = d.promises.find((p) => !p.done) ?? d.promises[0];
-  const exception = d.waitingOnYou ? null : d.group === "reopen" || d.status === "reopened" ? d.statusLabel : null;
+/** "Sam Owner via Claude Code": a sentence form of an author. Tags use AuthorTag instead. */
+export const via = (a: Actor): string => (a.ai ? `${a.name} via ${a.ai.vendor}` : a.name);
+
+/** One line under a question in the index. */
+function metaLine(d: DecisionCard): string {
+  const chosen = d.options.find((o) => o.chosen);
+  if (d.status === "decided" && chosen) return `${chosen.title}${d.decidedAt ? ` · ${shortDate(d.decidedAt)}` : ""}`;
+  return `Raised by ${d.proposedBy.name} · ${shortDate(d.createdAt)}`;
+}
+
+function Row({ d, selected, onOpen }: { d: DecisionCard; selected: boolean; onOpen: (d: DecisionCard) => void }) {
   return (
     <li className="dv-row" data-item-ref={d.ref}>
-      <button type="button" className="dv-rowbtn" onClick={() => onOpen(d)}>
-        <span className="dv-rowmain">
-          <span className="dv-rowtitle">
-            <DecisionGlyph />
-            <span>{d.title}</span>
-          </span>
-          {promise ? <span className="dv-rowline">{promise.text}</span> : null}
-          <span className="dv-rowline">
-            Raised by {d.proposedBy.text} · {shortDate(d.createdAt)}
-          </span>
+      <button type="button" className="dv-rowbtn" aria-current={selected ? "true" : undefined} onClick={() => onOpen(d)}>
+        <span className="dv-rowtitle">{d.title}</span>
+        <span className="dv-rowstate" data-waiting={d.waitingOnYou || undefined}>
+          {d.waitingOnYou ? "Waiting on you" : d.statusLabel}
         </span>
-        {d.waitingOnYou ? (
-          inWaiting ? null : <StatusMark className="dv-rowstate" />
-        ) : exception ? (
-          <StatusMark kind="quiet" className="dv-rowstate">
-            {exception}
-          </StatusMark>
-        ) : null}
+        <span className="dv-rowline">{metaLine(d)}</span>
       </button>
     </li>
   );
 }
 
-function Group({ title, items, onOpen, waiting = false }: { title: string; items: DecisionCard[]; onOpen: (d: DecisionCard) => void; waiting?: boolean }) {
-  if (items.length === 0) return null;
+/** The index of decisions: the question, one status word, one line. Waiting on you first. */
+export function DecisionList({ groups, selected, onOpen }: { groups: DecisionGroups; selected?: string | null; onOpen: (d: DecisionCard) => void }) {
   return (
-    <section className="dv-group" aria-label={title}>
-      <h3 className="dv-grouphead" data-waiting={waiting || undefined}>
-        {waiting ? <i className="rm-dot" aria-hidden="true" /> : null}
-        {title}
-      </h3>
+    <nav className="dv-list" aria-label="Decisions">
       <ul>
-        {items.map((d) => (
-          <Row key={d.id} d={d} onOpen={onOpen} inWaiting={waiting} />
+        {groups.all.map((d) => (
+          <Row key={d.id} d={d} selected={d.ref === selected} onOpen={onOpen} />
         ))}
       </ul>
-    </section>
-  );
-}
-
-export function DecisionList({ groups, onOpen }: { groups: DecisionGroups; onOpen: (d: DecisionCard) => void }) {
-  return (
-    <div className="dv-list">
-      <Group title="Waiting on you" items={groups.waiting} onOpen={onOpen} waiting />
-      <Group title="Open questions" items={groups.open} onOpen={onOpen} />
-      <Group title="Decided" items={groups.decided} onOpen={onOpen} />
-    </div>
+    </nav>
   );
 }
