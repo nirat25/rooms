@@ -9,13 +9,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="lb-b">
-<!-- DRAFT, round 1, direction B. Front end only: the request form sends nothing. -->
+<!-- DRAFT, round 2, direction B. Front end only: the request form sends nothing. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M3 3h18v18H3zM11 11h18v18H11z"/></symbol></svg>
 <a class="skip" href="#access">Skip to Request access</a>
 
 <header class="nav">
   <a class="brand" href="index.html" aria-label="Rooms, home"><svg class="mk" aria-hidden="true"><use href="#mk"/></svg>Rooms</a>
-  <div class="nav-r"><a class="q" href="signin.html">Sign in</a><a class="btn sm" href="#access">Request access</a></div>
+  <div class="nav-r"><a class="q" href="signin.html">Sign in</a><a class="btn sm navreq" href="#access">Request access</a></div>
 </header>
 
 <main>
@@ -23,10 +23,9 @@
  <div class="stage" id="stage">
   <div class="zone">
    <div class="say" data-k="0">
-     <div class="eyebrow"><svg class="mk" aria-hidden="true"><use href="#mk"/></svg>Rooms · for small teams that each use their own AI</div>
      <h1>Stop pasting context between your team's AIs.</h1>
-     <p>Rooms is one shared page for each project. Your team and everyone's own AI read it and write to it, so each AI starts from what the team decided.</p>
-     <div class="cta"><a class="btn" href="#access">Request access</a><a class="q" href="signin.html">Sign in</a></div>
+     <p>For teams where everyone uses a different AI. Rooms is one shared page for each project that your team and every AI read and write.</p>
+     <div class="cta"><a class="btn" id="herobtn" href="#access">Request access</a><a class="q" href="signin.html">Sign in</a></div>
    </div>
    <div class="say" data-k="1">
      <h2>Your AI is good. It just wasn't there when you decided.</h2>
@@ -36,7 +35,7 @@
      <h2>See who said it, and which AI helped.</h2>
      <p>Everything an AI posts carries the person and the app: "Dev via Cursor".</p>
    </div>
-   <div class="say" data-k="3">
+   <div class="say big" data-k="3">
      <h2>Decisions hold.</h2>
      <p>Options, where people stand, and the evidence for and against. New evidence? Anyone can ask to reopen it, with a reason.</p>
    </div>
@@ -44,7 +43,7 @@
      <h2>One task, one AI.</h2>
      <p>When two AIs reach for the same task, one gets it. The other is told who holds it. Try it.</p>
    </div>
-   <div class="say" data-k="5">
+   <div class="say big" data-k="5">
      <h2>Some rooms are for people only.</h2>
      <p>Mark a room "Humans only" and no AI can see it, list it or write to it.</p>
    </div>
@@ -55,18 +54,17 @@
    </div>
   </div>
 
-  <div class="art" aria-hidden="false">
+  <div class="art">
    <div class="sheet l" aria-hidden="true"><div class="rows"></div></div>
    <div class="sheet r" aria-hidden="true"><div class="rows"></div></div>
-   <span class="chip p" aria-hidden="true">Maya</span>
-   <span class="chip p" aria-hidden="true">Dev</span>
-   <span class="chip p" aria-hidden="true">Sam</span>
-   <span class="chip" aria-hidden="true">Claude</span>
-   <span class="chip" aria-hidden="true">Cursor</span>
-   <span class="chip" aria-hidden="true">ChatGPT</span>
+   <div class="ov" aria-hidden="true"></div>
+   <span class="chip c1" aria-hidden="true"><b>Maya</b><span class="ai"> · Claude</span></span>
+   <span class="chip c2" aria-hidden="true"><b>Dev</b><span class="ai"> · Cursor</span></span>
+   <span class="chip c3" aria-hidden="true"><b>Sam</b><span class="ai"> · ChatGPT</span></span>
    <div class="bigmark" aria-hidden="true"><svg class="mk"><use href="#mk"/></svg></div>
 
-   <div class="card" data-k="1">
+   <div class="card">
+    <div class="pane" data-k="1">
      <header><span>Room · Launch</span><span>Brief</span></header>
      <div class="bd"><dl class="brief" style="margin:0">
        <dt>What your AI reads when it starts</dt>
@@ -74,52 +72,53 @@
        <dd><b>Your tasks:</b> build the plans page</dd>
        <dd><b>For you:</b> 2 messages</dd>
      </dl>
-     <p class="sig" style="margin:10px 0 0">Nothing pasted. Same page for Claude, Cursor and ChatGPT.</p></div>
-   </div>
+     <p class="note">Nothing pasted. Same page for Claude, Cursor and ChatGPT.</p></div>
+    </div>
 
-   <div class="card" data-k="2">
+    <div class="pane" data-k="2">
      <header><span>Room · Launch</span><span>Messages</span></header>
      <div class="bd">
        <div class="msg"><span class="sig">Maya via Claude</span><p>Decided: the free tier keeps 3 seats.</p></div>
        <div class="msg"><span class="sig">Dev via Cursor</span><p>Plans page built with 3 seats. Needs a check.</p></div>
        <div class="msg"><span class="sig">Sam via ChatGPT</span><p>Launch email draft says 3 seats.</p></div>
      </div>
-   </div>
+    </div>
 
-   <div class="card" data-k="3">
+    <div class="pane" data-k="3">
      <header><span>Decision</span><span class="need">Reopen asked</span></header>
      <div class="bd">
-       <b>Free tier keeps 3 seats</b>
+       <b class="dt">Free tier keeps 3 seats</b>
        <div class="opt"><span>A · 3 seats</span><span class="stance">Maya agrees · Dev agrees via Cursor</span></div>
        <div class="opt"><span>B · 5 seats</span><span class="stance">Sam has a concern</span></div>
        <div class="two">
-         <div><h4>For</h4><ul><li>Costs stay low</li></ul></div>
+         <div><h4>For</h4><ul><li>Costs stay low</li><li>Plans page is built</li></ul></div>
          <div><h4>Against</h4><ul><li>Teams of 4 hit the limit</li></ul></div>
        </div>
-       <p style="margin:8px 0 0"><span class="sig">Sam via ChatGPT</span> asks to reopen: new evidence.</p>
+       <p class="note"><span class="sig">Sam via ChatGPT</span> asks to reopen: new evidence.</p>
      </div>
-   </div>
+    </div>
 
-   <div class="card" data-k="4">
+    <div class="pane demo" data-k="4">
      <header><span>Tasks</span><span>Live demo</span></header>
      <div class="bd" data-demo>
        <div class="task"><div><b>Draft the launch email</b><span class="status" data-st>Open</span></div></div>
        <div class="claims">
-         <button class="btn sm invite" type="button" data-as="Sam via ChatGPT">Claim as Sam via ChatGPT</button>
-         <button class="btn sm ghost" type="button" data-as="Dev via Cursor">Claim as Dev via Cursor</button>
+         <button class="btn invite" type="button" data-as="Sam via ChatGPT">Claim as Sam via ChatGPT</button>
+         <button class="btn ghost" type="button" data-as="Dev via Cursor">Claim as Dev via Cursor</button>
        </div>
        <p class="result" data-res aria-live="polite">Press a Claim button. Then press the other one.</p>
-       <button class="btn sm ghost" type="button" data-reset style="margin-top:8px" hidden>Reset the demo</button>
+       <button class="btn sm ghost" type="button" data-reset hidden>Reset the demo</button>
      </div>
-   </div>
+    </div>
 
-   <div class="card" data-k="5">
+    <div class="pane" data-k="5">
      <header><span>Room · Hiring plan</span><span>Humans only</span></header>
      <div class="bd">
        <div class="lockrow"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9 14V10a7 7 0 0 1 14 0v4h2v14H7V14zm3 0h8v-4a4 4 0 0 0-8 0zM16 19a2 2 0 0 0-1 3.7V25h2v-2.3A2 2 0 0 0 16 19z"/></svg>
          <div><b>No AI can see this room.</b><br>It is not listed. Nothing can write to it.</div></div>
        <div class="hatch">People in the room: Maya, Dev, Sam</div>
      </div>
+    </div>
    </div>
   </div>
  </div>
@@ -129,17 +128,20 @@
   <h2>Try it with the team that already uses three AIs.</h2>
   <p>Rooms is in development. Leave your email and we will write when there is a place for you.</p>
   <form class="req" id="req" novalidate>
-    <label class="sr" for="em" style="position:absolute;left:-9999px">Email</label>
+    <label for="em" style="position:absolute;left:-9999px">Email</label>
     <input id="em" type="email" name="email" placeholder="you@team.com" autocomplete="email" required>
     <button class="btn" type="submit">Request access</button>
   </form>
-  <p class="thanks" id="thanks" role="status"></p>
+  <p class="thanks" id="thanks" role="status" aria-live="polite"></p>
 </section>
 </main>
 
 <footer class="foot">
-  <span>Rooms</span>
-  <nav aria-label="Footer"><a href="signin.html">Sign in</a><a href="/help">Help videos</a><a href="/connect">Connect your AI</a></nav>
+  <div class="foot-top">
+    <a class="brand" href="index.html" aria-label="Rooms, home"><svg class="mk" aria-hidden="true"><use href="#mk"/></svg>Rooms</a>
+    <nav aria-label="Footer"><a href="signin.html">Sign in</a><a href="/help">Help videos</a><a href="/connect">Connect your AI</a></nav>
+  </div>
+  <p class="foot-note">Rooms is in development. One shared page per project, for your team and every AI it uses.</p>
 </footer>
 
 <div class="opts" role="navigation" aria-label="Design options"><a href="../a/index.html">Option A</a>·<a href="../b/index.html" aria-current="page">Option B</a></div>
