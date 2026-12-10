@@ -43,12 +43,12 @@
 <section class="stage" id="stage" aria-label="Rooms, a walk through the building">
   <div class="view">
     <div class="plates" id="plates" aria-hidden="true">
-      <img data-dx="-110" data-ax=".5" data-ay=".55" src="img/corridor.webp" alt="">
+      <img data-mdx="-60" data-dx="-110" data-ax=".5" data-ay=".8" src="img/corridor.webp" alt="">
       <img data-dx="70" data-ax=".54" data-ay=".48" src="img/door-a.webp" alt="">
-      <img data-z="1.75" data-dx="500" data-ax=".5" data-ay=".5" src="img/door-c.webp" alt="">
-      <img data-dx="200" data-ax=".43" data-ay=".5" src="img/door-b.webp" alt="">
-      <img data-dx="70" data-ax=".56" data-ay=".5" src="img/door-d.webp" alt="">
-      <img data-z="1.6" data-dx="330" data-ax=".44" data-ay=".46" src="img/door-archive.webp" alt="">
+      <img data-mdx="120" data-mdy="45" data-z="1.6" data-dx="500" data-ax=".5" data-ay=".5" src="img/door-c.webp" alt="">
+      <img data-mdx="300" data-dx="200" data-ax=".43" data-ay=".5" src="img/door-b.webp" alt="">
+      <img data-mdx="60" data-dx="70" data-ax=".56" data-ay=".5" src="img/door-d.webp" alt="">
+      <img data-mdx="-120" data-z="1.6" data-dx="330" data-ax=".44" data-ay=".46" src="img/door-archive.webp" alt="">
       <img data-z="1.5" data-dx="150" data-ax=".5" data-ay=".5" src="img/door-closed.webp" alt="">
       <img data-ax=".42" data-ay=".45" src="img/room.webp" alt="">
     </div>
@@ -204,6 +204,7 @@
 </section>
 
 <div class="plaster">
+<div class="navback" aria-hidden="true"></div>
 <div class="band" aria-hidden="true"><img src="img/door-archive.webp" alt=""></div>
 <div class="wrap">
   <section class="install" id="start" aria-label="Get started">
@@ -213,9 +214,9 @@
       <div class="acts"><a class="btn" id="startGo" href="/docs/self-host">Self-host</a><a class="btn ghost" href="/docs">Read the docs</a></div>
     </div>
     <!-- TODO: real URL before launch -->
-    <div class="cmdbox"><div class="cbar"><i></i><i></i><i></i><span>Terminal</span><button class="copy" id="copy" type="button" aria-label="Copy the self-host commands">Copy</button></div><pre id="cmd">git clone https://github.com/OWNER/rooms
+    <div class="code lg"><pre id="cmd">git clone https://github.com/OWNER/rooms
 cd rooms
-docker compose up</pre></div>
+docker compose up</pre><button class="copy" id="copy" type="button" aria-label="Copy the self-host commands">Copy</button></div>
   </section>
 
   <section class="rows" aria-label="More about Rooms">

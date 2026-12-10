@@ -47,8 +47,8 @@
       var base = Math.max(vw / 1536, vh / 1024) * (mobile ? 1.3 : parseFloat(el.dataset.z || 1.34));
       var dw = 1536 * base, dh = 1024 * base;
       var ax = parseFloat(el.dataset.ax), ay = parseFloat(el.dataset.ay);
-      var ox = mobile ? Math.min(0, Math.max(vw - dw, vw / 2 - ax * dw)) : Math.min(0, Math.max(vw - dw, (vw - dw) / 2 + parseFloat(el.dataset.dx || 0) * vw / 1440));
-      var oy = Math.min(0, Math.max(vh - dh, ty * vh - ay * dh));
+      var ox = mobile ? Math.min(0, Math.max(vw - dw, vw / 2 - ax * dw + parseFloat(el.dataset.mdx || 0))) : Math.min(0, Math.max(vw - dw, (vw - dw) / 2 + parseFloat(el.dataset.dx || 0) * vw / 1440));
+      var oy = Math.min(0, Math.max(vh - dh, ty * vh - ay * dh + (mobile ? parseFloat(el.dataset.mdy || 0) : 0)));
       el.style.width = dw + "px"; el.style.height = dh + "px"; el.style.left = ox + "px"; el.style.top = oy + "px";
       el.style.transformOrigin = (ax * dw) + "px " + (ay * dh) + "px";
       return { ox: ox, oy: oy, dw: dw, dh: dh, ax: ax, ay: ay };

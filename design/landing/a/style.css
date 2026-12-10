@@ -721,3 +721,46 @@ html.la-snap{scroll-snap-type:y proximity}
 }
 @media (min-width:900px){.la-a.live .s6 .card{left:calc(50vw + 70px)}}
 .la-a.live .hero .btn.ghost{background:rgba(251,248,241,.88)}
+
+/* ROUND 9 fix-up */
+/* pager: thin ticks, quiet */
+.la-a.live .rail{gap:0}
+.la-a.live .rail button{width:14px;height:24px}
+.la-a.live .rail button::before{width:2px;height:14px;border:0;border-radius:2px;background:rgba(27,25,21,.4);transition:height .2s,background .2s}
+.la-a.live .rail button[aria-current="true"]::before{background:var(--ink);height:22px}
+@media (max-width:899px){
+ .la-a.live .rail{top:2px;height:12px;align-items:center}
+ .la-a.live .rail button{width:20px;height:12px}
+ .la-a.live .rail button::before{width:14px;height:2px}
+ .la-a.live .rail button[aria-current="true"]::before{width:20px;height:3px}
+ .la-a.live .peak .pw{top:122px}
+}
+/* claim: say it once, keep the two cards */
+.la-a #claim-state{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);opacity:0!important;padding:0;margin:0;border:0}
+/* one code-block style */
+.la-a .install .code.lg{grid-column:6/13;margin-top:0;border-radius:14px;box-shadow:none}
+.la-a .code.lg pre{font-size:clamp(16px,1.45vw,20px);line-height:1.75;padding:22px 24px;white-space:pre;overflow-x:auto}
+.la-a .code.lg .copy{min-width:92px}
+@media (max-width:899px){.la-a .install .code.lg{grid-column:1/-1}.la-a .code.lg pre{font-size:13px;padding:16px}}
+/* handoff: solid backing under the nav while the plaster scrolls */
+.la-a .navback{position:sticky;top:0;z-index:29;height:92px;margin-bottom:-92px;background:var(--plaster);pointer-events:none}
+.la-a .band{height:calc(clamp(240px,40vh,420px) + 92px)}
+@media (max-width:899px){.la-a .navback{height:76px;margin-bottom:-76px}.la-a .band{height:calc(150px + 76px)}}
+.la-a .install,.la-a .r3,.la-a .faq{scroll-margin-top:96px}
+/* peak: air under the nav, decision box clear of the card rule */
+.la-a .roompage li.dec{margin-top:10px}
+@media (min-width:900px){
+ .la-a.live .peak .pw{top:128px}
+ .la-a.live .hero{padding-bottom:4.5vh}
+ .la-a .hero h1{font-size:clamp(28px,3.4vw,49px)}
+ .la-a.live .hero .lanes{top:92px}
+ .la-a.live .hero .lane{padding:8px 14px}
+ .la-a.live .hero .lane.q{padding:11px 16px}
+ .la-a.live .hero .lane .say{font-size:16.5px;margin-top:0}
+ .la-a.live .hero .lane .who{font-size:14px}
+ .la-a.live .hero .lanes{gap:6px}
+}
+@media (min-width:900px){.la-a .hero h1{font-size:clamp(28px,3.3vw,48px)}.la-a.live .stop h2{font-size:clamp(30px,3.25vw,48px)}}
+@media (min-width:900px){.la-a.live .s2 h2{font-size:clamp(28px,3vw,44px)}}
+@media (max-width:899px){.la-a.live .s3 .words h2{max-width:230px}.la-a.live .s0 .words{top:318px!important}}
+@media (min-width:900px){.la-a.live .peak h2{font-size:clamp(30px,3.6vw,52px)}.la-a.live .peak .pw{top:124px}}
