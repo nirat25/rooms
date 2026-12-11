@@ -265,6 +265,7 @@ const FLOWS = {
       await typeInto(s, nr.getByLabel("Room name"), "Customer calls");
       await clickOn(s, nr.getByRole("button", { name: "Create room" }));
       await page.waitForURL(/\/r\//);
+      await page.getByText("No decisions yet.").waitFor();
       await s.wait(1300);
       await clickOn(s, page.getByRole("button", { name: /Show who is in this room/ }));
       const people = page.getByRole("dialog", { name: "People in this room" });

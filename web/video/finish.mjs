@@ -70,13 +70,13 @@ const created = await call("createProject", { title: opt("--title") ?? take.spli
 const projectId = created.projectId;
 await call("setPointerTrack", { projectId, events: pointer.events, recordingStartedAt: 0 });
 // OpenScreen plans a zoom on each click and eases it in and out (0.7 to 1 s). The take is 810 px high, so the
-// zoom stays gentle (1.25x by default): deeper ones soften the text.
+// zoom stays gentle (1.15x, centred, not following the pointer, so no side of the page is cut off).
 const doc = await call("getCurrentDocument", { projectId });
 const zooms = doc.zoomRanges ?? [];
 if (process.env.DUMP_DOC) console.error(JSON.stringify(Object.keys(doc)), JSON.stringify(doc.zoomRanges).slice(0, 1500));
 for (const z of zooms) {
   if (flag("--no-zoom")) await call("removeModifier", { projectId, id: z.id });
-  else await call("setZoom", { projectId, zoomId: z.id, depth: Number(opt("--zoom-depth") ?? 1) });
+  else await call("setZoom", { projectId, zoomId: z.id, customScale: Number(opt("--zoom-scale") ?? 1.15), focusMode: "manual", focus: { cx: 0.5, cy: 0.5 } });
 }
 await call("setEditorSettings", {
   projectId,

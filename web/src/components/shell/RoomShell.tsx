@@ -200,7 +200,7 @@ function PeopleSheet({
                   No AI connected
                   {p.id === shell.viewer.id ? (
                     <>
-                      {" "}
+                      <span aria-hidden="true"> · </span>
                       <a href={`/t/${team.slug}/connect`}>Connect yours</a>
                     </>
                   ) : null}

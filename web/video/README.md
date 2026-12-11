@@ -42,7 +42,7 @@ one fast with no recording, to check every selector.
   each frame until the next one; ffmpeg then resamples to a constant 60 fps (`-fps_mode cfr`).
 - **The pointer path is logged on every step** (8 ms), eased in and out, so OpenScreen draws the path itself.
 - **Scrolls are eased glides** (`glide` in `lib.mjs`, one step per animation frame), never jumps or mouse-wheel bursts.
-- **Zooms** are OpenScreen's own eased moves (0.7 to 1 s), kept at 1.25x so text stays sharp (`--zoom-depth`).
+- **Zooms** are OpenScreen's own eased moves (0.7 to 1 s), kept gentle (1.15x, centred) so text stays sharp and no side is cut off (`--zoom-scale`).
 - **Encode:** H.264 high, CRF 26, no `-tune stillimage` (it smears motion), a keyframe every 2 s, fast start.
 - The pages show the live address (`https://rooms.niratpatel.com`) instead of the local demo address: `liveAddress`
   in `lib.mjs` swaps the text in the picture only.
