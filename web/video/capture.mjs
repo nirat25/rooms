@@ -19,6 +19,7 @@
 // `moveTo(selector, ms)`, `click()`, `type(text, msPerChar)` and `wait(ms)`; x and y are CSS
 // pixels of the viewport. Click through `s.click()`: only `s` logs the pointer.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
@@ -55,12 +56,16 @@ function loadPlaywright() {
 	);
 }
 
+// Headless Chrome paints in software by default, which tops out near 30 frames a second on these pages.
+// Metal (GPU) paints the room pages at a steady 60.
+const GPU_ARGS = ["--use-angle=metal", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"];
+
 async function launch(chromium) {
 	if (process.env.CAPTURE_BROWSER_PATH) {
 		return chromium.launch({
 			executablePath: process.env.CAPTURE_BROWSER_PATH,
 			headless: true,
-			args: ["--lang=en-US"],
+			args: ["--lang=en-US", ...GPU_ARGS],
 		});
 	}
 	const channels = process.env.CAPTURE_BROWSER
@@ -68,7 +73,7 @@ async function launch(chromium) {
 		: ["chrome", "msedge", undefined];
 	for (const channel of channels) {
 		try {
-			return await chromium.launch({ channel, headless: true, args: ["--lang=en-US"] });
+			return await chromium.launch({ channel, headless: true, args: ["--lang=en-US", ...GPU_ARGS] });
 		} catch {
 			// Not installed: try the next one.
 		}
@@ -102,15 +107,18 @@ await page
 if (sb.prepare) await sb.prepare(page);
 
 // Capture device pixels without a temporary clip scale that can shift concurrent pointer measurements.
+// Two screenshot calls stay in flight at once: Chrome answers each on a paint, so one call at a time wastes
+// every second paint. Answers that repeat the last picture are dropped; the earlier frame is held instead.
 const cdp = await ctx.newCDPSession(page);
 const frames = [];
 let capturing = true;
-const capture = (async () => {
+let lastHash = "";
+let taken = 0;
+const grab = async () => {
 	while (capturing) {
-		const t = Date.now();
 		const { data } = await Promise.race([
 			cdp
-				.send("Page.captureScreenshot", { format: "jpeg", quality: 92, optimizeForSpeed: true, captureBeyondViewport: false })
+				.send("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true, captureBeyondViewport: false })
 				.catch(() => ({ data: null })),
 			new Promise((r) => setTimeout(() => r({ data: null }), 2000)), // a navigation can leave one call unanswered
 		]);
@@ -118,11 +126,17 @@ const capture = (async () => {
 			await new Promise((r) => setTimeout(r, 50));
 			continue;
 		}
+		taken++;
+		const t = Date.now();
+		const hash = createHash("md5").update(data).digest("hex");
+		if (hash === lastHash) continue;
+		lastHash = hash;
 		const f = join(framesDir, `${String(frames.length).padStart(5, "0")}.jpg`);
 		writeFileSync(f, Buffer.from(data, "base64"));
 		frames.push({ f, t });
 	}
-})();
+};
+const capture = Promise.all([grab(), grab()]);
 
 // The pointer log: where each move starts and ends, and each click. OpenScreen glides between them.
 const events = [];
@@ -151,15 +165,16 @@ const s = {
 		const from = { ...pos };
 		const t0 = Date.now();
 		log();
+		// The pointer is logged on every step, so OpenScreen draws the eased path itself instead of its own glide.
 		for (;;) {
 			const k = Math.min(1, (Date.now() - t0) / ms);
 			const e = ease(k);
 			pos = { x: from.x + (x - from.x) * e, y: from.y + (y - from.y) * e };
+			log();
 			await page.mouse.move(pos.x, pos.y);
 			if (k >= 1) break;
-			await sleep(16);
+			await sleep(8);
 		}
-		log();
 	},
 	moveTo: async (selector, ms) => {
 		const box = await page.locator(selector).first().boundingBox();
@@ -198,7 +213,7 @@ try {
 if (process.exitCode) process.exit(1);
 if (frames.length < 2) fail("Fewer than two frames were captured.");
 
-// Frames come only as fast as the page renders: hold each until the next, then resample to 30 fps.
+// Frames come only as fast as the page paints: hold each until the next, then resample to a constant 60 fps.
 // yuv420p, because OpenScreen's compositor does not open 4:4:4 H.264.
 const t0 = frames[0].t;
 const list = frames
@@ -224,7 +239,9 @@ const encoded = spawnSync(
 		"-i",
 		join(framesDir, "list.txt"),
 		"-vf",
-		"fps=30,format=yuv420p",
+		"fps=60,format=yuv420p",
+		"-fps_mode",
+		"cfr",
 		"-c:v",
 		"libx264",
 		"-crf",
@@ -257,7 +274,8 @@ console.log(
 		video: out,
 		pointer: `${out}.pointer.json`,
 		seconds: Number(seconds.toFixed(1)),
-		capturedFps: Number((frames.length / seconds).toFixed(1)),
+		changedFramesPerSec: Number((frames.length / seconds).toFixed(1)),
+		screenshotsPerSec: Number((taken / seconds).toFixed(1)),
 		size: `${vp.width * scale}x${vp.height * scale}`,
 		clicksAtSec: pointer.filter((e) => e.click).map((e) => Number((e.at / 1000).toFixed(2))),
 	}),

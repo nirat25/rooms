@@ -1,7 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { ALL_HELP_VIDEOS, CONNECT_VIDEOS } from "../src/lib/help-videos";
+import { ALL_HELP_VIDEOS, CONNECT_VIDEO } from "../src/lib/help-videos";
 import { createTeam, signUp, uid } from "./helpers";
 
 const PUBLIC = join(__dirname, "..", "public", "help");
@@ -39,17 +39,18 @@ test("every help video and poster exists and is under 4 MB, and the server serve
   }
 });
 
-test("the Connect page offers each app's video, and Help is linked from it", async ({ page }) => {
+test("the Connect page offers the one connect video for every app, and Help is linked from it", async ({ page }) => {
   const id = uid();
   await signUp(page, "Maya Help", `maya-help-${id}@example.com`);
   const team = await createTeam(page, `Team ${id}`);
   await page.goto(`/t/${team}/connect`);
   await expect(page.getByRole("link", { name: "Help videos" })).toHaveAttribute("href", "/help");
-  for (const [vendor, clip] of Object.entries(CONNECT_VIDEOS)) {
-    await page.getByRole("radio", { name: new RegExp(`^${vendor === "claude" ? "Claude\\s*Web" : vendor === "claude-code" ? "Claude Code" : vendor === "other" ? "Other" : vendor === "gemini" ? "Gemini" : vendor === "chatgpt" ? "ChatGPT" : vendor === "codex" ? "Codex" : "Cursor"}`) }).check();
-    const watch = page.getByText(new RegExp(`^Watch how \\(${clip.seconds} s\\)$`));
+  for (const [i, app] of [/^ChatGPT/, /^Claude\s*Web/, /^Claude Code/, /^Codex/, /^Cursor/, /^Gemini/, /^Other/].entries()) {
+    await page.getByRole("radio", { name: app }).check();
+    const watch = page.getByText(new RegExp(`^Watch how \\(${CONNECT_VIDEO.seconds} s\\)$`));
     await expect(watch).toBeVisible();
-    await watch.click();
-    await expect(page.locator(`video[src="/help/${clip.id}.mp4"]`)).toBeVisible();
+    // One video for every app: it stays open when another app is picked.
+    if (i === 0) await watch.click();
+    await expect(page.locator(`video[src="/help/${CONNECT_VIDEO.id}.mp4"]`)).toBeVisible();
   }
 });

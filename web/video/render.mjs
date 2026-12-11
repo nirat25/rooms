@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Re-records and re-finishes every help video, end to end, on a throwaway demo server and SQLite file.
 //
-//   cd web && node video/render.mjs [--build] [--only connect-claude,guide-tasks] [--port 3411]
+//   cd web && node video/render.mjs [--build] [--only connect,tasks] [--port 3411]
 //
 // Steps: (optional) build the app into .next-video; start the demo server on a fresh SQLite file; seed the demo
 // team; for each storyboard restore the seeded database, record a take, finish it with OpenScreen, and write
 // public/help/<name>.mp4 plus a poster <name>.jpg. Needs Google Chrome, ffmpeg and /Applications/Openscreen.app.
 // Never touches a real database: DATABASE_URL is cleared and the store is a SQLite file in the work folder.
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -17,7 +17,7 @@ const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const PORT = opt("--port", process.env.VIDEO_PORT ?? "3411");
 const BASE = `http://localhost:${PORT}`;
 const WORK = resolve(opt("--work", process.env.VIDEO_WORK ?? join(tmpdir(), "rooms-video")));
-const OUT = resolve("public/help");
+const OUT = resolve(opt("--out", "public/help"));
 const CHROME = process.env.CAPTURE_BROWSER_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const only = opt("--only")?.split(",");
 const DB = join(WORK, "demo.db");
@@ -25,11 +25,11 @@ const SEEDED = join(WORK, "seeded.db");
 // A SQLite file is the main file plus its WAL and shared-memory files; copy them together.
 const copyDb = (from, to) => ["", "-wal", "-shm"].forEach((x) => (existsSync(from + x) ? copyFileSync(from + x, to + x) : rmSync(to + x, { force: true })));
 
-const all = readdirSync("video/storyboards")
-  .filter((f) => /^(connect|guide)-.+\.mjs$/.test(f) && !/-lib\.mjs$/.test(f))
-  .map((f) => f.replace(/\.mjs$/, ""))
-  .sort((a, b) => (a.startsWith("connect") === b.startsWith("connect") ? a.localeCompare(b) : a.startsWith("connect") ? -1 : 1));
+// The seven help videos, in the order the Help page lists them. Each has a storyboard of the same name.
+const all = ["connect", "hallway", "messages", "tasks", "decisions", "people", "share"];
 const names = only ?? all;
+// Second of the video that makes the poster (the picture people should see before pressing play).
+const POSTER_AT = { connect: 1.5, hallway: 4, messages: 4, tasks: 5, decisions: 5, people: 4, share: 6 };
 
 const env = {
   ...process.env,
@@ -118,7 +118,7 @@ for (const name of names) {
   run("node", ["video/finish.mjs", take, out, "--title", name]);
   rmSync(out.replace(/\.mp4$/, ".openscreen.mp4"), { force: true }); // OpenScreen's full-quality export
   // Poster: the picture (without the caption band), a few seconds in, 960 px wide.
-  run("ffmpeg", ["-y", "-loglevel", "error", "-ss", "3", "-i", out, "-frames:v", "1", "-vf", "crop=1920:1080:0:0,scale=960:-1", "-q:v", "4", join(OUT, `${name}.jpg`)]);
+  run("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(POSTER_AT[name] ?? 3), "-i", out, "-frames:v", "1", "-vf", "crop=1440:810:0:0,scale=960:-1", "-q:v", "4", join(OUT, `${name}.jpg`)]);
   const seconds = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out], { encoding: "utf8" }).stdout);
   report.push({ name, seconds: Number(seconds.toFixed(1)), kb: Math.round(statSync(out).size / 1024) });
 }

@@ -57,14 +57,14 @@ async function main() {
   const people = [
     { id: "p_demo_sam", email: "sam@northwind.test", name: "Sam Okafor" },
     { id: "p_demo_priya", email: "priya@northwind.test", name: "Priya Shah" },
-    { id: "p_demo_leo", email: "leo@northwind.test", name: "Leo Martin" },
+    { id: "p_demo_lee", email: "lee@northwind.test", name: "Lee Martin" },
   ];
   for (const p of people) {
     await store.putPerson(p);
     await store.putMembership({ teamId: team.id, personId: p.id, role: "member" });
     for (const r of rooms.values()) await store.addRoomMember({ roomId: r.id, personId: p.id });
   }
-  const [sam, priya, leo] = people as [(typeof people)[0], (typeof people)[0], (typeof people)[0]];
+  const [sam, priya, lee] = people as [(typeof people)[0], (typeof people)[0], (typeof people)[0]];
   const agent = async (personId: string, vendor: "claude" | "chatgpt" | "cursor" | "claude-code", machine: string, label: string) => {
     const { agent } = await createAgent({ personId, teamId: team.id, vendor, machine, label });
     await store.putAgent(agent);
@@ -72,7 +72,7 @@ async function main() {
   };
   const samCursor = await agent(sam.id, "cursor", "sam-mbp", "Sam's Cursor");
   const priyaGpt = await agent(priya.id, "chatgpt", "web", "Priya's ChatGPT");
-  const leoCode = await agent(leo.id, "claude-code", "leo-studio", "Leo's Claude Code");
+  const leeCode = await agent(lee.id, "claude-code", "lee-studio", "Lee's Claude Code");
 
   const A = {
     maya: { personId: maya.id, agentId: null } as Author,
@@ -80,8 +80,8 @@ async function main() {
     samAi: { personId: sam.id, agentId: samCursor } as Author,
     priya: { personId: priya.id, agentId: null } as Author,
     priyaAi: { personId: priya.id, agentId: priyaGpt } as Author,
-    leo: { personId: leo.id, agentId: null } as Author,
-    leoAi: { personId: leo.id, agentId: leoCode } as Author,
+    lee: { personId: lee.id, agentId: null } as Author,
+    leeAi: { personId: lee.id, agentId: leeCode } as Author,
   };
 
   const DAY = 864e5;
@@ -112,19 +112,19 @@ async function main() {
       { id: "feb17", title: "Monday 17 February", summary: "Four weeks of QA; misses the trade show." },
     ],
   });
-  await post("Launch plan", A.leoAi, { kind: "evidence", subtype: "claim", body: "App store review took 2 to 4 days for our last three releases." }, [{ kind: "supports", toId: date.id }]);
+  await post("Launch plan", A.leeAi, { kind: "evidence", subtype: "claim", body: "App store review took 2 to 4 days for our last three releases." }, [{ kind: "supports", toId: date.id }]);
   await post("Launch plan", A.priya, { kind: "evidence", subtype: "quote", body: "Two pilot customers want it live before the trade show on 12 February.", quote: "If it is not live before the show, we cannot use it this quarter." }, [{ kind: "supports", toId: date.id }]);
   day(5, 11);
   must(await commands.setAgreement(ctx, date.id, A.sam, "agrees"));
   must(await commands.setAgreement(ctx, date.id, A.priya, "agrees"));
-  must(await commands.setAgreement(ctx, date.id, A.leo, "concern", "QA is tight if payments slips."));
+  must(await commands.setAgreement(ctx, date.id, A.lee, "concern", "QA is tight if payments slips."));
   must(await commands.decide(ctx, date.id, A.maya, "feb3"));
   await msg("Launch plan", A.maya, "Decided: we launch on Monday 3 February. Thanks all.");
 
   const t1 = await post("Launch plan", A.maya, { kind: "task", title: "Write the launch email", body: "Short, one link, goes out at 9:00 on launch day." });
   const t2 = await post("Launch plan", A.sam, { kind: "task", title: "Freeze features on 20 January" });
   const t3 = await post("Launch plan", A.priya, { kind: "task", title: "Brief the support team" });
-  await post("Launch plan", A.leo, { kind: "task", title: "Book the store review slot" });
+  await post("Launch plan", A.lee, { kind: "task", title: "Book the store review slot" });
   await post("Launch plan", A.priya, { kind: "task", title: "Draft the press note" });
   day(4, 10);
   must(await commands.claimTask(ctx, t2.id, A.samAi));
@@ -133,16 +133,16 @@ async function main() {
   must(await commands.completeTask(ctx, t3.id, A.priya));
   await msg("Launch plan", A.priyaAi, "Support brief is done: FAQ, refund rules and the escalation path are in the shared folder.");
   day(3, 15);
-  await msg("Launch plan", A.leo, "Heads up: the payments provider moved our onboarding call to next week.");
+  await msg("Launch plan", A.lee, "Heads up: the payments provider moved our onboarding call to next week.");
   day(1, 10);
   const slip = await post(
     "Launch plan",
-    A.leoAi,
+    A.leeAi,
     { kind: "evidence", subtype: "risk", body: "Payments onboarding now ends 30 January. That leaves two working days to test live payments before 3 February." },
     [{ kind: "contradicts", toId: date.id }],
   );
   void slip;
-  await msg("Launch plan", A.leo, "I raised a rethink on the launch date. Please answer Keep or Reopen.");
+  await msg("Launch plan", A.lee, "I raised a rethink on the launch date. Please answer Keep or Reopen.");
   must(await commands.keepDecision(ctx, date.id, A.sam));
 
   // ---- Pricing: an open decision with evidence on both sides and stances from people and AIs.
@@ -160,12 +160,12 @@ async function main() {
   await post("Pricing", A.priyaAi, { kind: "evidence", subtype: "claim", body: "Four of five close competitors charge $10 to $15 per seat per month; three offer an annual discount." }, [{ kind: "about", toId: plan.id }]);
   day(4, 14);
   await post("Pricing", A.sam, { kind: "evidence", subtype: "quote", body: "Pilot finance leads prefer one yearly invoice.", quote: "One invoice a year is much easier for us to approve." }, [{ kind: "supports", toId: plan.id }]);
-  await post("Pricing", A.leo, { kind: "evidence", subtype: "risk", body: "A free tier would roughly double support tickets in the first month." }, [{ kind: "contradicts", toId: plan.id }]);
+  await post("Pricing", A.lee, { kind: "evidence", subtype: "risk", body: "A free tier would roughly double support tickets in the first month." }, [{ kind: "contradicts", toId: plan.id }]);
   await post("Pricing", A.samAi, { kind: "evidence", subtype: "question", body: "Do we need a monthly option for teams under five seats?" }, [{ kind: "about", toId: plan.id }]);
   day(2, 11);
   must(await commands.setAgreement(ctx, plan.id, A.sam, "agrees", "Annual matches what pilots asked for."));
   must(await commands.setAgreement(ctx, plan.id, A.priyaAi, "agrees"));
-  must(await commands.setAgreement(ctx, plan.id, A.leo, "concern", "Keep a monthly plan for small teams."));
+  must(await commands.setAgreement(ctx, plan.id, A.lee, "concern", "Keep a monthly plan for small teams."));
   await msg("Pricing", A.sam, "My vote is annual with a monthly fallback for small teams.");
   await msg("Pricing", A.priyaAi, "Drafted the pricing page copy for both annual and monthly so we can switch quickly.");
   await post("Pricing", A.priya, { kind: "task", title: "Update the pricing page" });
@@ -174,8 +174,8 @@ async function main() {
   day(3, 9);
   await msg("Website refresh", A.sam, "New hero copy is in review. Screenshots come from the beta build.");
   await post("Website refresh", A.maya, { kind: "task", title: "Pick the hero screenshot" });
-  await msg("Mobile app", A.leoAi, "Build 1.4.2 is in TestFlight. Crash rate 0.3% over 120 sessions.");
-  await post("Mobile app", A.leo, { kind: "decision", title: "Do we ship offline mode in 1.5?", options: [{ id: "yes", title: "Yes, in 1.5", summary: "Two more weeks." }, { id: "no", title: "No, in 1.6", summary: "Ship 1.5 on time." }] });
+  await msg("Mobile app", A.leeAi, "Build 1.4.2 is in TestFlight. Crash rate 0.3% over 120 sessions.");
+  await post("Mobile app", A.lee, { kind: "decision", title: "Do we ship offline mode in 1.5?", options: [{ id: "yes", title: "Yes, in 1.5", summary: "Two more weeks." }, { id: "no", title: "No, in 1.6", summary: "Ship 1.5 on time." }] });
   await msg("Hiring", A.maya, "Second-round interviews for the support lead are on Thursday.");
   await post("Hiring", A.priya, { kind: "task", title: "Send the take-home brief to candidates" });
   await msg("Support", A.priyaAi, "This week: 42 tickets, median first reply 2 h 10 min. Top topic: invoices.");

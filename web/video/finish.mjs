@@ -69,9 +69,14 @@ const seconds = Number(
 const created = await call("createProject", { title: opt("--title") ?? take.split("/").pop(), videoPath: take });
 const projectId = created.projectId;
 await call("setPointerTrack", { projectId, events: pointer.events, recordingStartedAt: 0 });
-if (flag("--no-zoom")) {
-  const doc = await call("getCurrentDocument", { projectId });
-  for (const z of doc.zooms ?? doc.zoomRegions ?? []) await call("removeModifier", { projectId, id: z.id });
+// OpenScreen plans a zoom on each click and eases it in and out (0.7 to 1 s). The take is 810 px high, so the
+// zoom stays gentle (1.25x by default): deeper ones soften the text.
+const doc = await call("getCurrentDocument", { projectId });
+const zooms = doc.zoomRanges ?? [];
+if (process.env.DUMP_DOC) console.error(JSON.stringify(Object.keys(doc)), JSON.stringify(doc.zoomRanges).slice(0, 1500));
+for (const z of zooms) {
+  if (flag("--no-zoom")) await call("removeModifier", { projectId, id: z.id });
+  else await call("setZoom", { projectId, zoomId: z.id, depth: Number(opt("--zoom-depth") ?? 1) });
 }
 await call("setEditorSettings", {
   projectId,
@@ -82,15 +87,15 @@ await call("setEditorSettings", {
   cursor: { show: true, size: 2.6, smoothing: 0.6, clickBounce: 1 },
 });
 const raw = out.replace(/\.mp4$/, ".openscreen.mp4");
-await call("exportVideo", { projectId, path: raw, quality: "good", fps: 30 });
+await call("exportVideo", { projectId, path: raw, quality: "source", fps: 60 });
 server.kill();
 
-// Caption bands: one PNG per cue in the app's warm ink, laid under the 1080p picture (1920x1200 in all),
+// Caption bands: one PNG per cue in the app's warm ink, laid under the 810p picture (1440x900 in all),
 // so a caption never covers the interface. Rendered with Playwright (this ffmpeg has no text filter).
-const BAND = 120;
+const BAND = 90;
 const { chromium } = createRequire(resolve("package.json"))("@playwright/test");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" });
-const page = await browser.newPage({ viewport: { width: 1920, height: BAND } });
+const page = await browser.newPage({ viewport: { width: 1440, height: BAND } });
 const font = readFileSync(process.env.CAPTION_FONT ?? "/Applications/Openscreen.app/Contents/Resources/fonts/Inter-Regular.ttf").toString("base64");
 const bands = [];
 for (let i = 0; i < cues.length; i++) {
@@ -99,7 +104,7 @@ for (let i = 0; i < cues.length; i++) {
   if (end - start < 0.3) continue;
   const esc = cues[i].text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   await page.setContent(`<style>@font-face{font-family:C;src:url(data:font/ttf;base64,${font})}html,body{margin:0;background:#211c17}
-    div{height:${BAND}px;display:flex;align-items:center;justify-content:center;font:500 40px/1.2 C;color:#f6f1e8;letter-spacing:-.01em;padding:0 80px;text-align:center}</style><div>${esc}</div>`);
+    div{height:${BAND}px;display:flex;align-items:center;justify-content:center;font:500 32px/1.2 C;color:#f6f1e8;letter-spacing:-.01em;padding:0 60px;text-align:center}</style><div>${esc}</div>`);
   const png = `${raw}.cap${i}.png`;
   await page.screenshot({ path: png });
   bands.push({ png, start, end });
@@ -108,14 +113,21 @@ await browser.close();
 
 const inputs = ["-i", raw];
 for (const b of bands) inputs.push("-i", b.png);
-let chain = `[0:v]scale=1920:1080,pad=1920:${1080 + BAND}:0:0:color=#211c17[v0]`;
+let chain = `[0:v]scale=1440:810,pad=1440:${810 + BAND}:0:0:color=#211c17[v0]`;
 bands.forEach((b, i) => {
-  chain += `;[v${i}][${i + 1}:v]overlay=0:1080:enable='between(t,${b.start.toFixed(2)},${b.end.toFixed(2)})'[v${i + 1}]`;
+  chain += `;[v${i}][${i + 1}:v]overlay=0:810:enable='between(t,${b.start.toFixed(2)},${b.end.toFixed(2)})'[v${i + 1}]`;
 });
-// Web encode: H.264, no audio, fast start. Small enough to embed.
+// Web encode: H.264, no audio, fast start, a constant 60 fps with a keyframe every 2 s (seeking stays quick).
+// No "-tune stillimage": it smears motion. The caption band is still, so it costs almost nothing.
 const enc = spawnSync(
   "ffmpeg",
-  ["-y", "-loglevel", "error", ...inputs, "-filter_complex", chain, "-map", `[v${bands.length}]`, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "30", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out],
+  [
+    "-y", "-loglevel", "error", ...inputs, "-filter_complex", chain, "-map", `[v${bands.length}]`, "-an",
+    "-r", "60", "-fps_mode", "cfr",
+    "-c:v", "libx264", "-preset", "slow", "-crf", opt("--crf") ?? "26", "-profile:v", "high", "-level", "5.0",
+    "-g", "120", "-keyint_min", "120", "-sc_threshold", "0", "-bf", "2",
+    "-pix_fmt", "yuv420p", "-movflags", "+faststart", out,
+  ],
   { stdio: "inherit" },
 );
 for (const b of bands) rmSync(b.png, { force: true });

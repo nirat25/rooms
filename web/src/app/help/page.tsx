@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page, Section, linkClass } from "@/components/ui";
-import { CONNECT_EXTRA, CONNECT_VIDEOS, GUIDE_VIDEOS, type HelpVideo } from "@/lib/help-videos";
+import { CONNECT_VIDEO, GUIDE_VIDEOS, type HelpVideo } from "@/lib/help-videos";
 
 export const metadata: Metadata = { title: "Help · Rooms" };
 
@@ -35,9 +35,7 @@ export default function HelpPage() {
       <p className="text-muted">Short silent videos, one task each. The words are in the picture.</p>
       <Section title="Connect your AI">
         <div className="space-y-8">
-          {[...Object.values(CONNECT_VIDEOS), ...CONNECT_EXTRA].map((v) => (
-            <Clip key={v.id} v={v} />
-          ))}
+          <Clip v={CONNECT_VIDEO} />
         </div>
       </Section>
       <Section title="Using rooms">

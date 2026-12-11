@@ -10,7 +10,7 @@ import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/sta
 import { CONNECT_APPS, VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
 import { VENDORS, type Vendor } from "@rooms/core";
 import { Explainer } from "./Explainer";
-import { CONNECT_VIDEOS } from "@/lib/help-videos";
+import { CONNECT_VIDEO } from "@/lib/help-videos";
 
 export interface RoomChoice {
   slug: string;
@@ -232,7 +232,7 @@ export function ConnectFlow({
   const [connected, setConnected] = useState<ConnectionStatus | null>(null);
   const app = CONNECT_APPS.find((c) => c.vendor === vendor)!;
   const steps = app.steps(address);
-  const clip = CONNECT_VIDEOS[vendor];
+  const clip = CONNECT_VIDEO;
 
   // Watch for a new AI of this person in this team: either way of connecting counts. Stop when found or after 10 minutes.
   useEffect(() => {
