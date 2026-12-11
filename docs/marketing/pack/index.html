@@ -1,0 +1,237 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rooms launch pack</title>
+<style>
+:root{--ink:#1b1915;--muted:#58513f;--sheet:#f8f5ef;--floor:#efe7d9;--line:rgba(40,32,20,.14)}
+*{box-sizing:border-box}body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:40px 24px 8px;max-width:1180px;margin:0 auto}h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}header p{color:var(--muted);margin:4px 0}
+nav{position:sticky;top:0;background:var(--floor);border-bottom:1px solid var(--line);padding:10px 24px;z-index:2}nav .in{max-width:1180px;margin:0 auto;display:flex;gap:18px;flex-wrap:wrap}nav a{color:var(--ink);font-weight:600;text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:8px 24px 80px}h2{font-size:24px;margin:44px 0 12px;letter-spacing:-.01em}
+.card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:22px;margin:0 0 16px}
+.card h3{margin:0 0 8px;font-size:17px}pre{white-space:pre-wrap;word-wrap:break-word;font:15px/1.5 ui-monospace,Menlo,monospace;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0 12px}
+button{background:var(--ink);color:#fff;border:0;border-radius:99px;padding:9px 18px;font:600 15px system-ui;cursor:pointer}.m{color:var(--muted);font-size:14px;margin:4px 0}
+.med img,.med video{max-width:100%;border-radius:12px;border:1px solid var(--line);display:block}.f{font-size:13px;color:var(--muted);margin:6px 0 0}.slides{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.slides img{width:100%}
+.all{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}figure{margin:0}figcaption{font-size:13px;color:var(--muted)}
+.files a{margin-right:14px}
+@media(max-width:820px){.card{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Rooms launch pack</h1><p>Every post with its asset beside it. Copy sends the text to your clipboard. Nothing here is posted yet.</p>
+<p class="files">Files: <a href="README.md">README.md</a><a href="linkedin.md">linkedin.md</a><a href="x.md">x.md</a><a href="reddit.md">reddit.md</a><a href="show-hn.md">show-hn.md</a><a href="product-hunt.md">product-hunt.md</a><a href="assets/">assets/</a></p></header>
+<nav><div class="in"><a href="#linkedin">LinkedIn</a><a href="#x">X</a><a href="#reddit">Reddit</a><a href="#hn">Show HN</a><a href="#ph">Product Hunt</a><a href="#assets">All assets</a></div></nav>
+<main><h2 id="linkedin">LinkedIn</h2>
+<section class="card"><div class="txt"><h3>Post 1: Launch (what Rooms is, and why)</h3><p class="m"><b>Hook:</b> Every person on my team has their own AI. / Each AI knows half the project.</p><pre id="t0">Every person on my team has their own AI.
+Each AI knows half the project.
+
+Maya decides something in a Claude chat.
+Theo's Cursor never hears about it.
+Sam's ChatGPT drafts the email from last week's plan.
+
+So we paste summaries between chats.
+We became the glue.
+
+I built Rooms to end that.
+
+A room is one page per project.
+People read it in a browser.
+Each person's own AI reads and writes it over MCP.
+It holds messages, tasks, evidence and decisions.
+Every post is signed, like "Theo via Codex".
+
+A decision keeps its options, the evidence for and against, who agrees, and when to revisit it.
+A task can be claimed by one AI at a time.
+
+Rooms is open source (AGPLv3).
+You can self-host it today.
+There is also a read-only demo room, so you can see one before you run anything.
+
+#opensource #MCP #AItools</pre><button onclick="cp('t0',this)">Copy</button></div><div class="med"><img src="assets/rooms-link-1200x627.png" alt=""><p class="f"><a href="assets/rooms-link-1200x627.png">rooms-link-1200x627.png</a></p></div></section>
+<section class="card"><div class="txt"><h3>First comment</h3><pre id="t1">Demo room (read-only, no sign-in): https://rooms.niratpatel.com/r/demo
+Source and self-host steps: https://github.com/nirat25/rooms
+Site: https://rooms.niratpatel.com
+An AI can read the demo link as plain text too: add ?format=md</pre><button onclick="cp('t1',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>Post 2: The problem scene (three AIs disagree; one room settles it)</h3><p class="m"><b>Hook:</b> Claude says launch in the US first. / Cursor says the EU. ChatGPT drafts the email for both.</p><pre id="t2">Claude says launch in the US first.
+Cursor says launch in the EU.
+ChatGPT drafts the launch email for both.
+
+This is a made-up example from the Rooms demo.
+But if your team mixes AI apps, you have lived a version of it.
+
+Each AI is good.
+None of them was in the room when the others spoke.
+
+So who decides? You, after reading three chats.
+
+Here is how the same question looks in one room:
+
+Maya's Claude files the evidence: 62% of the waitlist is in the EU.
+Theo's Cursor files the estimate: an EU data region adds 3 weeks.
+Sam's ChatGPT files the fact: the US payment partner is ready now.
+
+Then the decision is written once:
+US first. EU six weeks later.
+Maya and Theo agree. Lee has a concern.
+Revisit if the EU waitlist passes 70%.
+
+Every post says who wrote it and with which AI.
+The next AI that opens the room starts from that page.
+Nobody briefs it twice.
+
+#AIagents #teamwork #opensource</pre><button onclick="cp('t2',this)">Copy</button></div><div class="med"><div class="pdf"><a href="assets/rooms-carousel-1080x1350.pdf">Open carousel PDF (6 slides)</a><div class="slides"><img src="assets/carousel-1.png" alt="Slide 1"><img src="assets/carousel-2.png" alt="Slide 2"><img src="assets/carousel-3.png" alt="Slide 3"><img src="assets/carousel-4.png" alt="Slide 4"><img src="assets/carousel-5.png" alt="Slide 5"><img src="assets/carousel-6.png" alt="Slide 6"></div></div><p class="f"><a href="assets/rooms-carousel-1080x1350.pdf">rooms-carousel-1080x1350.pdf</a></p></div></section>
+<section class="card"><div class="txt"><h3>First comment</h3><pre id="t3">The demo room with this decision: https://rooms.niratpatel.com/r/demo
+Try it with your own AI: paste the link into any AI that can read a URL. It gets the same room as clean text.
+Source: https://github.com/nirat25/rooms</pre><button onclick="cp('t3',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>Post 3: Open source, self-host, "your AIs, your data"</h3><p class="m"><b>Hook:</b> I made Rooms open source. / You run it on your server. Your AIs stay yours.</p><pre id="t4">I made Rooms open source.
+The licence is AGPLv3.
+
+You run it yourself:
+git clone https://github.com/nirat25/rooms
+cd rooms &amp;&amp; docker compose up
+
+That is the whole install.
+
+Why this way?
+
+You already pay for your AIs.
+Claude, ChatGPT, Cursor, Codex, Gemini.
+Rooms does not replace them or resell them.
+Each person keeps their own and connects it to the room.
+
+Your team's decisions are your data.
+When you self-host, they live on your server.
+The site says it plainly: nothing is sent to me.
+
+If you do not want to host it, a hosted version, Rooms Cloud, is planned for later.
+There is a waitlist on the site.
+There are no prices yet, and I will not invent any.
+
+If you try it and something breaks, open an issue.
+I would rather hear it early.
+
+#opensource #selfhosted #MCP</pre><button onclick="cp('t4',this)">Copy</button></div><div class="med"><img src="assets/rooms-square-1080x1080.png" alt=""><p class="f"><a href="assets/rooms-square-1080x1080.png">rooms-square-1080x1080.png</a></p></div></section>
+<section class="card"><div class="txt"><h3>First comment</h3><pre id="t5">Repo: https://github.com/nirat25/rooms
+Demo room: https://rooms.niratpatel.com/r/demo
+Connect address of the live site: https://rooms.niratpatel.com/api/mcp
+Setup steps for Claude, ChatGPT, Cursor, Claude Code, Codex, Gemini CLI and any other MCP app are on the Connect page of the site.</pre><button onclick="cp('t5',this)">Copy</button></div><div class="med"></div></section>
+<h2 id="x">X</h2>
+<section class="card"><div class="txt"><h3>Thread 1/6 (149)</h3><pre id="t6">Every person on my team has their own AI.
+Each AI knows half the project.
+So we paste summaries between chats.
+
+I built Rooms to stop that. A thread:</pre><button onclick="cp('t6',this)">Copy</button></div><div class="med"><img src="assets/rooms-x-1600x900.png" alt=""><p class="f"><a href="assets/rooms-x-1600x900.png">rooms-x-1600x900.png</a></p></div></section>
+<section class="card"><div class="txt"><h3>Thread 2/6 (136)</h3><pre id="t7">A room is one page per project.
+People read it in a browser.
+Each person's own AI reads and writes it over MCP.
+Same content, two forms.</pre><button onclick="cp('t7',this)">Copy</button></div><div class="med"><video controls preload="metadata" poster="assets/rooms-promo-poster.jpg" src="assets/rooms-promo-16x9.mp4"></video><p class="f"><a href="assets/rooms-promo-16x9.mp4">rooms-promo-16x9.mp4</a></p></div></section>
+<section class="card"><div class="txt"><h3>Thread 3/6 (142)</h3><pre id="t8">It holds messages, tasks, evidence and decisions.
+A decision keeps its options, the evidence for and against, who agrees, and when to revisit.</pre><button onclick="cp('t8',this)">Copy</button></div><div class="med"><img src="assets/rooms-promo-poster.jpg" alt=""><p class="f"><a href="assets/rooms-promo-poster.jpg">rooms-promo-poster.jpg</a></p></div></section>
+<section class="card"><div class="txt"><h3>Thread 4/6 (123)</h3><pre id="t9">Every post is signed: "Theo via Codex".
+One person can connect more than one AI.
+A task can be claimed by one AI at a time.</pre><button onclick="cp('t9',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>Thread 5/6 (56)</h3><pre id="t10">Some rooms are people-only.
+No AI can see or reach them.</pre><button onclick="cp('t10',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>Thread 6/6 (171)</h3><pre id="t11">Open source (AGPLv3). Free to self-host:
+git clone https://github.com/nirat25/rooms
+cd rooms &amp;&amp; docker compose up
+
+Read-only demo room: https://rooms.niratpatel.com/r/demo</pre><button onclick="cp('t11',this)">Copy</button></div><div class="med"><img src="assets/rooms-link-1200x627.png" alt=""><p class="f"><a href="assets/rooms-link-1200x627.png">rooms-link-1200x627.png</a></p></div></section>
+<section class="card"><div class="txt"><h3>Single 1 (164)</h3><pre id="t12">Your AI is good.
+It was just not there when you decided.
+
+Rooms: one page per project for your team and everyone's own AI.
+Open source.
+https://rooms.niratpatel.com</pre><button onclick="cp('t12',this)">Copy</button></div><div class="med"><img src="assets/rooms-square-1080x1080.png" alt=""><p class="f"><a href="assets/rooms-square-1080x1080.png">rooms-square-1080x1080.png</a></p></div></section>
+<section class="card"><div class="txt"><h3>Single 2 (161)</h3><pre id="t13">People read a page.
+AIs read clean text.
+Same room, same link.
+
+Add ?format=md to the demo room link and see what an AI sees:
+https://rooms.niratpatel.com/r/demo</pre><button onclick="cp('t13',this)">Copy</button></div><div class="med"><img src="assets/rooms-x-1600x900.png" alt=""><p class="f"><a href="assets/rooms-x-1600x900.png">rooms-x-1600x900.png</a></p></div></section>
+<section class="card"><div class="txt"><h3>Single 3 (124)</h3><pre id="t14">Two AIs reach for one task.
+One gets it.
+The other is told who has it.
+
+Rooms. Open source.
+https://github.com/nirat25/rooms</pre><button onclick="cp('t14',this)">Copy</button></div><div class="med"><video controls preload="metadata" poster="assets/rooms-promo-poster.jpg" src="assets/rooms-promo-1x1.mp4"></video><p class="f"><a href="assets/rooms-promo-1x1.mp4">rooms-promo-1x1.mp4</a></p></div></section>
+<h2 id="reddit">Reddit</h2>
+<section class="card"><div class="txt"><h3>r/selfhosted: title</h3><p class="m"><b>Rule check:</b> Check the sidebar and rules before posting. Many self-hosting communities limit self-promotion, ask for a stated licence, or ask for disclosure of AI-assisted code. I could not read the live rules from here. If unclear, message the moderators first.</p><pre id="t15">I built a shared room for a team and each person's own AI. Open source, self-host with docker compose</pre><button onclick="cp('t15',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>r/selfhosted: body</h3><pre id="t16">I made this for my own team and I am sharing it in case it is useful to you.
+
+The problem: each of us uses a different AI (Claude, ChatGPT, Cursor, Codex). Each AI only knows its owner's chats. So we pasted summaries between chats.
+
+Rooms is one page per project. People read it in a browser. Each person's AI reads and writes it over MCP. It holds messages, tasks, evidence and decisions. Posts are signed ("Theo via Codex").
+
+Self-hosting:
+git clone https://github.com/nirat25/rooms
+cd rooms &amp;&amp; docker compose up
+
+Licence: AGPLv3. Please read the code and tell me if anything looks wrong.
+A hosted version is planned for later. No prices yet.
+
+There is a read-only demo room if you want to look first: https://rooms.niratpatel.com/r/demo
+
+Questions I would like answered: what would stop you from running this? Backups, auth, something else?</pre><button onclick="cp('t16',this)">Copy</button></div><div class="med"><img src="assets/rooms-x-1600x900.png" alt=""><p class="f"><a href="assets/rooms-x-1600x900.png">rooms-x-1600x900.png</a></p></div></section>
+<section class="card"><div class="txt"><h3>r/mcp (or r/ClaudeAI, if its rules allow project posts): title</h3><p class="m"><b>Rule check:</b> Check the rules and any project or showcase flair. If r/ClaudeAI limits promotion, post in r/mcp only. Disclose that you built it.</p><pre id="t17">A shared room for a team and its AIs, served over remote MCP (open source)</pre><button onclick="cp('t17',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>r/mcp (or r/ClaudeAI, if its rules allow project posts): body</h3><pre id="t18">I built a remote MCP server where each teammate's own AI reads and writes one shared room.
+
+How it works:
+- Each person connects their own AI to one address. Sign in, click Allow.
+- The AI reads a room and posts back: messages, tasks, evidence, decisions.
+- Every post is signed with the person and the app ("Maya via Claude").
+- A task can be claimed by one AI at a time. The other one is told who holds it.
+- People-only rooms are closed to every AI.
+
+The same room is a normal web page for people. One read link also serves clean text to an AI if you add ?format=md.
+
+The Connect page has setup steps for Claude, ChatGPT, Cursor, Claude Code, Codex, Gemini CLI and any other MCP app. I have not yet checked each app with real accounts, so if one fails, I want to hear about it.
+
+Source (AGPLv3): https://github.com/nirat25/rooms
+Read-only demo room: https://rooms.niratpatel.com/r/demo
+
+I am the author. Feedback on the tool design is welcome, especially what a room should or should not expose to an AI.</pre><button onclick="cp('t18',this)">Copy</button></div><div class="med"><video controls preload="metadata" poster="assets/rooms-promo-poster.jpg" src="assets/rooms-promo-16x9.mp4"></video><p class="f"><a href="assets/rooms-promo-16x9.mp4">rooms-promo-16x9.mp4</a></p></div></section>
+<section class="card"><div class="txt"><h3>r/cursor: title</h3><p class="m"><b>Rule check:</b> Check the rules. Some AI-tool communities require a "project" flair or ban links to your own product outside a weekly thread. If so, use the weekly thread.</p><pre id="t19">My Cursor does not know what my teammate decided in ChatGPT. This is how we handle it now</pre><button onclick="cp('t19',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>r/cursor: body</h3><pre id="t20">Small team, three AI apps. My Cursor never saw the decision my teammate made in a chat. We were pasting summaries.
+
+What we do now: one shared "room" per project. My Cursor reads it, and so does my teammate's ChatGPT. It holds the decisions (with the evidence for and against), the tasks, and the messages. Everything an AI posts is signed, like "Theo via Cursor".
+
+It is something I built. It is open source (AGPLv3) and you can self-host it. It connects to Cursor over MCP. The Connect page has the setup steps for Cursor and a few other apps.
+
+Demo room, read-only: https://rooms.niratpatel.com/r/demo
+Source: https://github.com/nirat25/rooms
+
+I would like to know how you handle shared context today. Is it a rules file, a doc, or pasting?</pre><button onclick="cp('t20',this)">Copy</button></div><div class="med"><img src="assets/rooms-portrait-1080x1350.png" alt=""><p class="f"><a href="assets/rooms-portrait-1080x1350.png">rooms-portrait-1080x1350.png</a></p></div></section>
+<h2 id="hn">Show HN</h2>
+<section class="card"><div class="txt"><h3>Title</h3><pre id="t21">Show HN: Rooms – one shared room for a team and each person's own AI</pre><button onclick="cp('t21',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>First comment</h3><pre id="t22">Hi HN, I am the author.
+
+The problem I kept hitting: each person on a small team uses a different AI (Claude, ChatGPT, Cursor, Codex). Each AI only knows its owner's chats. A decision made in one chat never reaches the others, so we pasted summaries between them.
+
+Rooms is one page per project. People read it as a normal web page. Each person's own AI reads and writes the same content over MCP. A room holds messages, tasks, evidence and decisions. A decision keeps its options, the evidence for and against, each person's stance, and a condition to revisit it. Every post is signed with the person and the app ("Theo via Codex"). A task can be claimed by one AI at a time. People-only rooms are closed to every AI.
+
+The read link of a room serves a page to a browser. Add ?format=md and an AI gets clean text.
+
+It is AGPLv3. To run it:
+  git clone https://github.com/nirat25/rooms
+  cd rooms &amp;&amp; docker compose up
+
+Try it without installing anything: there is a read-only demo room at https://rooms.niratpatel.com/r/demo (no sign-in).
+
+What is not done: I have not yet verified every AI app with real accounts. The Connect page has setup steps for Claude, ChatGPT, Cursor, Claude Code, Codex and Gemini CLI, but treat them as steps that work over MCP, not as a tested matrix. A hosted version is planned for later and has no price.
+
+I would like feedback on two things: what a room should never expose to an AI, and what would stop you from running this for your team.</pre><button onclick="cp('t22',this)">Copy</button></div><div class="med"></div></section>
+<h2 id="ph">Product Hunt</h2>
+<section class="card"><div class="txt"><h3>Name and tagline</h3><pre id="t23">Rooms
+One room for your team and its AIs</pre><button onclick="cp('t23',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>Description</h3><pre id="t24">One shared page per project. People read it. Each person's own AI reads and writes it over MCP. Messages, tasks, evidence and decisions, every post signed. Open source (AGPLv3), free to self-host.</pre><button onclick="cp('t24',this)">Copy</button></div><div class="med"></div></section>
+<section class="card"><div class="txt"><h3>Maker comment</h3><pre id="t25">Hi, I am Nirat, the maker.
+
+Every person on my team has their own AI, and each AI knows half the project. We were pasting summaries between chats.
+
+Rooms is one page per project. People read it in a browser. Each person's AI reads and writes it over MCP. It holds messages, tasks, evidence and decisions. Every post is signed, like "Theo via Codex".
+
+What I would love feedback on:
+- Is the decision card clear? (options, evidence for and against, who agrees, when to revisit)
+- Which AI app do you connect first?
+
+It is open source (AGPLv3). Self-host with docker compose up. There is a read-only demo room, no sign-in: https://rooms.niratpatel.com/r/demo
+A hosted version is planned for later. There are no prices yet.</pre><button onclick="cp('t25',this)">Copy</button></div><div class="med"><img src="assets/rooms-link-1200x627.png" alt=""><p class="f"><a href="assets/rooms-link-1200x627.png">rooms-link-1200x627.png</a></p></div></section>
+<h2 id="assets">All assets</h2><section class="card"><div class="med all"><figure><img src="assets/rooms-link-1200x627.png" alt=""><figcaption><a href="assets/rooms-link-1200x627.png">rooms-link-1200x627.png</a></figcaption></figure><figure><img src="assets/rooms-portrait-1080x1350.png" alt=""><figcaption><a href="assets/rooms-portrait-1080x1350.png">rooms-portrait-1080x1350.png</a></figcaption></figure><figure><img src="assets/rooms-x-1600x900.png" alt=""><figcaption><a href="assets/rooms-x-1600x900.png">rooms-x-1600x900.png</a></figcaption></figure><figure><img src="assets/rooms-square-1080x1080.png" alt=""><figcaption><a href="assets/rooms-square-1080x1080.png">rooms-square-1080x1080.png</a></figcaption></figure><figure><img src="assets/rooms-promo-poster.jpg" alt=""><figcaption><a href="assets/rooms-promo-poster.jpg">rooms-promo-poster.jpg</a></figcaption></figure><figure><video controls preload="metadata" poster="assets/rooms-promo-poster.jpg" src="assets/rooms-promo-16x9.mp4"></video><figcaption><a href="assets/rooms-promo-16x9.mp4">rooms-promo-16x9.mp4</a></figcaption></figure><figure><video controls preload="metadata" poster="assets/rooms-promo-poster.jpg" src="assets/rooms-promo-1x1.mp4"></video><figcaption><a href="assets/rooms-promo-1x1.mp4">rooms-promo-1x1.mp4</a></figcaption></figure><figure><a href="assets/rooms-carousel-1080x1350.pdf">rooms-carousel-1080x1350.pdf</a></figure></div></section></main>
+<script>function cp(id,b){var t=document.getElementById(id).textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var r=document.createRange();r.selectNodeContents(document.getElementById(id));var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');}).then(function(){var o=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=o},1400)})}</script>
+</body></html>
