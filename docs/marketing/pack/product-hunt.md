@@ -10,9 +10,9 @@
 ## Maker comment
 
 ```text
-Hi, I am Nirat, the maker.
+Hi, I am Nirat, the solo maker.
 
-Every person on my team has their own AI, and each AI knows half the project. We were pasting summaries between chats.
+On most teams I know, every person has their own AI, and each AI knows half the project. People paste summaries between chats.
 
 Rooms is one page per project. People read it in a browser. Each person's AI reads and writes it over MCP. It holds messages, tasks, evidence and decisions. Every post is signed, like "Theo via Codex".
 

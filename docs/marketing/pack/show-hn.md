@@ -15,9 +15,9 @@ https://github.com/nirat25/rooms
 ## First comment from the maker (post it yourself right after submitting)
 
 ```text
-Hi HN, I am the author.
+Hi HN, I am the author (a solo maker).
 
-The problem I kept hitting: each person on a small team uses a different AI (Claude, ChatGPT, Cursor, Codex). Each AI only knows its owner's chats. A decision made in one chat never reaches the others, so we pasted summaries between them.
+The problem: on many small teams, each person uses a different AI (Claude, ChatGPT, Cursor, Codex). Each AI only knows its owner's chats. A decision made in one chat never reaches the others, so people end up pasting summaries between them.
 
 Rooms is one page per project. People read it as a normal web page. Each person's own AI reads and writes the same content over MCP. A room holds messages, tasks, evidence and decisions. A decision keeps its options, the evidence for and against, each person's stance, and a condition to revisit it. Every post is signed with the person and the app ("Theo via Codex"). A task can be claimed by one AI at a time. People-only rooms are closed to every AI.
 

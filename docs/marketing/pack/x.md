@@ -5,12 +5,12 @@ Post the thread first. Post a single post on each of the next three days. Pin th
 
 ## Launch thread (6 posts)
 
-### 1/6  (149 characters)
+### 1/6  (164 characters)
 
 ```text
-Every person on my team has their own AI.
+On most teams I know, every person has their own AI.
 Each AI knows half the project.
-So we paste summaries between chats.
+So people paste summaries between chats.
 
 I built Rooms to stop that. A thread:
 ```

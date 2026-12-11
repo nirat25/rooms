@@ -29,7 +29,7 @@ All pictures and the film use real captures of the live site (https://rooms.nira
 
 ## Which skill made what
 
-- `hook-craft`: the hooks, thread openers, titles and taglines. Starting moment: a person pasting a summary from one AI chat into another, because a teammate's AI never saw the decision. Routes tried before choosing: (1) the pasting scene ("Every person on my team has their own AI. Each AI knows half the project."), (2) a disagreement scene (Claude says US, Cursor says EU), (3) a control angle ("Your AIs stay yours", for the open-source post). Each of the three LinkedIn posts uses a different route. The Show HN title uses a plain-description route because HN punishes cleverness.
+- `hook-craft`: the hooks, thread openers, titles and taglines. Starting moment: a person pasting a summary from one AI chat into another, because a teammate's AI never saw the decision. Routes tried before choosing: (1) the pasting scene ("On most teams I know, every person has their own AI. Each AI knows half the project."), (2) a disagreement scene (Claude says US, Cursor says EU), (3) a control angle ("Your AIs stay yours", for the open-source post). Each of the three LinkedIn posts uses a different route. The Show HN title uses a plain-description route because HN punishes cleverness.
 - `articulation-craft`: the post bodies. One sentence per line, one scene, concrete names from the demo room, no hype words.
 - `clarity-first`: the plain-language check. Short words, active voice, defined terms (MCP is explained as "how each AI reads and writes the room"), the same words for the same things (room, post, decision, task).
 - `generative-media-designer`: it asks for real product screens as the core and generated material only where it adds atmosphere. The landing's own photography already supplies the atmosphere, so no images were generated. The Codex image budget (max 8) was not used. All photographs seen in the assets are the site's own plates.
@@ -37,15 +37,15 @@ All pictures and the film use real captures of the live site (https://rooms.nira
 
 ## Quality gate: design-critic scores
 
-I ran the `design-critic` subagent on the 1200x627 image, the first carousel slide and one film frame, without telling it a target. Two rounds.
+I ran the `design-critic` subagent on the 1200x627 image, the first carousel slide and one film frame, with no target given. Three rounds; the last ran after the fix round (website chrome removed, cards whole).
 
-| Asset | Round 1 | Round 2 |
-|---|---|---|
-| Link image 1200x627 | 6 | 6 |
-| Carousel slide 1 | 5 | 6 |
-| Film frame (decision) | 6 | 5 |
+| Asset | Round 1 | Round 2 | Round 3 (final) |
+|---|---|---|---|
+| Link image 1200x627 | 6 | 6 | 6 |
+| Carousel slide 1 | 5 | 6 | 6 |
+| Film frame (decision) | 6 | 5 | 6 |
 
-None reached 9. After round 2, I made a few last fixes (crop moved off the nav sliver, a shorter film caption) and did not re-score them. The critic's remaining gaps: the site photography is soft when enlarged (screens captured at 1x for the film, 2x for the stills); the film's cropped website chrome (nav fragments and a scroll marker) still shows at the edges; and the layouts use a text-left, picture-right split. Fixing those needs new captures or a new design, not copy changes. The owner may accept them for launch or ask for a new round.
+None reached 9. The critic's remaining gaps are the same in every round: the site's own photography is soft and low in contrast when enlarged, and it dilutes the cards; the layouts use a text-left, picture-right split; the card chips (Cl, Cu, Cx, GP) read as cryptic to a stranger; and the card tints are many. These need a new photo plate or a redesign, which was out of scope. The owner may accept them for launch or ask for a new round.
 
 ## Order to post
 
@@ -58,12 +58,11 @@ None reached 9. After round 2, I made a few last fixes (crop moved off the nav s
 ## Pre-post checklist (the owner)
 
 - [ ] Connect each AI app with real accounts (Claude, ChatGPT, Cursor, Claude Code, Codex, Gemini CLI). Until then the posts say "works over MCP" and "setup steps for", never "tested with". After you check an app, you may say so for that app only.
-- [ ] Confirm "my team" is true in LinkedIn posts 1 and 3, the Show HN comment, the Product Hunt comment and Reddit r/cursor ("Small team, three AI apps ... what we do now"). If not, change it to the true version.
-- [ ] LinkedIn post 1 and the Show HN comment use Maya, Theo and Sam as an example scene. They are the demo room's people, not real colleagues. Add "for example" before the names if you want it explicit.
-- [ ] Run the self-host path on a clean machine: `git clone https://github.com/nirat25/rooms`, then `cd rooms && docker compose up`. The posts promise this.
+- [ ] The owner is a solo maker. The posts claim no team, customers or results. Check each post once for any line that implies otherwise before you publish.
+- [ ] LinkedIn posts 1 and 2 use Maya, Theo and Sam as an example scene. They are the demo room's people, not real colleagues. LinkedIn post 1 says "Here is a made-up example".
+**Already verified by the orchestrator (not on the list):** the repo github.com/nirat25/rooms is public with an AGPLv3 LICENSE; the docker compose self-host path was built and tested end to end; the waitlist has a backend.
+
 - [ ] Open `https://rooms.niratpatel.com/r/demo` signed out, and with `?format=md`. Both must load.
-- [ ] The GitHub repo is public and has the LICENSE file (AGPLv3), a README and issues turned on.
-- [ ] The waitlist on the site has a place to send the emails (the older notes say it had no backend). The posts mention the waitlist.
 - [ ] Read each community's rules page (r/selfhosted, r/mcp, r/cursor), and the Show HN guidelines. Message moderators if self-promotion is unclear. Skip a community that bans it.
 - [ ] Check the Product Hunt form fields and image sizes on the day. The pack's limits (tagline 60, description 260) are the ones from the brief.
 - [ ] Watch the films once with sound off, on a phone.

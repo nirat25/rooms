@@ -20,9 +20,9 @@ I built a shared room for a team and each person's own AI. Open source, self-hos
 **Body**
 
 ```text
-I made this for my own team and I am sharing it in case it is useful to you.
+I am a solo maker. I built this and I am sharing it in case it is useful to you.
 
-The problem: each of us uses a different AI (Claude, ChatGPT, Cursor, Codex). Each AI only knows its owner's chats. So we pasted summaries between chats.
+The problem: on many small teams, each person uses a different AI (Claude, ChatGPT, Cursor, Codex). Each AI only knows its owner's chats. So people paste summaries between chats.
 
 Rooms is one page per project. People read it in a browser. Each person's AI reads and writes it over MCP. It holds messages, tasks, evidence and decisions. Posts are signed ("Theo via Codex").
 
@@ -83,17 +83,17 @@ I am the author. Feedback on the tool design is welcome, especially what a room 
 **Title**
 
 ```text
-My Cursor does not know what my teammate decided in ChatGPT. This is how we handle it now
+Your Cursor does not know what your teammate decided in ChatGPT. I built something for that
 ```
 
 **Body**
 
 ```text
-Small team, three AI apps. My Cursor never saw the decision my teammate made in a chat. We were pasting summaries.
+If your team mixes AI apps, you may know this: your Cursor never saw the decision a teammate made in a ChatGPT chat. So people paste summaries.
 
-What we do now: one shared "room" per project. My Cursor reads it, and so does my teammate's ChatGPT. It holds the decisions (with the evidence for and against), the tasks, and the messages. Everything an AI posts is signed, like "Theo via Cursor".
+What I built: one shared "room" per project. Your Cursor reads it, and so does your teammate's ChatGPT. It holds the decisions (with the evidence for and against), the tasks, and the messages. Everything an AI posts is signed, like "Theo via Cursor".
 
-It is something I built. It is open source (AGPLv3) and you can self-host it. It connects to Cursor over MCP. The Connect page has the setup steps for Cursor and a few other apps.
+I am a solo maker. It is open source (AGPLv3) and you can self-host it. It connects to Cursor over MCP. The Connect page has the setup steps for Cursor and a few other apps.
 
 Demo room, read-only: https://rooms.niratpatel.com/r/demo
 Source: https://github.com/nirat25/rooms

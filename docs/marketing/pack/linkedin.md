@@ -6,21 +6,22 @@ Post from the owner's personal profile. One post at a time, with at least 2 days
 
 **Hook (first 2 lines, visible above "see more")**
 
-Every person on my team has their own AI.
+On most teams I know, every person has their own AI.
 Each AI knows half the project.
 
 **Post**
 
 ```text
-Every person on my team has their own AI.
+On most teams I know, every person has their own AI.
 Each AI knows half the project.
 
+Here is a made-up example.
 Maya decides something in a Claude chat.
 Theo's Cursor never hears about it.
 Sam's ChatGPT drafts the email from last week's plan.
 
-So we paste summaries between chats.
-We became the glue.
+So the people paste summaries between chats.
+They become the glue.
 
 I built Rooms to end that.
 
@@ -133,7 +134,6 @@ Each person keeps their own and connects it to the room.
 
 Your team's decisions are your data.
 When you self-host, they live on your server.
-The site says it plainly: nothing is sent to me.
 
 If you do not want to host it, a hosted version, Rooms Cloud, is planned for later.
 There is a waitlist on the site.
@@ -159,5 +159,5 @@ Setup steps for Claude, ChatGPT, Cursor, Claude Code, Codex, Gemini CLI and any 
 ```
 
 ## Notes
-- Posts 1 and 3 say "my team". Post 2 is a made-up example and says so. The owner must confirm "my team" is true before posting; if not, change it to "teams I know".
+- The owner is a solo maker. No post claims a team or customers. Post 1 says "on most teams I know" and marks Maya, Theo and Sam as a made-up example. Post 2 is a made-up example and says so.
 - Reply to every comment in the first 2 hours.
