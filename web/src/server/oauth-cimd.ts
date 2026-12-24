@@ -113,8 +113,48 @@ function safeLookup(hostname: string, options: unknown, cb: LookupCb): void {
 
 type Fetched = { ok: true; text: string } | { ok: false; description: string };
 
+const HEADERS = { accept: "application/json", "user-agent": "Rooms-OAuth/1" };
+
+/**
+ * Workers has no `lookup` hook. Cloudflare's edge refuses IP literals and hosts that resolve to private or loopback ranges:
+ * https://developers.cloudflare.com/workers/runtime-apis/fetch/#outbound-fetch-ip-protections
+ */
+async function fetchOnWorkers(id: string): Promise<Fetched> {
+  const signal = AbortSignal.timeout(CIMD_TIMEOUT_MS);
+  const bad = (d: string): Fetched => ({ ok: false, description: signal.aborted ? "The client metadata document took too long." : d });
+  let res: Response;
+  try {
+    res = await fetch(id, { redirect: "manual", signal, headers: HEADERS });
+  } catch {
+    return bad("Could not fetch the client metadata document.");
+  }
+  if (res.status !== 200) {
+    await res.body?.cancel().catch(() => {});
+    return bad(`The client metadata document answered ${res.status || "no status"}.`);
+  }
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    const reader = res.body?.getReader();
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > CIMD_MAX_BYTES) {
+        await reader.cancel().catch(() => {});
+        return bad("The client metadata document is too large.");
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return bad("Could not read the client metadata document.");
+  }
+  return { ok: true, text: Buffer.concat(chunks).toString("utf8") };
+}
+
 /** Fetch the document. Never follows redirects. */
 export function fetchClientMetadataDocument(id: string): Promise<Fetched> {
+  if (globalThis.navigator?.userAgent === "Cloudflare-Workers") return fetchOnWorkers(id);
   return new Promise((resolve) => {
     let settled = false;
     const finish = (r: Fetched) => {
@@ -127,7 +167,7 @@ export function fetchClientMetadataDocument(id: string): Promise<Fetched> {
     try {
       req = request(
         id,
-        { method: "GET", headers: { accept: "application/json", "user-agent": "Rooms-OAuth/1" }, lookup: safeLookup as never, timeout: CIMD_TIMEOUT_MS },
+        { method: "GET", headers: HEADERS, lookup: safeLookup as never, timeout: CIMD_TIMEOUT_MS },
         (res) => {
           if (res.statusCode !== 200) {
             res.resume();
