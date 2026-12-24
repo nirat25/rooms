@@ -117,7 +117,8 @@ function Feed({ data }: { data: MessagesData }) {
   const [q, setQ] = useState(slot.q);
   const [filter, setFilter] = useState<MessageFilter>(slot.filter);
   const [jump, setJump] = useState<string | null>(slot.jump);
-  // The reader's place, applied once when the list they left comes back.
+  // The reader's place, applied once when the list they left comes back. Until then the live list stands in for it, and
+  // its own scroll place is not remembered: a reader who leaves again before that would lose theirs.
   const pending = useRef<{ key: string; anchor: Slot["anchor"] } | null>(
     slot.anchor ? { key: keyOf({ q: slot.q, filter: slot.filter, jump: slot.jump }), anchor: slot.anchor } : null,
   );
@@ -167,6 +168,7 @@ function Feed({ data }: { data: MessagesData }) {
 
   // New search, filter or jump: fetch the first page for it.
   useEffect(() => {
+    if (pending.current && pending.current.key !== key) pending.current = null; // the reader asked for another list
     if (key === keyOf(loaded)) return;
     gen.current++; // a page request for the old list that is still in flight must not land
     let dead = false;
@@ -269,16 +271,18 @@ function Feed({ data }: { data: MessagesData }) {
     if (!sc) return;
     let calm = 0;
     const on = () => {
+      // The view has gone and another one is in this scroll area: its scrolling is not this reader's place.
+      if (!root.current) return;
       // The fade under the day header shows only while the reader scrolls, so the list never rests on a faded line.
-      root.current?.setAttribute("data-scrolling", "");
+      root.current.setAttribute("data-scrolling", "");
       window.clearTimeout(calm);
       calm = window.setTimeout(() => root.current?.removeAttribute("data-scrolling"), 220);
       updateDays(sc);
       nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
       if (nearBottom.current) {
         setBelow(false);
-        remember(roomKey, { anchor: null });
-      } else {
+        if (!pending.current) remember(roomKey, { anchor: null });
+      } else if (!pending.current) {
         const top = sc.getBoundingClientRect().top;
         const row = [...sc.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => n.getBoundingClientRect().bottom > top + 1);
         if (row?.dataset.entry) remember(roomKey, { anchor: { id: row.dataset.entry, offset: row.getBoundingClientRect().top - top } });

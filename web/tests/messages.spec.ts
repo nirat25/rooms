@@ -277,6 +277,15 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
     const row = [...el.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => n.getBoundingClientRect().bottom > top + 1)!;
     return { id: row.dataset.entry!, offset: row.getBoundingClientRect().top - top };
   });
+  // Leaving again at once, before the search has come back, keeps the place too.
+  for (let n = 0; n < 3; n++) {
+    await page.getByRole("radio", { name: /^Tasks/ }).click();
+    await expect(page).toHaveURL(/view=tasks/);
+    await expect(feed(page)).toHaveCount(0);
+    await page.getByRole("radio", { name: /^Messages/ }).click();
+    await expect(page).toHaveURL(/view=messages/);
+    await expect(feed(page)).toBeVisible();
+  }
   await page.getByRole("radio", { name: /^Tasks/ }).click();
   await expect(page).toHaveURL(/view=tasks/);
   await expect(feed(page)).toHaveCount(0);
