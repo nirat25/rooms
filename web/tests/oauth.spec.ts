@@ -1,9 +1,25 @@
 import { createHash, randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { PASSWORD, createRoom, createTeam, signUp, uid } from "./helpers";
 
 /** A scripted OAuth client: it does what an AI app does, step by step. */
-const REDIRECT = "http://127.0.0.1:9/callback"; // never served: the test intercepts the browser's redirect to it
+/** Where the client waits for the browser, as a desktop AI app does: a real listener on this machine. Faking the reply in the browser does not work in every Chromium. */
+let REDIRECT = "";
+const landed: string[] = [];
+const listener = createServer((req, res) => {
+  if (req.url?.startsWith("/callback")) landed.push(new URL(req.url, REDIRECT).href);
+  res.writeHead(200, { "content-type": "text/plain" }).end("app callback");
+});
+test.beforeAll(async () => {
+  await new Promise<void>((ready) => listener.listen(0, "127.0.0.1", ready));
+  REDIRECT = `http://127.0.0.1:${(listener.address() as AddressInfo).port}/callback`;
+});
+test.afterAll(() => {
+  listener.closeAllConnections();
+  listener.close();
+});
 const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
 const FORM = { "content-type": "application/x-www-form-urlencoded" };
 let rpcId = 1;
@@ -22,17 +38,14 @@ async function rpc(request: APIRequestContext, token: string | null, method: str
   return { status: res.status(), headers: res.headers(), body: text ? JSON.parse(text) : null };
 }
 
-/** Where the browser was sent after the consent step. */
-async function captureRedirect(page: Page): Promise<{ url: URL }> {
-  let captured: URL | null = null;
-  await page.route("http://127.0.0.1:9/**", async (route) => {
-    captured = new URL(route.request().url());
-    await route.fulfill({ status: 200, contentType: "text/plain", body: "app callback" });
-  });
+/** Where the browser was sent after the consent step: the latest arrival. */
+function captureRedirect(): { url: URL } {
+  landed.length = 0;
   return {
     get url() {
-      if (!captured) throw new Error("no redirect captured");
-      return captured;
+      const last = landed.at(-1);
+      if (!last) throw new Error("no redirect captured");
+      return new URL(last);
     },
   };
 }
@@ -98,7 +111,7 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
   const { verifier, challenge: codeChallenge } = pkce();
   const guest = await browser.newContext();
   const gp = await guest.newPage();
-  const cb = await captureRedirect(gp);
+  const cb = captureRedirect();
   const consentPage = await gp.goto(authorizeUrl(clientId, codeChallenge, { resource }));
   // The consent page may never load inside another site's frame.
   expect(consentPage?.headers()["x-frame-options"]).toBe("DENY");
@@ -110,7 +123,7 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
   await expect(gp.getByText("an app on this computer")).toBeVisible();
   await expect(gp.getByText("It cannot see people-only rooms.")).toBeVisible();
   await gp.getByRole("button", { name: "Allow" }).click();
-  await expect.poll(() => gp.url()).toContain("127.0.0.1:9/callback");
+  await expect.poll(() => gp.url()).toContain(REDIRECT);
   const back = cb.url;
   expect(back.searchParams.get("state")).toBe("st-123");
   expect(back.searchParams.get("iss")).toBe(baseURL);
@@ -137,7 +150,7 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
   const { verifier: v2, challenge: c2 } = pkce();
   await gp.goto(authorizeUrl(clientId, c2, { resource }));
   await gp.getByRole("button", { name: "Allow" }).click();
-  await expect.poll(() => gp.url()).toContain("127.0.0.1:9/callback");
+  await expect.poll(() => gp.url()).toContain(REDIRECT);
   const code2 = cb.url.searchParams.get("code")!;
   const t2 = await (await tokenReq({ grant_type: "authorization_code", code: code2, redirect_uri: REDIRECT, code_verifier: v2, resource })).json();
 
@@ -175,7 +188,7 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
   const { verifier: v4, challenge: c4 } = pkce();
   await gp.goto(authorizeUrl(clientId, c4, { resource }));
   await gp.getByRole("button", { name: "Allow" }).click();
-  await expect.poll(() => gp.url()).toContain("127.0.0.1:9/callback");
+  await expect.poll(() => gp.url()).toContain(REDIRECT);
   const t4 = await (await tokenReq({ grant_type: "authorization_code", code: cb.url.searchParams.get("code")!, redirect_uri: REDIRECT, code_verifier: v4 })).json();
   expect((await rpc(request, t4.access_token, "tools/list")).status).toBe(200);
   await page.goto(`/t/${team}/tokens`);
@@ -208,11 +221,7 @@ test("authorize refuses unsafe requests and never redirects to an unverified add
   }
 
   // PKCE problems go back to the verified redirect URI with an error and the state.
-  const seen: string[] = [];
-  await page.route("http://127.0.0.1:9/**", async (route) => {
-    seen.push(route.request().url());
-    await route.fulfill({ status: 200, body: "x" });
-  });
+  const seen = landed;
   for (const [extra, error] of [
     [{ code_challenge: "" }, "invalid_request"],
     [{ code_challenge_method: "plain" }, "invalid_request"],
@@ -267,7 +276,6 @@ test("the consent post is protected: no session, no CSRF token, foreign origin, 
   const fields = { response_type: "code", client_id: clientId, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state: "st-123", resource };
 
   // Read the real form (with its CSRF token and team id) as Noor.
-  await page.route("http://127.0.0.1:9/**", (r) => r.fulfill({ status: 200, body: "x" }));
   await page.goto(authorizeUrl(clientId, challenge, { resource }));
   const csrf = await page.locator('input[name="csrf"]').inputValue();
   const teamId = await page.locator('input[name="team"]').inputValue();
@@ -292,7 +300,6 @@ test("the consent post is protected: no session, no CSRF token, foreign origin, 
   expect((await post(ctx.request, { ...fields, csrf, team: teamId, decision: "allow" }, { origin: "https://evil.example" })).status()).toBe(403);
   expect((await post(ctx.request, { ...fields, csrf, team: teamId, decision: "allow" }, {})).status()).toBe(403);
   // A team the person is not in: take Omar's valid token and team id for a request Noor can read.
-  await other.page.route("http://127.0.0.1:9/**", (r) => r.fulfill({ status: 200, body: "x" }));
   await other.page.goto(authorizeUrl(clientId, challenge, { resource }));
   const omarCsrf = await other.page.locator('input[name="csrf"]').inputValue();
   const omarTeam = await other.page.locator('input[name="team"]').inputValue();
@@ -320,10 +327,9 @@ test("a token issued for another team cannot read this team's rooms", async ({ b
   const resource = `${baseURL}/api/mcp`;
   const clientId = await register(request, "ChatGPT");
   const { verifier, challenge } = pkce();
-  await b.page.route("http://127.0.0.1:9/**", (r) => r.fulfill({ status: 200, body: "x" }));
   await b.page.goto(authorizeUrl(clientId, challenge, { resource }));
   await b.page.getByRole("button", { name: "Allow" }).click();
-  await expect.poll(() => b.page.url()).toContain("127.0.0.1:9/callback");
+  await expect.poll(() => b.page.url()).toContain(REDIRECT);
   const code = new URL(b.page.url()).searchParams.get("code")!;
   const t = await (await request.post("/oauth/token", { headers: FORM, data: form({ client_id: clientId, grant_type: "authorization_code", code, redirect_uri: REDIRECT, code_verifier: verifier }) })).json();
   const list = JSON.stringify((await rpc(request, t.access_token, "tools/call", { name: "room_list", arguments: {} })).body.result);
