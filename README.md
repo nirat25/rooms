@@ -31,7 +31,7 @@ Who can sign up (set these in your shell or a `.env` file next to `docker-compos
 | Setting | What it does |
 |---|---|
 | `ROOMS_ALLOWED_EMAILS` | Comma list. Only these can sign up without an invite link. Empty: sign-up is open. |
-| `ROOMS_ADMIN_EMAILS` | Comma list of site admins. Only they can switch invite-only sign-up on or off. Empty: nobody can in the app. Sign up with these addresses first. |
+| `ROOMS_ADMIN_EMAILS` | Comma list of site admins. Only they can switch invite-only sign-up on or off, and make password reset links (team menu). Empty: nobody can in the app. Sign up with these addresses first. |
 
 Team owners invite people from the team menu: Rooms gives a link, shown once, that you send them yourself. An invite link works even when sign-up is limited.
 

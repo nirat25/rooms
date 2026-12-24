@@ -7,6 +7,7 @@ import { useActionState, useCallback, useEffect, useRef, useState, useSyncExtern
 import { DiscStack, GlassButton, GlassPopover, GlassSearch, GlassSwitcher, PopoverSections, RoomIcon, ROOM_ICON_KEYS, ROOM_ICON_LABELS, ROOM_PLATES, StatusMark, suggestRoomIcons } from "@/ui";
 import { Messages } from "@/components/ActionForm";
 import { SignOutButton } from "@/components/AuthForms";
+import { ChangePassword, PersonAdmin } from "@/components/PeopleAdmin";
 import { CopyButton } from "@/components/TokenForm";
 import { Field, buttonClass, inputClass, quietButtonClass } from "@/components/ui";
 import type { AddPeopleState, FormState } from "@/server/actions";
@@ -232,7 +233,7 @@ export function Hallway({
             </h2>
             <ul className="rs-members">
               {members.map((m) => (
-                <li key={m.id}>
+                <li key={m.id} className="flex-wrap">
                   <span className="rs-mt">
                     <span className="rs-mn">{m.name}</span>
                     <span className="rs-ais">
@@ -240,6 +241,15 @@ export function Hallway({
                       {m.owner ? ", owner" : ""}
                     </span>
                   </span>
+                  <PersonAdmin
+                    team={hall.team.slug}
+                    teamName={hall.team.name}
+                    personId={m.id}
+                    name={m.name}
+                    self={m.id === hall.viewer.id}
+                    canRemove={m.id === hall.viewer.id ? !m.owner || members.filter((x) => x.owner).length > 1 : isOwner}
+                    canReset={!!setInviteOnlyAction}
+                  />
                 </li>
               ))}
             </ul>
@@ -306,6 +316,7 @@ export function Hallway({
             <p className="rs-links1">
               <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>. <Link href="/help">Help videos</Link>.
             </p>
+            <ChangePassword />
             <div className="rs-signout">
               <SignOutButton />
             </div>
