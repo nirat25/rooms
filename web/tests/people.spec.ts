@@ -38,8 +38,8 @@ const REFUSED = "This invite link does not work for the account you are signed i
 const WRONG_EMAIL = "This invite link does not match this email address.";
 
 test("sign-up to team, room, second person, agent token, revoke", async ({ browser }) => {
-  // Four accounts and many first-time page compiles: the default 60 s is too short on a busy machine.
-  test.slow();
+  // Four accounts and many first-time page compiles: on a busy machine this takes over three minutes.
+  test.setTimeout(360_000);
   const id = uid();
   const samEmail = `sam-${id}@example.com`;
   const alexEmail = `alex-${id}@example.com`;
@@ -125,6 +125,11 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   const priyaEmail = `priya-${id}@example.com`;
   await sam.reload();
   const priyaMenu = await openTeamMenu(sam);
+  // A refused address keeps what was typed and the rooms that were ticked.
+  await addByEmail(priyaMenu, "priya at example", roomName);
+  await expect(priyaMenu.getByText(/^Not a valid email address/)).toBeVisible();
+  await expect(priyaMenu.getByLabel(/Email/)).toHaveValue("priya at example");
+  await expect(priyaMenu.getByRole("checkbox", { name: roomName })).toBeChecked();
   const oldLink = await invite(priyaMenu, priyaEmail, roomName);
   await expect(priyaMenu.getByText("Invited, not joined yet")).toBeVisible();
   // Inviting again makes a new link and keeps the room picked the first time.

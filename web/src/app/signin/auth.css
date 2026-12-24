@@ -14,7 +14,7 @@
 .la-a .auth .box input.rc-input[aria-invalid="true"] { border-color: var(--attn); }
 .la-a .auth .box input.rc-input[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--attn); }
 .la-a .auth .box p.rc-error { margin-top: 8px; }
-.la-a .auth .box :is(.rc-btn.rc-btn, .rc-btn-quiet.rc-btn-quiet) { width: 100%; height: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+.la-a .auth .box :is(.rc-btn.rc-btn, .rc-btn-quiet.rc-btn-quiet):not(.rc-confirm *) { width: 100%; height: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
 .la-a .auth .box :is(.rc-btn.rc-btn, .rc-btn-quiet.rc-btn-quiet, button.af-eye.af-eye):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .la-a .auth .box .af-stack { display: flex; flex-direction: column; gap: 16px; }
 .la-a .auth .box .af-stack p.af-hint { margin: 8px 0 0; }

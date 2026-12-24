@@ -2,7 +2,7 @@
 
 import "./team-menu.css";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { CopyButton, Disc, initialsOf, personTone, SubmitButton } from "@/ui";
 import { Messages } from "@/components/ActionForm";
 import { SignOutButton } from "@/components/AuthForms";
@@ -128,21 +128,30 @@ export function TeamMenu(props: {
 }
 
 function InviteForm({ team, rooms, action }: { team: string; rooms: TeamRoomOption[]; action: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState> }) {
-  // Controlled, so a refused send keeps what was typed.
-  const [email, setEmail] = useState("");
+  const form = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(async (prev: AddPeopleState, fd: FormData) => {
     const next = await action(prev, fd);
-    if (next.ok) setEmail("");
+    if (next.ok) form.current?.reset();
     return next;
   }, {} as AddPeopleState);
   return (
-    <form action={formAction} className="tm-invite">
+    <form
+      ref={form}
+      action={formAction}
+      className="tm-invite"
+      onSubmit={(e) => {
+        // Sent by hand: a form action clears the fields even when the invite is refused.
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => formAction(fd));
+      }}
+    >
       <input type="hidden" name="team" value={team} />
       <label className="rs-label" htmlFor="rs-team-email">
         Email (one or more, comma-separated)
       </label>
       <div className="tm-invite-row">
-        <input id="rs-team-email" name="email" type="text" required className="rc-input" placeholder="alex@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input id="rs-team-email" name="email" type="text" required className="rc-input" placeholder="alex@company.com" />
         <SubmitButton pending={pending}>Add to team</SubmitButton>
       </div>
       {rooms.length ? (

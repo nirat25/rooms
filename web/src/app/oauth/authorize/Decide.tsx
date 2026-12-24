@@ -3,6 +3,9 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { SubmitButton } from "@/ui";
 
+/** Long enough for a slow answer, short enough that nobody is stuck. */
+const AGAIN_MS = 6000;
+
 /** Allow and Cancel. The form posts natively; these only show which answer is on its way. */
 export function Decide() {
   const [sent, setSent] = useState<"allow" | "deny" | null>(null);
@@ -13,6 +16,13 @@ export function Decide() {
     window.addEventListener("pageshow", restore);
     return () => window.removeEventListener("pageshow", restore);
   }, []);
+  // An app address (cursor://…) opens a browser prompt and leaves this page up. If the person dismisses it,
+  // the buttons must work again.
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(null), AGAIN_MS);
+    return () => clearTimeout(t);
+  }, [sent]);
   // Marked after the browser has taken the button's name and value; a second click sends nothing.
   const answer = (value: "allow" | "deny") => (e: MouseEvent) => {
     if (sent) e.preventDefault();

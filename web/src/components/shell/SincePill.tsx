@@ -57,7 +57,11 @@ export function SincePill({ team, room, since }: { team: string; room: string; s
   // Outside the form's transition, so the pill starts to leave at once.
   const leave = () => {
     setGoneSeq(seq);
-    window.setTimeout(close, 0);
+    window.setTimeout(() => {
+      close();
+      // The pill is about to go, so the keyboard moves on to the view that is open.
+      document.querySelector<HTMLElement>('.rs-bottom [role="radio"][aria-checked="true"]')?.focus({ preventScroll: true });
+    }, 0);
   };
   const seen = async (form: FormData) => {
     await new Promise((r) => setTimeout(r, LEAVE_MS));

@@ -1,23 +1,24 @@
 "use client";
 
 import { signOut } from "next-auth/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ConfirmStep } from "@/ui";
 import { deleteAccountAction } from "@/server/account-actions";
 import { useHydrated } from "@/lib/use-hydrated";
 
 /** Delete your own account: your email and password, in a second step. */
 export function DeleteAccount() {
-  const [email, setEmail] = useState("");
-  const [current, setCurrent] = useState("");
+  // Read from the fields themselves: closing the step removes them, and the password with them.
+  const email = useRef<HTMLInputElement>(null);
+  const current = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const hydrated = useHydrated();
 
   async function remove() {
     const fd = new FormData();
-    fd.set("email", email);
-    fd.set("current", current);
+    fd.set("email", email.current?.value ?? "");
+    fd.set("current", current.current?.value ?? "");
     setPending(true);
     setError("");
     try {
@@ -44,11 +45,11 @@ export function DeleteAccount() {
       <label className="rc-label" htmlFor="da-email">
         Your email
       </label>
-      <input id="da-email" name="email" type="email" autoComplete="username" required className="rc-input" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input ref={email} id="da-email" name="email" type="email" autoComplete="username" required className="rc-input" />
       <label className="rc-label" htmlFor="da-current">
         Password to confirm
       </label>
-      <input id="da-current" name="current" type="password" autoComplete="current-password" required className="rc-input" value={current} onChange={(e) => setCurrent(e.target.value)} />
+      <input ref={current} id="da-current" name="current" type="password" autoComplete="current-password" required className="rc-input" />
       {error ? (
         <p className="rc-error" role="alert">
           {error}

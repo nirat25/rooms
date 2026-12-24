@@ -3,7 +3,7 @@
 import "../shell/shell.css";
 import "./connect.css";
 import Link from "next/link";
-import { Fragment, useActionState, useEffect, useState } from "react";
+import { Fragment, useActionState, useEffect, useRef, useState } from "react";
 import { Check, CopyButton, Panel, SubmitButton } from "@/ui";
 import type { FormState } from "@/server/actions";
 import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/status";
@@ -276,6 +276,14 @@ export function ConnectFlow({
     };
   }, [connected, team, openedAt, checkAction]);
 
+  // The answer the reader is waiting for is often below the fold, so it comes into view when it lands.
+  const status = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!connected) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    status.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [connected]);
+
   return (
     <main className="rs-root cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
       <header className="rs-top">
@@ -386,7 +394,7 @@ export function ConnectFlow({
           </section>
 
           {/* The tick stays mounted so it draws when the waiting row becomes the connected AI. */}
-          <section className="cn-status" aria-label="Connection check" data-on={connected ? true : undefined}>
+          <section ref={status} className="cn-status" aria-label="Connection check" data-on={connected ? true : undefined}>
             <span className="cn-mark" aria-hidden="true">
               <Check on={!!connected} size={20} />
             </span>

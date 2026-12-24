@@ -335,3 +335,23 @@ test("a token issued for another team cannot read this team's rooms", async ({ b
   await a.ctx.close();
   await b.ctx.close();
 });
+
+test("an app address that opens nothing leaves Allow and Cancel working", async ({ browser, request }) => {
+  const id = uid();
+  const { ctx, page } = await personContext(browser, "Maya Owner", `maya-${id}@example.com`);
+  await createTeam(page, `Team ${id}`);
+  const redirect = "rooms-test-app://back";
+  const clientId = await register(request, "Some editor", redirect);
+  const challenge = createHash("sha256").update("v".repeat(43)).digest("base64url");
+  await page.goto(authorizeUrl(clientId, challenge, { redirect_uri: redirect }));
+  const allow = page.getByRole("button", { name: "Allow" });
+  await expect(allow).toBeVisible();
+  // The answer never unloads the page, as when the person dismisses the browser's "Open the app?" prompt.
+  await page.route("**/oauth/authorize/**", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 204 }) : r.continue()));
+  await page.route("**/oauth/authorize", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 204 }) : r.continue()));
+  await allow.click();
+  await expect(allow).toHaveAttribute("data-pending");
+  await expect(allow).not.toHaveAttribute("data-pending", { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Cancel" })).not.toHaveAttribute("aria-disabled");
+  await ctx.close();
+});
