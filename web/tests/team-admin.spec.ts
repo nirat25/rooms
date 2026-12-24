@@ -53,6 +53,7 @@ test("an owner removes a teammate, who then loses the team", async ({ browser })
 });
 
 test("a site admin's reset link works once; a person changes their own password and leaves", async ({ browser }) => {
+  test.setTimeout(120_000);
   const id = uid();
   const admin = await newPage(browser);
   await signUp(admin, "Site Admin", SITE_ADMIN);

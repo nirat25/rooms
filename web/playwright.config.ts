@@ -1,7 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test";
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT || "3100");
 const BASE_URL = `http://localhost:${PORT}`;
@@ -26,9 +26,17 @@ const TEST_SECRET = "playwright-test-secret-not-for-production";
 // file and must see the same folder, so the main process records it in the environment.
 const E2E_DIR = (process.env.ROOMS_E2E_DIR ||= mkdtempSync(join(tmpdir(), "rooms-e2e-")));
 
+/**
+ * `PLAYWRIGHT_SERVERS=main` (or `main,plans`) starts only those servers and runs only their projects,
+ * for a quick run of a few specs. Names: main, landing, gated, plans. Unset: everything.
+ */
+const ONLY = (process.env.PLAYWRIGHT_SERVERS || "").split(",").map((n) => n.trim()).filter(Boolean);
+const wanted = (name: string) => ONLY.length === 0 || ONLY.includes(name);
+
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
+  globalSetup: "./tests/warm-up.ts",
   timeout: 60000,
   // The dev server compiles each route on first use; on a slow runner that takes longer than the 5 s default.
   expect: { timeout: 15000 },
@@ -70,8 +78,8 @@ export default defineConfig({
       expect: { timeout: 60000 },
       use: { ...devices["Desktop Chrome"], baseURL: PLANS_URL },
     },
-  ],
-  webServer: [
+  ].filter((p) => wanted(p.name === "chromium" ? "main" : p.name)),
+  webServer: ([
     {
       command: `npm run dev -- --port ${PORT}`,
       url: BASE_URL,
@@ -82,6 +90,7 @@ export default defineConfig({
       timeout: 60000,
       env: {
         NEXTAUTH_SECRET: TEST_SECRET,
+        ROOMS_KEEP_ROUTES: "1",
         NEXTAUTH_URL: BASE_URL,
         ROOMS_ALLOWED_EMAILS: "",
         ROOMS_ADMIN_EMAILS: SITE_ADMIN,
@@ -105,6 +114,7 @@ export default defineConfig({
       timeout: 60000,
       env: {
         NEXTAUTH_SECRET: TEST_SECRET,
+        ROOMS_KEEP_ROUTES: "1",
         NEXTAUTH_URL: GATED_URL,
         ROOMS_ALLOWED_EMAILS: GATED_ALLOWED,
         ROOMS_ADMIN_EMAILS: "",
@@ -127,6 +137,7 @@ export default defineConfig({
       timeout: 60000,
       env: {
         NEXTAUTH_SECRET: TEST_SECRET,
+        ROOMS_KEEP_ROUTES: "1",
         NEXTAUTH_URL: PUBLIC_URL,
         ROOMS_ALLOWED_EMAILS: "",
         ROOMS_PUBLIC_SITE: "1",
@@ -148,6 +159,7 @@ export default defineConfig({
       timeout: 60000,
       env: {
         NEXTAUTH_SECRET: TEST_SECRET,
+        ROOMS_KEEP_ROUTES: "1",
         NEXTAUTH_URL: PLANS_URL,
         ROOMS_ALLOWED_EMAILS: "",
         ROOMS_ADMIN_EMAILS: SITE_ADMIN,
@@ -159,5 +171,5 @@ export default defineConfig({
         ROOMS_SQLITE_PATH: join(E2E_DIR, "plans.db"),
       },
     },
-  ],
+  ] satisfies Extract<PlaywrightTestConfig["webServer"], unknown[]>).filter((_, i) => wanted(["main", "gated", "landing", "plans"][i])),
 });

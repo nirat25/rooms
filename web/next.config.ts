@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Tests run a second dev server (sign-up gate) beside the first; it needs its own build folder.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   reactCompiler: true,
+  // Browser tests only: keep compiled routes, because the dev server reloads open pages when it compiles one again.
+  ...(process.env.ROOMS_KEEP_ROUTES ? { onDemandEntries: { maxInactiveAge: 3_600_000, pagesBufferLength: 100 } } : {}),
   // Rooms packages ship TypeScript source; Next compiles it.
   transpilePackages: ["@rooms/engine", "@rooms/core", "@rooms/store", "@rooms/mcp"],
   async rewrites() {

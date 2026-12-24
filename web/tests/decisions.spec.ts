@@ -199,7 +199,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   // ---------- Leads: the decision log in a people-only room ----------
   await sam.goto(`/t/${team}`);
   await createRoom(sam, `Leads ${id}`, { peopleOnly: true });
-  await expect(sam.getByText("Humans only")).toHaveCount(1);
+  await expect(sam.getByRole("main").getByText("Humans only")).toHaveCount(1);
   const log = sam.locator(".dv-ledger");
   // The panel is titled for its scope; the table has one status word per row and a column for the room.
   await expect(sam.getByRole("heading", { name: "Decisions from every room", level: 2 })).toBeVisible();

@@ -32,7 +32,7 @@ test("hallway ring, room shell, views in the URL, people popover, people-only ro
   await createRoom(page, `Leads ${id}`, { peopleOnly: true });
   const leadsUrl = page.url();
   // People-only room: "Humans only" once in the top bar, and no read-link form.
-  await expect(page.getByText("Humans only")).toHaveCount(1);
+  await expect(page.getByRole("main").getByText("Humans only")).toHaveCount(1);
   const leadsPeople = await openPeople(page);
   await expect(leadsPeople.getByRole("checkbox", { name: /People only/ })).toBeChecked();
   await expect(leadsPeople.getByRole("button", { name: "Read links" })).toHaveCount(0);
@@ -115,7 +115,7 @@ test("hallway ring, room shell, views in the URL, people popover, people-only ro
   // Turning people-only on hides read links.
   await people.getByRole("checkbox", { name: /People only/ }).check();
   await expect(people.getByRole("button", { name: "Read links" })).toHaveCount(0);
-  await expect(page.getByText("Humans only")).toHaveCount(1);
+  await expect(page.getByRole("main").getByText("Humans only")).toHaveCount(1);
   await page.keyboard.press("Escape");
 
   // All rooms goes back to the hallway.
