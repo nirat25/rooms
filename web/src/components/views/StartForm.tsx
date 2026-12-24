@@ -28,6 +28,17 @@ interface Props {
   onOpenChange?: (open: boolean) => void;
   /** On a narrow screen the form can be a whole step: this names the way back. */
   back?: string;
+  /** Cancel or Escape: what was typed is no longer wanted. */
+  onCancel?: () => void;
+}
+
+/** A confirmation said beside the button that did it. Screen readers hear it from the page's status region. */
+export function Said({ text }: { text: string }) {
+  return (
+    <span className="sf-said" aria-hidden="true">
+      {text}
+    </span>
+  );
 }
 
 /** A quiet button that opens a small form in place. Escape or Cancel folds it away and focus goes back to the button. */
@@ -79,7 +90,7 @@ export function StartForm(props: Props) {
   );
 }
 
-function Body({ label, submit = label, action, fields, children, onDone, onOpenChange, back, shown, gone, close }: Props & { shown: boolean; gone: boolean; close: () => void }) {
+function Body({ label, submit = label, action, fields, children, onDone, onOpenChange, back, onCancel, shown, gone, close }: Props & { shown: boolean; gone: boolean; close: () => void }) {
   const heading = useId();
   const form = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(async (prev: StartResult, fd: FormData) => {
@@ -140,6 +151,7 @@ function Body({ label, submit = label, action, fields, children, onDone, onOpenC
         if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
         e.preventDefault();
         e.stopPropagation();
+        onCancel?.();
         close();
       }}
     >
@@ -159,7 +171,14 @@ function Body({ label, submit = label, action, fields, children, onDone, onOpenC
       {refusal && !refusal.field ? sentence() : null}
       <div className="sf-acts">
         <SubmitButton pending={pending}>{submit}</SubmitButton>
-        <button type="button" className="rc-btn-quiet" onClick={close}>
+        <button
+          type="button"
+          className="rc-btn-quiet"
+          onClick={() => {
+            onCancel?.();
+            close();
+          }}
+        >
           Cancel
         </button>
       </div>

@@ -8,7 +8,7 @@ import type { TaskCard, TasksData } from "@/server/view-types";
 import "./tasks/tasks.css";
 import { inputClass } from "@/components/ui";
 import { newTaskAction } from "@/server/actions";
-import { StartForm } from "./StartForm";
+import { Said, StartForm } from "./StartForm";
 import { DrawnCheck } from "./tasks/DrawnCheck";
 
 type Kind = "claim" | "release" | "complete";
@@ -61,7 +61,9 @@ export function TasksView({ data }: { data: TasksData }) {
   const reduced = useReducedMotion();
   const [pending, start] = useTransition();
   const [doneOpen, setDoneOpen] = useState(false);
-  const [status, setStatus] = useState("");
+  /** What the last action said. A refusal stays in view until the next action; a confirmation fades. */
+  const [status, setStatus] = useState({ text: "", bad: false, n: 0 });
+  const say = (text: string, bad = false) => setStatus((s) => ({ text, bad, n: s.n + 1 }));
   const [adding, setAdding] = useState(false);
   const [lost, setLost] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -123,6 +125,7 @@ export function TasksView({ data }: { data: TasksData }) {
     fd.set("item", t.id);
     focusRef.current = { id: t.id, from: t.status };
     setLost(null);
+    say("");
     setActed(`${kind}:${t.id}`);
     if (kind === "complete") setMoment({ id: t.id, phase: "draw", before: data.sections });
     start(async () => {
@@ -132,17 +135,16 @@ export function TasksView({ data }: { data: TasksData }) {
         setMoment(null);
         if (kind === "claim") {
           setLost(t.id);
-          setStatus("");
-        } else setStatus(kind === "complete" ? `Not marked done. ${res.error}` : res.error);
-      } else setStatus(res.ok ?? "");
+        } else say(kind === "complete" ? `Not marked done. ${res.error}` : res.error, true);
+      } else say(res.ok ?? "");
       router.refresh();
     });
   }
 
   return (
     <div className="tk" ref={root} data-ready="">
-      <div role="status" aria-live="polite" className={status ? "tk-msg" : "tk-sr"}>
-        {status}
+      <div role="status" aria-live="polite" className={status.bad && status.text ? "tk-msg" : "tk-sr"}>
+        {status.text}
       </div>
       {lost ? (
         <p role="alert" className="tk-msg">
@@ -160,6 +162,7 @@ export function TasksView({ data }: { data: TasksData }) {
                 {s.title}
                 <span className="tk-ct">{s.count}</span>
               </h3>
+              {s.key === "unclaimed" && status.text && !status.bad ? <Said key={status.n} text={status.text} /> : null}
               {s.key === "unclaimed" && data.canAct ? (
                 <StartForm
                   label="New task"
@@ -168,9 +171,9 @@ export function TasksView({ data }: { data: TasksData }) {
                   fields={{ team: data.team.slug, room: data.room.slug }}
                   onOpenChange={(open) => {
                     setAdding(open);
-                    if (open) setStatus("");
+                    if (open) say("");
                   }}
-                  onDone={(r) => setStatus(r.ok ?? "")}
+                  onDone={(r) => say(r.ok ?? "")}
                 >
                   {(field) => (
                     <>

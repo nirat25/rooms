@@ -205,3 +205,41 @@
     margin-right: 16px;
   }
 }
+
+/* Every lane has the same heading line. "New task" and what it just did sit on Open's, so the lanes stay level. */
+.tk-lane {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+}
+.tk-lane > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.tk-lane > .tk-sec {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-height: 56px;
+  align-items: center;
+  padding: 6px 0 6px 22px;
+}
+.tk-lane > .sf-said {
+  grid-area: 1 / 2;
+  justify-self: end;
+}
+.tk-lane > .sf-open {
+  grid-area: 1 / 3;
+  padding: 0 22px 0 12px;
+}
+.tk-lane > .tk-fold {
+  justify-self: start;
+}
+@media (max-width: 999px) {
+  .tk-lane > .tk-sec {
+    padding-left: 16px;
+  }
+  .tk-lane > .sf-open {
+    padding-right: 16px;
+  }
+}

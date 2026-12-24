@@ -180,3 +180,27 @@ label.sf-choice:has(input:checked) {
     max-width: none;
   }
 }
+
+/* "Marked done." and the like: on a line that already exists, so nothing moves. */
+.sf-said {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  animation: sf-said 4.4s var(--ease) forwards;
+}
+@keyframes sf-said {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  91% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

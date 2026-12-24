@@ -651,13 +651,6 @@
   text-align: right;
 }
 
-.dv-msg {
-  flex: none;
-  margin: 0;
-  padding: 10px 22px 2px;
-  font-size: var(--t-meta);
-  font-weight: 600;
-}
 .dv-quiet {
   position: absolute;
   width: 1px;
@@ -688,14 +681,11 @@
 .dv-opts[data-decided] li:not([data-chosen]) .dv-ot b {
   opacity: 0.66;
 }
+/* A ruled-out title is already muted; fading it too would drop under 4.5:1. */
+.dv-opts[data-decided] li[data-cut]:not([data-chosen]) .dv-ot b {
+  opacity: 1;
+}
 @media (max-width: 600px) {
-  .dv-msg {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  .dv-detail[data-recording] > .dv-stands {
-    display: none;
-  }
 }
 
 /* ---------- The moment a choice is made: the check draws, the others step back ---------- */
@@ -735,8 +725,7 @@
   overflow-y: auto;
   background: var(--sheet-card);
 }
-.dv[data-creating] .dv-doc,
-.dv[data-creating] > .dv-quiet {
+.dv[data-creating] .dv-doc {
   display: none;
 }
 .dv[data-creating] .dv-new .sf {
@@ -773,5 +762,48 @@
 @media (hover: none) {
   .dv-new .sf-remove {
     min-height: 44px;
+  }
+}
+
+/* The stance bar would sit over the outcome form's buttons; the form has the page while it is open. */
+.dv-detail[data-recording] > .dv-stands {
+  display: none;
+}
+/* "Decision opened." sits to the right of the button, on the button's own line. */
+.dv-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dv-new > .sf-fold {
+  flex: 1 0 100%;
+}
+.dv-new > .sf-open + .sf-said,
+.dv-new > .sf-fold + .sf-said {
+  margin-bottom: 10px;
+  margin-right: 16px;
+}
+.dv-new > .sf-open + .sf-said {
+  margin-left: -10px;
+}
+/* On a narrow screen it takes the place of "1 of 3" for a moment. */
+.dv-slot {
+  display: grid;
+  justify-items: end;
+  align-items: center;
+}
+.dv-slot > * {
+  grid-area: 1 / 1;
+}
+.dv-slot:has(.sf-said) > .dv-frac {
+  animation: dv-give-way 4.4s var(--ease) forwards;
+}
+@keyframes dv-give-way {
+  0%,
+  91% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
   }
 }

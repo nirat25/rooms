@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthorTag, GlassButton, type AuthorLike } from "@/ui";
 import { respondToReopenAction, setStanceAction } from "@/server/actions";
 import type { DecisionCard, DecisionsData, EvidenceView } from "@/server/view-types";
@@ -253,6 +253,7 @@ export function DecisionDetail({
   onAnswered,
   onRecording,
   onRecorded,
+  said,
 }: {
   d: DecisionCard;
   base: Base;
@@ -264,6 +265,8 @@ export function DecisionDetail({
   /** The outcome form opened: the page keeps this decision in front, also once it is decided. */
   onRecording: (ref: string) => void;
   onRecorded: () => void;
+  /** A confirmation for the top row, on a narrow screen. */
+  said?: ReactNode;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   // Only a change of decision moves focus: a resize must not pull it out of an open form.
@@ -294,8 +297,11 @@ export function DecisionDetail({
             All decisions
           </GlassButton>
           <div className="dv-nav">
-            <span className="dv-frac">
-              {nav.index + 1} of {nav.total}
+            <span className="dv-slot">
+              <span className="dv-frac">
+                {nav.index + 1} of {nav.total}
+              </span>
+              {said}
             </span>
             <button type="button" className="dv-step" disabled={!nav.prev} aria-label={nav.prev ? `Previous decision: ${nav.prev.title}` : "Previous decision"} onClick={() => nav.prev && nav.onGo(nav.prev)}>
               ‹
