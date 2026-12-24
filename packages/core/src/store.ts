@@ -108,6 +108,7 @@ export interface Store {
   putMembership(m: Membership): Promise<void>;
   getMembership(teamId: string, personId: string): Promise<Membership | null>;
   listMemberships(q: { teamId?: string; personId?: string }): Promise<Membership[]>;
+  removeMembership(teamId: string, personId: string): Promise<void>;
 
   // ----- rooms and room members -----
   putRoom(room: Room): Promise<void>;

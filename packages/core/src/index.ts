@@ -19,3 +19,4 @@ export * from "./impact";
 export * from "./brief";
 export * from "./decision-log";
 export * from "./oauth";
+export * from "./team-admin";

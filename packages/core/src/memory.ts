@@ -104,6 +104,9 @@ export class MemoryStore implements Store {
       .filter((m) => (!q.teamId || m.teamId === q.teamId) && (!q.personId || m.personId === q.personId))
       .map(clone);
   }
+  async removeMembership(teamId: string, personId: string) {
+    this.memberships.delete(`${teamId}:${personId}`);
+  }
 
   // ----- rooms -----
   async putRoom(room: Room) {

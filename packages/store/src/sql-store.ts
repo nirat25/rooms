@@ -241,6 +241,9 @@ export class SqlStore implements Store {
     const r = await this.one("SELECT team_id, person_id, role FROM {memberships} WHERE team_id = ? AND person_id = ?", [teamId, personId]);
     return r ? toMembership(r) : null;
   }
+  async removeMembership(teamId: string, personId: string) {
+    await this.run("DELETE FROM {memberships} WHERE team_id = ? AND person_id = ?", [teamId, personId]);
+  }
   async listMemberships(q: { teamId?: string; personId?: string }) {
     const where: string[] = [];
     const params: unknown[] = [];

@@ -104,6 +104,15 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect(isStoreError(Object.assign(new Error("x"), { name: "StoreError", code: "unique" }), "unique")).toBe(true);
       });
 
+      it("removes one team membership and leaves the others", async () => {
+        const { store, s } = await fresh();
+        await store.removeMembership(s.team.id, s.dev.id);
+        expect(await store.getMembership(s.team.id, s.dev.id)).toBeNull();
+        expect((await store.listMemberships({ teamId: s.team.id })).map((m) => m.personId).sort()).toEqual(["p_ana", "p_sam"]);
+        expect((await store.listMemberships({ personId: s.eve.id })).length).toBe(1);
+        await store.removeMembership(s.team.id, s.dev.id); // removing twice is not an error
+      });
+
       it("adds and removes room members", async () => {
         const { store, s } = await fresh();
         expect(await store.isRoomMember(s.launch.id, s.dev.id)).toBe(true);
