@@ -1,0 +1,76 @@
+/* Help: the app's floor, title pill and sheet (shell.css). A normal scrolling page. */
+
+body:has(main.help-root) > header {
+  display: none;
+}
+.help-root {
+  flex: 1;
+  min-height: 100svh;
+  padding-bottom: 32px;
+  color: var(--ink);
+  background: var(--room-floor);
+}
+.help-root .hw-title {
+  color: var(--ink);
+  text-decoration: none;
+}
+.help-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--sheet-card);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(45, 32, 16, 0.26);
+}
+.help-root a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.help-sheet {
+  width: min(760px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: 24px;
+  background: var(--sheet);
+}
+.help-sheet h1 {
+  margin: 0 0 8px;
+  font-size: var(--t-panel);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.help-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-item);
+}
+.help-sheet h2 {
+  margin: 32px 0 12px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.help-list {
+  display: grid;
+  gap: 24px;
+}
+.help-list figure {
+  margin: 0;
+  scroll-margin-top: 16px;
+}
+.help-list figcaption {
+  margin-bottom: 8px;
+  font-size: var(--t-item);
+  font-weight: 600;
+}
+.help-list video {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sheet-card);
+}
