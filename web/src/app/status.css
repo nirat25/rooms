@@ -8,29 +8,43 @@ body:has(main.st-root) > header {
   flex: 1;
   flex-direction: column;
   min-height: 100svh;
+  position: relative;
   color: var(--ink);
+  /* The floor colour is the fallback when the photo does not load. */
   background: var(--room-floor);
 }
+.st-cam {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .st-root .hw-top {
+  position: relative;
   justify-content: flex-start;
 }
 .st-root .hw-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--ink);
   text-decoration: none;
 }
 .st-card {
-  width: min(440px, calc(100% - 32px));
+  position: relative;
+  width: min(460px, calc(100% - 32px));
   margin: auto;
-  padding: 32px 28px 28px;
-  border-radius: 24px;
+  padding: 36px 32px 32px;
+  border-radius: 28px;
   background: var(--sheet);
-  text-align: center;
 }
 .st-card h1 {
-  margin: 0 0 8px;
-  font-size: var(--t-panel);
-  font-weight: 700;
-  line-height: 1.2;
+  margin: 0 0 10px;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .st-card p {
@@ -42,9 +56,16 @@ body:has(main.st-root) > header {
 .st-acts {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 8px;
   margin-top: 24px;
+}
+@media (max-width: 480px) {
+  .st-acts {
+    flex-direction: column;
+  }
+  .st-btn {
+    justify-content: center;
+  }
 }
 .st-btn {
   display: inline-flex;

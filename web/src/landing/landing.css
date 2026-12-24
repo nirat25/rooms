@@ -781,6 +781,8 @@ body:has(.la-a) > header{display:none}
 
 /* Sign in and sign up: the app's own forms inside the landing card. These rules beat the utility classes on the fields. */
 .la-a.la-auth{display:flex;flex-direction:column}
+/* no button beside it: the bar shrinks to the mark, top left, as in the app */
+.la-a .nav.solo{left:12px;transform:none;width:auto;padding:8px 18px 8px 14px}
 .la-a .auth{flex:1}
 .la-a .auth .box .alt{margin-top:20px;font-size:16px;color:var(--muted)}
 .la-a .auth .box .alt a{color:var(--ink);text-underline-offset:4px;font-weight:600}

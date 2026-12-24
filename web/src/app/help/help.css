@@ -54,9 +54,39 @@ body:has(main.help-root) > header {
   font-size: 19px;
   font-weight: 700;
 }
+.help-index {
+  display: grid;
+  margin: 20px 0 28px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.help-index li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.help-index a {
+  flex: 1;
+  padding: 11px 0;
+  color: var(--ink);
+  font-size: var(--t-item);
+  font-weight: 600;
+  text-decoration: none;
+}
+.help-index a:hover {
+  text-decoration: underline;
+}
+.help-index span {
+  color: var(--muted);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
 .help-list {
   display: grid;
-  gap: 24px;
+  gap: 32px;
 }
 .help-list figure {
   margin: 0;

@@ -6,6 +6,10 @@ import "./help.css";
 
 export const metadata: Metadata = { title: "Help · Rooms" };
 
+function length(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 function Clip({ v }: { v: HelpVideo }) {
   return (
     <figure id={v.id}>
@@ -38,13 +42,18 @@ export default function HelpPage() {
       <div className="help-sheet">
         <h1>Help</h1>
         <p className="help-lead">Short silent videos, one task each. The words are in the picture.</p>
-        <h2>Connect your AI</h2>
+        <nav aria-label="Videos">
+          <ol className="help-index">
+            {[CONNECT_VIDEO, ...GUIDE_VIDEOS].map((v) => (
+              <li key={v.id}>
+                <a href={`#${v.id}`}>{v.title}</a>
+                <span>{length(v.seconds)}</span>
+              </li>
+            ))}
+          </ol>
+        </nav>
         <div className="help-list">
-          <Clip v={CONNECT_VIDEO} />
-        </div>
-        <h2>Using rooms</h2>
-        <div className="help-list">
-          {GUIDE_VIDEOS.map((v) => (
+          {[CONNECT_VIDEO, ...GUIDE_VIDEOS].map((v) => (
             <Clip key={v.id} v={v} />
           ))}
         </div>

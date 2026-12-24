@@ -22,7 +22,7 @@ export function AuthShell({
 }) {
   return (
     <div className="la-a la-auth">
-      <nav className="nav" aria-label="Main">
+      <nav className={hostButton ? "nav" : "nav solo"} aria-label="Main">
         <Link className="brand" href="/" aria-label="Rooms, home">
           <img src="/landing/mark.svg" alt="" width="26" height="26" />
           Rooms
@@ -39,13 +39,15 @@ export function AuthShell({
         </div>
         <div className="box">
           <h1>{title}</h1>
-          <p className="s">
-            {lines.map((l) => (
-              <span className="l" key={l}>
-                {l}
-              </span>
-            ))}
-          </p>
+          {lines.length > 0 ? (
+            <p className="s">
+              {lines.map((l) => (
+                <span className="l" key={l}>
+                  {l}
+                </span>
+              ))}
+            </p>
+          ) : null}
           {children}
           <div className="alt">{footer}</div>
         </div>

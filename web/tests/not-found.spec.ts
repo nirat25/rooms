@@ -10,11 +10,11 @@ test("an unknown address shows the not-found page with the way back", async ({ p
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("sign-in has no Self-host button, only the quiet footer link", async ({ page }) => {
+test("sign-in names the team and offers no self-host link", async ({ page }) => {
   await page.goto("/signin");
-  await expect(page.getByText("Sign in to your team.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to your team" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Self-host" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Host your own" })).toHaveAttribute("href", "/docs/self-host");
+  await expect(page.getByRole("link", { name: "Host your own" })).toHaveCount(0);
 });
 
 test("the health check answers", async ({ request }) => {

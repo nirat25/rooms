@@ -8,8 +8,12 @@ export const metadata: Metadata = { title: "Page not found · Rooms" };
 export default function NotFound() {
   return (
     <main className="st-root">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed backdrop photo, sized by CSS */}
+      <img className="st-cam" src="/landing/img/corridor.webp" alt="" width="1536" height="1024" />
       <div className="hw-top">
         <Link href="/" className="hw-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the archway mark */}
+          <img src="/landing/mark.svg" alt="" width="18" height="18" />
           Rooms
         </Link>
       </div>

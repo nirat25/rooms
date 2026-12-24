@@ -10,8 +10,10 @@ const MAX_BYTES = 4 * 1024 * 1024;
 test("the Help page lists every video, silent, with a poster and no autoplay", async ({ page }) => {
   await page.goto("/help");
   await expect(page.getByRole("heading", { name: "Help", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Connect your AI" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Using rooms" })).toBeVisible();
+  // One index line per video, each a jump link to its clip.
+  const index = page.getByRole("navigation", { name: "Videos" });
+  await expect(index.getByRole("link")).toHaveCount(ALL_HELP_VIDEOS.length);
+  await expect(index.getByRole("link", { name: "Connect your AI" })).toHaveAttribute("href", "#connect");
   const videos = page.locator("video");
   await expect(videos).toHaveCount(ALL_HELP_VIDEOS.length);
   for (const v of ALL_HELP_VIDEOS) {

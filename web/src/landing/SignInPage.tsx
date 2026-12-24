@@ -6,18 +6,13 @@ import { AuthShell } from "./AuthShell";
 export function SignInPage() {
   return (
     <AuthShell
-      title="Sign in"
-      lines={["Sign in to your team."]}
+      title="Sign in to your team"
+      lines={[]}
       hostButton={false}
       footer={
-        <>
-          <span className="l">
-            New here? <Link href="/signup">Create an account</Link>
-          </span>
-          <span className="l">
-            <a href="/docs/self-host">Host your own</a>
-          </span>
-        </>
+        <span className="l">
+          New here? <Link href="/signup">Create an account</Link>
+        </span>
       }
     >
       <SignInForm />
