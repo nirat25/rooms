@@ -82,6 +82,6 @@ test("a deleted account cannot sign in, and its work stays without the name", as
 
   await owner.goto(tasksPath);
   const kept = owner.locator(".tk-row", { hasText: "Order the badges" });
-  await expect(kept.locator(".tk-meta")).toContainText("Someone");
+  await expect(kept.locator(".tk-meta")).toContainText("Deleted account");
   await expect(owner.locator("body")).not.toContainText("Dee");
 });

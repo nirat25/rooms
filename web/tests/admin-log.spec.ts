@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { addTeammate, createTeam, openTeamMenu, signUp, uid } from "./helpers";
+import { addTeammate, createTeam, go, openTeamMenu, signUp, uid } from "./helpers";
 
 // The admin log: a team owner reads who did which admin action. A member never sees it.
 
@@ -26,7 +26,7 @@ test("an owner reads the admin log; a member does not see it", async ({ browser 
   const team = await createTeam(owner, `Loggers ${id}`);
   const mate = await account(browser, "Alex Mate", mateEmail);
 
-  await owner.goto(`/t/${team}/tokens`);
+  await go(owner, `/t/${team}/tokens`);
   await owner.getByLabel("Vendor").selectOption("claude-code");
   await owner.getByLabel("Machine").fill("sam-mbp");
   await owner.getByRole("button", { name: "Create token" }).click();

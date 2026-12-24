@@ -34,6 +34,19 @@ export async function createRoom(page: Page, name: string, opts: { peopleOnly?: 
   await expect(page).toHaveURL(/\/r\/[^/]+/);
 }
 
+/**
+ * `page.goto`, tried once more when the navigation is aborted. The dev server reloads an open page
+ * when it compiles a new route, and that reload can cancel a navigation that starts at the same moment.
+ */
+export async function go(page: Page, path: string) {
+  try {
+    await page.goto(path);
+  } catch (e) {
+    if (!String(e).includes("ERR_ABORTED")) throw e;
+    await page.goto(path);
+  }
+}
+
 export async function openPeople(page: Page) {
   await expect(page.locator(".rs-root[data-ready]")).toBeVisible();
   await page.getByRole("button", { name: /Show who is in this room/ }).click();
