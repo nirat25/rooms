@@ -224,6 +224,7 @@ test("pressing a button moves it, and not under reduced motion", async ({ page }
   await page.mouse.down();
   await expect.poll(() => button.evaluate(transformOf)).toContain("matrix(0.97");
   await page.mouse.up();
+  await expect.poll(() => button.evaluate(transformOf)).toBe("none"); // at rest before the next press
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await button.hover();
