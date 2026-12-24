@@ -61,7 +61,7 @@ export function SinceStrip({ team, room, since }: { team: string; room: string; 
         {more > 0 ? (
           <p>
             and {atLeast ? "at least " : ""}
-            {more} more
+            {more} more changes
           </p>
         ) : null}
       </div>
