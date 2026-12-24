@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { auditWorld, consentUrl, settle } from "./audit-world";
 import { openChangeLook } from "./helpers";
+import { limit } from "./limits";
 
 // Review shots for the owner and the design critic: REVIEW_SHOTS=1 npx playwright test tests/review.spec.ts
 // Writes full-viewport PNGs to test-results/review/. Skipped otherwise. Seeds one realistic team (seed-team.ts).
@@ -10,7 +11,7 @@ const OUT = "test-results/review";
 
 test("review shots", async ({ browser }) => {
   test.skip(process.env.REVIEW_SHOTS !== "1", "set REVIEW_SHOTS=1 to write the review shots");
-  test.setTimeout(300_000);
+  test.setTimeout(limit(300_000));
   const w = await auditWorld(browser);
   test.skip(!w, "needs the SQLite e2e store");
   const { page, team, seeded } = w!;

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 // The test server sets ROOMS_ADMIN_EMAILS to this address (playwright.config.ts).
 const SITE_ADMIN = "site-admin@example.com";
@@ -61,7 +62,7 @@ test("an owner removes a teammate, who then loses the team", async ({ browser })
 });
 
 test("a site admin's reset link works once; a person changes their own password and leaves", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const id = uid();
   const admin = await newPage(browser);
   await signUp(admin, "Site Admin", SITE_ADMIN);

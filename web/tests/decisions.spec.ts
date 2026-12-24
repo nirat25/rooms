@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { addTeammate, createRoom, createTeam, openPeople, openTeamMenu, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 // The Decisions view: list, detail, stances, reopen request, evidence, and the decision log in a people-only room.
 // Set DECISIONS_SHOTS=1 to write screenshots to test-results/decisions/.
@@ -40,7 +41,7 @@ async function createToken(page: Page, team: string, vendor: string, machine: st
 const switcherTab = (page: Page, name: string) => page.getByRole("radio", { name: new RegExp(name) });
 
 test("decisions: list, detail, stance, reopen request, evidence, decision log", async ({ browser, request }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(limit(240_000));
   const id = uid();
   const samEmail = `sam-${id}@example.com`;
   const devEmail = `dev-${id}@example.com`;
@@ -229,7 +230,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
 });
 
 test("decisions: a person opens a decision and records the outcome", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const id = uid();
   const sam = await (await browser.newContext()).newPage();
   const both = async (name: string) => {

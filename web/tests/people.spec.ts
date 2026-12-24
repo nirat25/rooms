@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PASSWORD, createRoom, createTeam, openPeople, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
 import { e2eStore } from "./seed-team";
+import { limit } from "./limits";
 
 // Keep in step with playwright.config.ts. Sign-up is single-use, so only one test signs this up.
 const SITE_ADMIN = "site-admin@example.com";
@@ -41,7 +42,7 @@ const WRONG_EMAIL = "This invite link does not match this email address.";
 
 test("sign-up to team, room, second person, agent token, revoke", async ({ browser }) => {
   // Four accounts and many first-time page compiles: on a busy machine this takes over three minutes.
-  test.setTimeout(360_000);
+  test.setTimeout(limit(360_000));
   const id = uid();
   const samEmail = `sam-${id}@example.com`;
   const alexEmail = `alex-${id}@example.com`;
@@ -396,7 +397,7 @@ test("six people fit the team menu on a laptop; settings reads as one page", asy
   const store = await e2eStore();
   test.skip(!store, "seeds the SQLite e2e store directly");
   if (!store) return;
-  test.setTimeout(180_000); // six sign-ups and every screen at two sizes
+  test.setTimeout(limit(180_000)); // six sign-ups and every screen at two sizes
   const id = uid();
   await signUp(page, "Morgan Laptop", `menu-a-${id}@example.com`);
   const slug = await createTeam(page, `Menu ${id}`);

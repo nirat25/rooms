@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createRoom, createTeam, openPeople, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 let rpcId = 1;
 async function rpc(request: APIRequestContext, token: string | null, method: string, params?: unknown) {
@@ -35,7 +36,7 @@ async function createToken(page: Page, team: string, machine: string, label: str
 }
 
 test("agent over MCP, room page updates by itself, read link, revoke", async ({ browser, request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const id = uid();
   const roomSlug = `ship-${id}`;
   const ctx = await browser.newContext();

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { addTeammate, createRoom, createTeam, openPeople, openTeamMenu, PASSWORD, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 // The Tasks view: sections by status, claim / release / done, a claim race, keyboard focus.
 // Set TASKS_SHOTS=1 to write screenshots to test-results/tasks/.
@@ -43,7 +44,7 @@ const section = (page: Page, name: string) => page.getByRole("region", { name, e
 const row = (page: Page, ref: string) => page.locator(`[data-item-ref="${ref}"]`);
 
 test("tasks: sections, claim, release, done, keyboard, and a claim race", async ({ browser, request }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(limit(180_000));
   const id = uid();
   const roomSlug = `tasks-${id}`;
   const sam = await (await browser.newContext()).newPage();
@@ -177,7 +178,7 @@ async function watchFinish(page: Page) {
 const finish = (page: Page) => page.evaluate(() => (window as unknown as { watch: Watch }).watch);
 
 test("tasks: a person opens a task; blank title and outsiders are refused", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(limit(180_000));
   const id = uid();
   const sam = await (await browser.newContext()).newPage();
   const eve = await (await browser.newContext()).newPage();

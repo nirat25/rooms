@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 // "Your data is yours": an owner downloads the team, and an owner deletes it.
 
@@ -35,7 +36,7 @@ async function postTask(request: APIRequestContext, token: string, room: string,
 }
 
 test("an owner exports the team and deletes it; a member can do neither", async ({ browser, request }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(limit(180_000));
   const id = uid();
   const ownerEmail = `olive-${id}@example.com`;
   const mateEmail = `mo-${id}@example.com`;

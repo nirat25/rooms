@@ -2,6 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test";
+import { limit } from "./tests/limits";
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT || "3100");
 const BASE_URL = `http://localhost:${PORT}`;
@@ -39,9 +40,9 @@ export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
   globalSetup: "./tests/warm-up.ts",
-  timeout: 60000,
+  timeout: limit(60_000),
   // The dev server compiles each route on first use; on a slow runner that takes longer than the 5 s default.
-  expect: { timeout: 15000 },
+  expect: { timeout: limit(15_000) },
   retries: 0,
   // One worker: later specs share one dev server and one store. Keep this
   // until the store is isolated per worker.
@@ -49,7 +50,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     // A step that waits for something that never comes fails here, not at the end of a long journey.
-    actionTimeout: 30_000,
+    actionTimeout: limit(30_000),
     baseURL: BASE_URL,
     headless: true,
     screenshot: "only-on-failure",
@@ -79,7 +80,7 @@ export default defineConfig({
       name: "plans",
       testMatch: "**/plan-limits.spec.ts",
       // One test, so every page it opens is compiled for the first time.
-      expect: { timeout: 60000 },
+      expect: { timeout: limit(60_000) },
       use: { ...devices["Desktop Chrome"], baseURL: PLANS_URL },
     },
   ].filter((p) => wanted(p.name === "chromium" ? "main" : p.name)),

@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { auditWorld, consentUrl, settle, type World } from "./audit-world";
 import { openChangeLook } from "./helpers";
 import { e2eStore } from "./seed-team";
+import { limit } from "./limits";
 
 // The R4-T9 audit: accessibility (axe and keyboard), phone and tablet layouts, reduced motion, text contrast of
 // glass over every room photo, and the no-WebGL fallback. One seeded team is shared by all tests in this file.
@@ -98,7 +99,7 @@ const record = (name: string, data: unknown) => {
 // ---------- 1. axe ----------
 
 test("axe: no serious or critical findings on every screen", async () => {
-  test.setTimeout(300_000);
+  test.setTimeout(limit(300_000));
   const x = world();
   const bad: unknown[] = [];
   const minor: unknown[] = [];
@@ -123,7 +124,7 @@ test("axe: no serious or critical findings on every screen", async () => {
 // ---------- consent page copy and sign-in continuity ----------
 
 test("consent: one short heading, the app's home host, where you go back to, and sign-up keeps the request", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const x = world();
   const url = await consentUrl(x.page);
   await x.page.goto(url);
@@ -183,7 +184,7 @@ async function tabWalk(page: Page, n: number): Promise<Stop[]> {
 }
 
 test("keyboard: every flow is reachable, focus is visible, popovers return focus, nothing traps", async () => {
-  test.setTimeout(240_000);
+  test.setTimeout(limit(240_000));
   const x = world();
   const page = x.page;
   const main = `/t/${x.team}/r/${x.seeded.mainSlug}`;
@@ -366,7 +367,7 @@ async function layoutProblems(page: Page): Promise<string[]> {
 }
 
 test("layouts: phone and both tablet sizes have no sideways scroll, clipped or covered controls", async () => {
-  test.setTimeout(420_000);
+  test.setTimeout(limit(420_000));
   const x = world();
   const found: string[] = [];
   const consent = async (page: Page): Promise<Screen[]> => [{ name: "consent", url: await consentUrl(page), kind: "plain" }];
@@ -435,7 +436,7 @@ async function movingProperties(page: Page): Promise<string[]> {
 }
 
 test("reduced motion: the ring and the panel fade instead of moving, and no spring or slide remains", async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(limit(240_000));
   const x = world();
   const problems: string[] = [];
   const main = `/t/${x.team}/r/${x.seeded.mainSlug}`;
@@ -602,7 +603,7 @@ async function contrast(page: Page, scopes: string[]): Promise<Array<{ text: str
 const PLATES = ["pro-launch", "onboarding", "eu-billing", "hiring-2", "hiring", "stone", "clay", "walnut", "smoked", "espresso", "charcoal", "black"];
 
 test("glass contrast: text on glass is at least 4.5:1 over all 12 photos, the corridor and the ring", async () => {
-  test.setTimeout(420_000);
+  test.setTimeout(limit(420_000));
   const x = world();
   const store = (await e2eStore())!;
   const page = x.page;
@@ -679,7 +680,7 @@ test("glass contrast: text on glass is at least 4.5:1 over all 12 photos, the co
 // ---------- 6. no WebGL2 ----------
 
 test("without WebGL2 the main flows work and glass keeps its CSS look", async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(limit(240_000));
   const x = world();
   const rctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: await x.ctx.storageState() });
   await rctx.addInitScript(() => {

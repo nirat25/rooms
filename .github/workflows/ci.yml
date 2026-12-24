@@ -73,10 +73,38 @@ jobs:
         working-directory: ./web
         run: npm run build
 
+  # Four machines, each with its own servers and database, still one worker on each.
+  browser-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            packages/*/package-lock.json
+            web/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          set -e
+          for dir in packages/*/ web/; do
+            if [ -f "${dir}package.json" ]; then (cd "$dir" && npm ci); fi
+          done
+
       - name: Install Playwright browsers
         working-directory: ./web
         run: npx playwright install --with-deps chromium
 
-      - name: Run Playwright tests
+      - name: Run Playwright tests (part ${{ matrix.part }} of 4)
         working-directory: ./web
-        run: npx playwright test --workers=1
+        run: npx playwright test --workers=1 --shard=${{ matrix.part }}/4

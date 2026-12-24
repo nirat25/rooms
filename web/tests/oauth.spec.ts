@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { PASSWORD, createRoom, createTeam, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 /** A scripted OAuth client: it does what an AI app does, step by step. */
 /** Where the client waits for the browser, as a desktop AI app does: a real listener on this machine. Faking the reply in the browser does not work in every Chromium. */
@@ -75,7 +76,7 @@ async function signedOutPageSignIn(page: Page, email: string) {
 }
 
 test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed post, refresh, revoke", async ({ browser, request, baseURL }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(limit(150_000));
   const id = uid();
   const email = `maya-${id}@example.com`;
   const { ctx: owner, page } = await personContext(browser, "Maya Owner", email);
@@ -205,7 +206,7 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
 });
 
 test("authorize refuses unsafe requests and never redirects to an unverified address", async ({ browser, request, baseURL }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(limit(90_000));
   const id = uid();
   const { ctx, page } = await personContext(browser, "Ivy Owner", `ivy-${id}@example.com`);
   await createTeam(page, `Team ${id}`);
@@ -262,7 +263,7 @@ test("authorize refuses unsafe requests and never redirects to an unverified add
 });
 
 test("the consent post is protected: no session, no CSRF token, foreign origin, wrong team", async ({ browser, request, baseURL }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(limit(90_000));
   const id = uid();
   const { ctx, page } = await personContext(browser, "Noor Owner", `noor-${id}@example.com`);
   await createTeam(page, `Team ${id}`);
@@ -316,7 +317,7 @@ test("the consent post is protected: no session, no CSRF token, foreign origin, 
 });
 
 test("a token issued for another team cannot read this team's rooms", async ({ browser, request, baseURL }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const id = uid();
   const a = await personContext(browser, "Ada Owner", `ada-${id}@example.com`);
   const teamA = await createTeam(a.page, `Alpha ${id}`);

@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Page, type Locator } from "@playwright/test";
 import { createRoom, createTeam, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 const SHOTS = process.env.CONNECT_SHOTS === "1";
 let rpcId = 1;
@@ -57,7 +58,7 @@ async function setup(browser: import("@playwright/test").Browser) {
 }
 
 test("main path: copy the address, every app shows 3 steps, no jargon above the developer fold", async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(limit(90_000));
   const { ctx, page, team } = await setup(browser);
   await page.goto(`/t/${team}/connect`);
   await expect(page.getByRole("heading", { name: "Connect your AI in 3 steps" })).toBeVisible();
@@ -102,7 +103,7 @@ test("main path: copy the address, every app shows 3 steps, no jargon above the 
 });
 
 test("the Connected check turns on when an AI appears", async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(limit(90_000));
   const { ctx, page, team } = await setup(browser);
   await page.goto(`/t/${team}/connect`);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -140,7 +141,7 @@ test("the Connected check turns on when an AI appears", async ({ browser }) => {
 });
 
 test("fallbacks: a room link and a room brief", async ({ browser, request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const { id, ctx, page, team, roomSlug } = await setup(browser);
 
   // A token, to put an open task in the room.
@@ -187,7 +188,7 @@ test("fallbacks: a room link and a room brief", async ({ browser, request }) => 
 });
 
 test("developer path: token shown once with config; listed with Disconnect; disconnecting stops calls", async ({ browser, request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const { ctx, page, team, roomSlug } = await setup(browser);
   await page.goto(`/t/${team}/connect`);
   await page.getByTestId("dev-fold").getByText("For developers").click();

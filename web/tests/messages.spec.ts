@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { commands, createAgent, type Author } from "@rooms/core";
 import { createSqliteStore } from "@rooms/store/sqlite";
 import { createRoom, createTeam, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 // The Messages view on 120 seeded messages over 20 days. Set MESSAGES_SHOTS=1 to write
 // screenshots to test-results/messages/.
@@ -115,7 +116,7 @@ async function seedMessages(teamSlug: string, roomSlug: string, samEmail: string
 }
 
 test("messages: 120 across days, search, filters, jump, paging, posting, sticky days", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(limit(180_000));
   const id = uid();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -376,7 +377,7 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
 });
 
 test("messages: a people-only room says notes are for people only", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(limit(90_000));
   const id = uid();
   await page.setViewportSize({ width: 1440, height: 900 });
   await signUp(page, "Sam Owner", `sam-${id}@example.com`);
@@ -395,7 +396,7 @@ test("messages: a people-only room says notes are for people only", async ({ pag
 });
 
 test("messages: a sent line rises at once, keeps its text when sending fails, and leaves a reader who scrolled up", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(limit(150_000));
   const id = uid();
   const email = `sam-${id}@example.com`;
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { createRoom, createTeam, openTeamSettings, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 // Runs on the server with plans on (see playwright.config.ts). Keep the admin address in step with it.
 const SITE_ADMIN = "site-admin@example.com";
 
 test("a Free team stops at three rooms; a site admin moves it to Team and the room is made", async ({ page }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(limit(420_000));
   await page.setViewportSize({ width: 1440, height: 900 });
   const id = uid();
   await signUp(page, "Site Admin", SITE_ADMIN);

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { createRoom, createTeam, openChangeLook, openPeople, signUp, uid } from "./helpers";
+import { limit } from "./limits";
 
 // The room shell: hallway ring, room, views in the URL, people popover, people-only rooms.
 // Set SHELL_SHOTS=1 to write screenshots to test-results/shell/.
@@ -16,7 +17,7 @@ async function shot(page: Page, name: string) {
 const frontName = (page: Page) => page.locator('.hw-card[data-front="true"] .hw-n');
 
 test("hallway ring, room shell, views in the URL, people popover, people-only room", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(limit(120_000));
   const id = uid();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
