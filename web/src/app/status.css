@@ -1,0 +1,73 @@
+/* Not-found and error screens: the hallway's floor, title pill and sheet (shell.css), one card, one way back. */
+
+body:has(main.st-root) > header {
+  display: none;
+}
+.st-root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100svh;
+  color: var(--ink);
+  background: var(--room-floor);
+}
+.st-root .hw-top {
+  justify-content: flex-start;
+}
+.st-root .hw-title {
+  color: var(--ink);
+  text-decoration: none;
+}
+.st-card {
+  width: min(440px, calc(100% - 32px));
+  margin: auto;
+  padding: 32px 28px 28px;
+  border-radius: 24px;
+  background: var(--sheet);
+  text-align: center;
+}
+.st-card h1 {
+  margin: 0 0 8px;
+  font-size: var(--t-panel);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.st-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-item);
+  text-wrap: pretty;
+}
+.st-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+.st-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--sheet);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.st-btn.quiet {
+  border-color: var(--line);
+  background: var(--sheet-card);
+  color: var(--ink);
+}
+.st-btn:focus-visible,
+.st-root .hw-title:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
