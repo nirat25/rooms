@@ -1,5 +1,8 @@
+import { buildBrief, type Room, type Store } from "@rooms/core";
+import type { SinceData } from "@/components/shell/SinceStrip";
 import { requirePerson } from "./access";
 import { buildRoomShell } from "./hallway-build";
+import { loadRoomSnapshot } from "./room-data";
 import { computeRoomRev } from "./room-rev";
 import type { RoomShell } from "./shell-types";
 import { getStore } from "./store";
@@ -12,6 +15,24 @@ export interface RoomPageData {
   tasks: TasksData;
   messages: MessagesData;
   rev: string;
+  /** The viewer's own "since you were last here". Read from their private cursor; never writes it. */
+  since: SinceData | null;
+}
+
+async function loadSince(store: Store, room: Room, personId: string): Promise<SinceData | null> {
+  const cursorSeq = await store.getReadCursor(room.id, personId);
+  if (cursorSeq === null) {
+    const latest = await store.timeline({ roomId: room.id, order: "desc", limit: 1 });
+    return { firstVisit: true, seq: latest[0]?.seq ?? 0, total: 0, lines: [] };
+  }
+  // Newest first so that a long absence still shows the latest changes (as `room_brief` does).
+  const unseen = await store.timeline({ roomId: room.id, afterSeq: cursorSeq, limit: 200, order: "desc" });
+  if (!unseen[0]) return null;
+  const seq = unseen[0].seq;
+  const snap = await loadRoomSnapshot(store, room);
+  const { brief } = buildBrief({ ...snap, links: snap.links ?? [] }, { personId }, { since: { cursorSeq, events: unseen.reverse() } });
+  const since = brief.sinceLastVisit;
+  return since?.total ? { firstVisit: false, seq, total: since.total, lines: since.lines } : null;
 }
 
 /** Decisions of a room for the signed-in person. Null unless they are in the team and the room. */
@@ -44,5 +65,8 @@ export async function loadRoomPage(teamSlug: string, roomSlug: string): Promise<
     buildRoomViews(store, teamSlug, roomSlug, person),
   ]);
   if (!shell || !views) return null;
-  return { shell, decisions: views.decisions, tasks: views.tasks, messages: views.messages, rev };
+  const team = await store.getTeamBySlug(teamSlug);
+  const room = team && (await store.getRoomBySlug(team.id, roomSlug));
+  const since = room ? await loadSince(store, room, person.id) : null;
+  return { shell, decisions: views.decisions, tasks: views.tasks, messages: views.messages, rev, since };
 }

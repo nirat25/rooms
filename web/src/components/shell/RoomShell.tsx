@@ -34,12 +34,14 @@ export function RoomShell({
   addMemberAction,
   peopleOnlyAction,
   revokeReadLinkAction,
+  strip,
 }: {
   shell: RoomShellData;
   views: Record<ViewKey, ReactNode>;
   addMemberAction: Action;
   peopleOnlyAction: Action;
   revokeReadLinkAction: FormAction;
+  strip?: ReactNode;
 }) {
   const params = useSearchParams();
   // The view lives in the URL. Local state makes a click instant; the URL (back, forward, reload) wins when it changes.
@@ -127,6 +129,9 @@ export function RoomShell({
       </header>
 
       <div className="rs-stage">
+        <div className="since-slot" data-placement={active.placement} style={{ width: ledger ? "var(--pw-ledger)" : active.width }}>
+          {strip}
+        </div>
         <Panel
           viewKey={ledger ? "ledger" : view}
           width={ledger ? "var(--pw-ledger)" : active.width}
