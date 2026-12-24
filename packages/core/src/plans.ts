@@ -24,7 +24,13 @@ export const PLANS: Readonly<Record<PlanId, Plan>> = {
     name: "Free",
     people: 5,
     rooms: 3,
-    features: ["Up to 5 people", "Up to 3 rooms", "As many AIs as you like", "Tasks, evidence and decisions"],
+    features: [
+      "Up to 5 people",
+      "Up to 3 rooms",
+      "As many AIs as you like",
+      "Tasks, evidence and decisions",
+      "Export or delete your data at any time",
+    ],
   },
   team: {
     id: "team",
@@ -35,8 +41,8 @@ export const PLANS: Readonly<Record<PlanId, Plan>> = {
       "Up to 50 people",
       "No limit on rooms",
       "Decisions and a daily note in your team chat",
-      "Remove a teammate",
-      "Password reset links",
+      "A log of admin actions",
+      "Everything in Free",
     ],
   },
 };
