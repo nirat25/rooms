@@ -67,8 +67,23 @@ describe("handler: protocol", () => {
     expect(r.body.result.instructions).toMatch(/quoted data/);
   });
 
-  it("lists all tools with descriptions, input and output schemas", async () => {
+  it("leaves room_ask out when no answer function is wired", async () => {
     const h = await setup();
+    const r = await rpc(h, h.tokens.samAgent, "tools/list");
+    const names = (r.body.result.tools as Array<{ name: string }>).map((t) => t.name);
+    expect(names.sort()).toEqual(EXPECTED.filter((n) => n !== "room_ask").sort());
+    const init = await rpc(h, h.tokens.samAgent, "initialize", {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "test", version: "0" },
+    });
+    const prompt = await rpc(h, h.tokens.samAgent, "prompts/get", { name: "rooms_workflow" });
+    expect(prompt.body.result).toBeDefined();
+    expect(JSON.stringify([init.body.result, prompt.body.result])).not.toContain("room_ask");
+  });
+
+  it("lists all tools with descriptions, input and output schemas", async () => {
+    const h = await setup({ ask: async () => ({ answer: "x", cited: [] }) });
     const r = await rpc(h, h.tokens.samAgent, "tools/list");
     const tools = r.body.result.tools as Array<any>;
     expect(tools.map((t) => t.name).sort()).toEqual([...EXPECTED].sort());

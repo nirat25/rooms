@@ -281,12 +281,13 @@ describe("room_brief and room_show", () => {
 });
 
 describe("room_ask", () => {
-  it("returns not_configured when no answer function is injected", async () => {
+  it("does not exist when no answer function is injected", async () => {
     const h = await setup();
     const r = await call(h, sam(h), "room_ask", { room: "launch", question: "Why?" });
     expect(r.isError).toBe(true);
-    expect(r._meta.error.code).toBe("not_configured");
-    expect(textOf(r)).toMatch(/^not_configured: room_ask is not set up/);
+    expect(r._meta.error.code).toBe("not_found");
+    expect(textOf(r)).toMatch(/^not_found: No tool named "room_ask"/);
+    expect(textOf(r).split("Available:")[1]).not.toContain("room_ask");
   });
 
   it("passes the question and room items to ask, keeps only real citations, quotes the answer", async () => {

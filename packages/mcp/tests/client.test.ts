@@ -40,7 +40,7 @@ describe("real SDK client against the handler", () => {
 
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name)).toContain("room_post");
-      expect(tools).toHaveLength(12);
+      expect(tools).toHaveLength(11);
 
       const rooms = await client.callTool({ name: "room_list", arguments: {} });
       expect((rooms.structuredContent as any).rooms.map((r: any) => r.slug)).toEqual(["launch", "site"]);

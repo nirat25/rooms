@@ -64,6 +64,8 @@ export function errorResult(code: string, message: string): CallToolResult {
 }
 
 export function createRoomsServer(ctx: ToolContext): Server {
+  // A tool that cannot work is not offered: room_ask exists only when an answering function is wired.
+  const tools = ctx.ask ? TOOLS : TOOLS.filter((t) => t.name !== "room_ask");
   const server = new Server(SERVER_INFO, { capabilities: { tools: {}, prompts: {} }, instructions: SERVER_INSTRUCTIONS });
 
   server.setRequestHandler(ListPromptsRequestSchema, async () => ({
@@ -88,7 +90,7 @@ export function createRoomsServer(ctx: ToolContext): Server {
   });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: TOOLS.map((t) => ({
+    tools: tools.map((t) => ({
       name: t.name,
       title: t.title,
       description: t.description,
@@ -99,9 +101,9 @@ export function createRoomsServer(ctx: ToolContext): Server {
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request): Promise<CallToolResult> => {
-    const tool = TOOL_BY_NAME.get(request.params.name);
+    const tool = tools.some((t) => t.name === request.params.name) ? TOOL_BY_NAME.get(request.params.name) : undefined;
     if (!tool) {
-      return errorResult("not_found", `No tool named "${request.params.name}". Available: ${TOOLS.map((t) => t.name).join(", ")}.`);
+      return errorResult("not_found", `No tool named "${request.params.name}". Available: ${tools.map((t) => t.name).join(", ")}.`);
     }
     const parsed = parseToolInput(tool, request.params.arguments);
     if (!parsed.ok) {

@@ -46,7 +46,7 @@ describe("permissions", () => {
   });
 
   it("a token for team A never sees team B", async () => {
-    const h = await setup();
+    const h = await setup({ ask: async () => ({ answer: "x", cited: [] }) });
     await h.store.putRoom({ id: "room_other_launch", teamId: h.otherTeam.id, name: "Their launch", slug: "launch" });
     await h.store.addRoomMember({ roomId: "room_other_launch", personId: h.eve.id });
     await call(h, h.tokens.eveAgent, "room_post", { room: "launch", kind: "task", title: "Eve's secret task" });
