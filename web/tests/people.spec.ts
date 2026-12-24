@@ -288,7 +288,8 @@ test("only a site admin can switch invite-only sign-up", async ({ browser }) => 
   const settings = await openTeamSettings(settingsPage);
   const box = settings.getByLabel(/Invite-only sign-up/);
   try {
-    const sent = settingsPage.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]);
+    // The admin log also calls a server action on this page: take the request that carries the switch.
+    const sent = settingsPage.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"] && /value"\s+on\b/.test(r.postData() ?? ""));
     await box.check();
     const req = await sent;
     await expect(settings.getByText("Sign-up is now invite-only.")).toBeVisible();
@@ -379,6 +380,7 @@ test("six people fit the team menu on a laptop; settings reads as one page", asy
   const store = await e2eStore();
   test.skip(!store, "seeds the SQLite e2e store directly");
   if (!store) return;
+  test.setTimeout(180_000); // six sign-ups and every screen at two sizes
   const id = uid();
   await signUp(page, "Morgan Laptop", `menu-a-${id}@example.com`);
   const slug = await createTeam(page, `Menu ${id}`);
@@ -387,11 +389,12 @@ test("six people fit the team menu on a laptop; settings reads as one page", asy
   for (const [i, name] of ["Priya Raman", "Jonas Berg", "Alexandria Featherstonehaugh-Vantongeren", "Sam Ito", "Lee Okafor"].entries()) {
     const email = `menu-${i}-${id}@example.com`;
     await signUp(other, name, email);
+    await expect(other.getByRole("heading", { name: "Create your team" })).toBeVisible();
     const person = (await store.getPersonByEmail(email))!;
     await store.putMembership({ teamId: team.id, personId: person.id, role: "member" });
-    await other.context().clearCookies();
+    // The last one stays signed in, for the member's view of the settings page.
+    if (i < 4) await other.context().clearCookies();
   }
-  await other.context().close();
   const out = "test-results/polish-b";
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -402,7 +405,19 @@ test("six people fit the team menu on a laptop; settings reads as one page", asy
     await page.screenshot({ path: `${out}/menu-${w}.png` });
     await menu.getByRole("button", { name: "Options for Priya Raman" }).click();
     await page.screenshot({ path: `${out}/menu-options-${w}.png` });
+    await page.goto(`/t/${slug}`);
+    const again = await openTeamMenu(page);
+    await again.getByLabel("Email (one or more, comma-separated)").fill(`new-${w}-${id}@example.com`);
+    await again.getByRole("button", { name: "Add to team" }).click();
+    await expect(again.getByRole("button", { name: "Copy link" }).first()).toBeVisible();
+    await page.screenshot({ path: `${out}/menu-invited-${w}.png` });
     await openTeamSettings(page);
     await page.screenshot({ path: `${out}/settings-${w}.png`, fullPage: true });
+    await other.setViewportSize({ width: w, height: h });
+    await other.goto(`/t/${slug}`);
+    await openTeamSettings(other);
+    await expect(other.getByRole("button", { name: "Delete this team" })).toHaveCount(0);
+    await other.screenshot({ path: `${out}/settings-member-${w}.png`, fullPage: true });
   }
+  await other.context().close();
 });
