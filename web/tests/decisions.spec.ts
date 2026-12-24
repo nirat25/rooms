@@ -285,17 +285,17 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await expect(form.getByLabel("Option 2")).toHaveValue("Sam");
   // They survive a look at another view, and a removed row does not come back with its old words.
   await form.getByRole("button", { name: "Add option" }).click();
-  await form.getByLabel("Option 3").fill("Nobody");
+  await form.getByLabel("Option 3", { exact: true }).fill("Nobody");
   await sam.getByRole("radio", { name: /^Tasks/ }).click();
   await expect(form).toHaveCount(0);
   await sam.getByRole("radio", { name: /^Decisions/ }).click();
   await sam.getByRole("button", { name: "New decision" }).click();
   await expect(form.getByLabel("Question")).toHaveValue("Who writes the note?");
-  await expect(form.getByLabel("Option 3")).toHaveValue("Nobody");
+  await expect(form.getByLabel("Option 3", { exact: true })).toHaveValue("Nobody");
   await form.getByRole("button", { name: "Remove option 3" }).click();
-  await expect(form.getByLabel("Option 3")).toHaveCount(0);
+  await expect(form.getByLabel("Option 3", { exact: true })).toHaveCount(0);
   await form.getByRole("button", { name: "Add option" }).click();
-  await expect(form.getByLabel("Option 3")).toHaveValue("");
+  await expect(form.getByLabel("Option 3", { exact: true })).toHaveValue("");
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toHaveCount(0);
   await sam.getByRole("button", { name: "New decision" }).click();

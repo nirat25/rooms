@@ -118,6 +118,7 @@
   min-height: 22px;
 }
 .tk-when {
+  white-space: nowrap;
   font-size: 14px;
   color: var(--muted);
 }
@@ -241,5 +242,20 @@
   }
   .tk-lane > .sf-open {
     padding-right: 16px;
+  }
+}
+
+/* Wide: the lanes run to the foot of the sheet, so Done's tint does not stop in mid-air. */
+@media (min-width: 1000px) {
+  .rm-scroll:has(.tk),
+  .rm-scroll:has(.tk) > .rs-view,
+  .rm-scroll .tk {
+    display: flex;
+    flex-direction: column;
+  }
+  .rm-scroll:has(.tk) > .rs-view,
+  .rm-scroll .tk,
+  .rm-scroll .tk-board {
+    flex: 1 0 auto;
   }
 }

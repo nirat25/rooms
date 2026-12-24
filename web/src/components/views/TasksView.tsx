@@ -25,10 +25,10 @@ const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${days(
 /** The Done lane shows its latest few; the rest sit behind "Show all". */
 const DONE_SHOWN = 3;
 
-/** One age phrase per state: "Opened 16 days ago", "Started 2 days ago", "Done 8 Dec". A quiet claim adds how long it has been quiet. */
+/** One age phrase per state: "Opened 16 days ago", "Started 2 days ago", "Done 8 Dec". A quiet claim says only how long it has been quiet. */
 function whenText(t: TaskCard): string {
   if (t.status === "done") return t.doneAt ? `Done ${dm(t.doneAt)}` : "Done";
-  if (t.status === "claimed") return `Started ${ago(t.ageDays)}${t.stale ? ` · no update in ${days(t.quietDays)}` : ""}`;
+  if (t.status === "claimed") return t.stale ? `No update in ${days(t.quietDays)}` : `Started ${ago(t.ageDays)}`;
   return `Opened ${ago(t.ageDays)}`;
 }
 

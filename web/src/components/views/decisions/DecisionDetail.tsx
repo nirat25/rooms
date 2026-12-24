@@ -293,9 +293,10 @@ export function DecisionDetail({
     <article className="dv-detail" aria-label={d.title} data-recording={recording || undefined}>
       {nav ? (
         <div className="dv-bar">
-          <GlassButton variant="quiet" size="sm" icon="back" onClick={nav.onBack}>
+          <button type="button" className="dv-back" onClick={nav.onBack}>
+            <span aria-hidden="true">‹ </span>
             All decisions
-          </GlassButton>
+          </button>
           <div className="dv-nav">
             <span className="dv-slot">
               <span className="dv-frac">

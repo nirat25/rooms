@@ -159,6 +159,11 @@
   background: rgba(252, 249, 242, 0.92);
   border-bottom: 1px solid var(--line);
 }
+@media (max-width: 999px) {
+  .rm-phead {
+    padding-inline: 16px; /* the same left edge as the rows under it */
+  }
+}
 .rm-phead-l {
   display: flex;
   align-items: center;

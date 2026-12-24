@@ -627,3 +627,22 @@
     to { opacity: 1; }
   }
 }
+
+/* The ink button is flat, and answers a press like every other control. */
+.lg-btn-ink {
+  box-shadow: none !important;
+  transition: background-color var(--dur-hover) var(--ease), transform var(--dur-press) var(--ease-spring);
+}
+.lg-btn-ink:not(.lg-btn-off):active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .lg-btn-ink:not(.lg-btn-off):hover {
+    background: color-mix(in srgb, var(--ink) 88%, #fff) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-btn-ink:not(.lg-btn-off):active {
+    transform: none;
+  }
+}

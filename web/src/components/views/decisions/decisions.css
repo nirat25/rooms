@@ -230,7 +230,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px 8px;
+  padding: 5px 16px 4px;
   border-bottom: 1px solid var(--line);
 }
 .dv-nav {
@@ -644,12 +644,6 @@
 .dv-one > div {
   display: contents;
 }
-.dv-export {
-  flex: none;
-  margin: 0;
-  padding: 8px 22px 12px;
-  text-align: right;
-}
 
 .dv-quiet {
   position: absolute;
@@ -707,6 +701,30 @@
 .dv-new {
   flex: none;
 }
+/* Wide: starting one sits at the top of the list, so the document has the full height. */
+.rm-scroll .dv:has(.dv-split) {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.dv:has(> .dv-new) > .dv-split {
+  display: contents;
+}
+.dv:has(.dv-split) > .dv-new {
+  grid-area: 1 / 1;
+  background: var(--sheet);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.dv:has(> .dv-new) > .dv-split > .dv-list {
+  grid-area: 2 / 1;
+}
+.dv:has(> .dv-new) > .dv-split > .dv-doc {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.dv:not(:has(> .dv-new)) > .dv-split {
+  grid-area: 1 / 1 / 3 / 3;
+}
 /* Wide, with decisions: the list stays, the form takes the reading column. */
 .rm-scroll .dv[data-creating]:has(.dv-split) {
   display: grid;
@@ -721,6 +739,7 @@
 }
 .dv[data-creating]:has(.dv-split) > .dv-new {
   grid-area: 1 / 2;
+  border: 0;
   min-height: 0;
   overflow-y: auto;
   background: var(--sheet-card);
@@ -805,5 +824,42 @@
   }
   100% {
     opacity: 1;
+  }
+}
+
+/* In the list's column the button and "Decision opened." share one line. */
+.dv:has(.dv-split) > .dv-new > .sf-open {
+  padding: 11px 0 10px 20px; /* with its rule, as tall as the row in an empty room */
+}
+.dv:has(.dv-split) > .dv-new > .sf-open + .sf-said {
+  margin: 0 12px 0 10px;
+}
+/* A form that just closed goes at once: the list's column is too narrow to fold it in. */
+.dv:not([data-creating]):has(.dv-split) > .dv-new > .sf-fold[inert] {
+  display: none;
+}
+
+/* Back to the list: plain text on the page's own left edge, the same as in the form. */
+.dv-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+  transition: opacity var(--dur-press) var(--ease);
+}
+.dv-back:active {
+  opacity: 0.6;
+}
+
+/* Narrow: rows start on the same edge as the panel title. */
+@media (max-width: 999px) {
+  .dv-rowbtn {
+    padding-inline: 16px;
   }
 }

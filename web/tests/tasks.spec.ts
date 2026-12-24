@@ -209,6 +209,10 @@ test("tasks: a person opens a task; blank title and outsiders are refused", asyn
   await expect(form).toHaveCount(0);
   const added = open.locator(".tk-row", { hasText: "Write the launch note" });
   await expect(added).toHaveClass(/rc-arrive/);
+  // Every lane starts on one line. (polled: the new row may still be sliding in)
+  await expect.poll(async () => new Set((await tops(sam)).firsts).size).toBe(1);
+  const level = await tops(sam);
+  expect(new Set(level.heads).size).toBe(1);
 
   // A dropped connection says so; it does not claim that someone else got there.
   await sam.route("**/*", (route) => (route.request().headers()["next-action"] ? route.abort() : route.fallback()));
@@ -222,9 +226,6 @@ test("tasks: a person opens a task; blank title and outsiders are refused", asyn
   // Finishing: the check draws on the row, then the row slides to Done.
   const progress = section(sam, "In progress");
   const done = section(sam, "Done");
-  const level = await tops(sam);
-  expect(new Set(level.heads).size).toBe(1);
-  expect(new Set(level.firsts).size).toBe(1);
   await sam.getByRole("button", { name: "Claim: Write the launch note" }).click();
   await expect(progress.getByText("Write the launch note")).toBeVisible();
   // The confirmation sits on the heading's line, so nothing on the board moves.

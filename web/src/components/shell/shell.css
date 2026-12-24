@@ -939,3 +939,8 @@
   font-size: var(--t-item);
 }
 
+/* The room's decisions as a file: a plain link on the title's own line. */
+.rs-export {
+  font-size: 14px;
+  white-space: nowrap;
+}

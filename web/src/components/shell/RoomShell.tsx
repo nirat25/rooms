@@ -137,6 +137,13 @@ export function RoomShell({
           placement={active.placement}
           fade={view !== "messages"}
           title={titleFor(active.key, active.label)}
+          actions={
+            view === "decisions" && !ledger && shell.counts.decisions > 0 ? (
+              <a className="rc-link rs-export" href={`/t/${team.slug}/r/${room.slug}/decisions.md`} download>
+                Download DECISIONS.md
+              </a>
+            ) : undefined
+          }
         >
           <div className="rs-view" data-view-body={view}>
             {views[view]}

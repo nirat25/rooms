@@ -86,7 +86,8 @@ export function GlassButton({
         size === "sm" ? "lg-btn-sm" : ""
       } ${disabled ? "lg-btn-off" : ""} ${className}`}
     >
-      <GlassLayer material="tinted" pull={true} optics={OPTICS[variant]} />
+      {/* The ink button is flat: the lens drew a soft pale rim on the dark fill. */}
+      {variant === "primary" ? null : <GlassLayer material="tinted" pull={true} optics={OPTICS[variant]} />}
       {icon && icon !== "forward" ? <Icon name={icon} /> : null}
       <GlassSwap>{children}</GlassSwap>
       {icon === "forward" ? <Icon name="forward" /> : null}
