@@ -29,6 +29,7 @@ import { hashPassword } from "./auth/password";
 import * as view from "./view-commands";
 import { audit } from "./audit";
 import { acceptInvite, matchInvite } from "./invites";
+import { inviteLimitProblem, joinLimitProblem, roomLimitProblem } from "./plan-limits";
 import { loadRoomAccess, loadTeamAccess, requirePerson } from "./access";
 import { assignIdentities, inCreationOrder } from "./hallway-build";
 import { getStore } from "./store";
@@ -94,6 +95,8 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
   const invite = await matchInvite(pendingInvites, secret);
   // A link that was sent but does not fit must not turn into an ordinary sign-up.
   if (secret && !invite) return { error: "This invite link does not match this email address." };
+  const full = invite ? await joinLimitProblem(store, invite.teamId) : null;
+  if (full) return { error: full };
   if (!invite) {
     // Without its link an invite changes nothing: the answer must not show that an address was invited,
     // and inviting an address must not be a way to stop it signing up.
@@ -153,6 +156,8 @@ export async function addTeamMemberAction(_prev: AddPeopleState, fd: FormData): 
   if (emails.length === 0) return { error: "Enter at least one email address." };
   const bad = emails.find((e) => !isBasicEmail(e));
   if (bad) return { error: `Not a valid email address: ${bad}.` };
+  const full = await inviteLimitProblem(t.store, t.team.id, emails);
+  if (full) return { error: full };
 
   const requestedRooms = [...new Set(fd.getAll("roomId").map((v) => String(v).trim()).filter(Boolean))];
   const validRoomIds: string[] = [];
@@ -247,6 +252,8 @@ export async function createRoomAction(_prev: FormState, fd: FormData): Promise<
   if (!name) return { error: "Enter a room name." };
   const slug = slugify(name);
   if (!slug) return { error: "Use at least one letter or digit in the room name." };
+  const full = await roomLimitProblem(t.store, t.team.id);
+  if (full) return { error: full };
   const id = newId("rom");
   const peopleOnly = text(fd, "peopleOnly") === "on";
   // Store the auto-picked icon and plate now, so the room keeps them if rooms are added or removed later.

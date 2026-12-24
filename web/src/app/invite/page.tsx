@@ -4,6 +4,7 @@ import { SignOutButton } from "@/components/AuthForms";
 import { AuthShell } from "@/landing/AuthShell";
 import { currentPerson } from "@/server/access";
 import { matchInvite } from "@/server/invites";
+import { joinLimitProblem } from "@/server/plan-limits";
 import { getStore } from "@/server/store";
 import { joinTeamAction } from "./actions";
 
@@ -45,6 +46,15 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
       <Card title="Invite link">
         <p className="s">This invite link does not work for the account you are signed in with.</p>
         <SignOutButton className="btn" callbackUrl={here} />
+      </Card>
+    );
+  }
+
+  const full = await joinLimitProblem(store, team.id, person.id);
+  if (full) {
+    return (
+      <Card title={`Join ${team.name}?`} footer={<span className="l">Signed in as {person.email}</span>}>
+        <p className="s">{full}</p>
       </Card>
     );
   }

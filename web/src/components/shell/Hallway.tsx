@@ -10,6 +10,7 @@ import { SignOutButton } from "@/components/AuthForms";
 import { ChangePassword, PersonAdmin } from "@/components/PeopleAdmin";
 import { AdminLog } from "@/components/AdminLog";
 import { TeamData } from "@/components/TeamData";
+import { TeamPlan } from "@/components/TeamPlan";
 import { CopyButton } from "@/components/TokenForm";
 import { Field, buttonClass, inputClass, quietButtonClass } from "@/components/ui";
 import type { AddPeopleState, FormState } from "@/server/actions";
@@ -61,6 +62,7 @@ export function Hallway({
   addTeamMemberAction,
   cancelInviteAction,
   setInviteOnlyAction,
+  plan,
 }: {
   hall: HallwayData;
   isOwner: boolean;
@@ -73,6 +75,7 @@ export function Hallway({
   addTeamMemberAction: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState>;
   cancelInviteAction?: FormAction;
   setInviteOnlyAction?: Action;
+  plan?: Omit<Parameters<typeof TeamPlan>[0], "team">;
 }) {
   const router = useRouter();
   const ready = useHydrated();
@@ -316,6 +319,7 @@ export function Hallway({
             ) : null}
             {setInviteOnlyAction ? <InviteOnlyToggle team={hall.team.slug} value={inviteOnly} action={setInviteOnlyAction} /> : null}
             {isOwner ? <AdminLog team={hall.team.slug} /> : null}
+            {plan ? <TeamPlan team={hall.team.slug} {...plan} /> : null}
             {isOwner ? <TeamData team={hall.team.slug} teamName={hall.team.name} /> : null}
             <p className="rs-links1">
               <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>. <Link href="/help">Help videos</Link>.

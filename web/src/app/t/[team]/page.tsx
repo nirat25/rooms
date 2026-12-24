@@ -5,6 +5,7 @@ import { createRoomAction, loadHallway, setRoomIdentityAction } from "@/lib/shel
 import { loadTeamAccess } from "@/server/access";
 import { addTeamMemberAction, cancelTeamInviteAction, setInviteOnlyAction } from "@/server/actions";
 import { inCreationOrder } from "@/server/hallway-build";
+import { planUsage } from "@/server/plan-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -41,10 +42,13 @@ export default async function TeamPage({ params }: { params: Promise<{ team: str
   }
   const inviteOnly = isSiteAdmin && (await t.store.getSetting("signup_invite_only")) === "1";
 
+  const usage = await planUsage(t.store, t.team.id);
+
   return (
     <Hallway
       hall={hall}
       isOwner={isOwner}
+      plan={usage ? { usage, canChange: isSiteAdmin } : undefined}
       members={members}
       teamRooms={teamRooms}
       pendingInvites={pendingInvites}

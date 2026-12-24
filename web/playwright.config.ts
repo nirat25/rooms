@@ -10,10 +10,13 @@ const GATED_URL = `http://localhost:${GATED_PORT}`;
 // A third server with the public site on (landing page at "/"). Used by tests/e2e/landing.spec.ts.
 const PUBLIC_PORT = PORT + 2;
 const PUBLIC_URL = `http://localhost:${PUBLIC_PORT}`;
+// A fourth server with plans on, as on a hosted instance. Used by tests/plan-limits.spec.ts.
+const PLANS_PORT = PORT + 3;
+const PLANS_URL = `http://localhost:${PLANS_PORT}`;
 // Keep in step with tests/gated.spec.ts.
 const GATED_ALLOWED = "allowed-person@example.com, Second-Allowed@example.com";
 
-// Keep in step with tests/people.spec.ts.
+// Keep in step with tests/people.spec.ts and tests/plan-limits.spec.ts.
 const SITE_ADMIN = "site-admin@example.com";
 
 // Fixed test values: CI needs no secrets, and a developer's env cannot leak in.
@@ -49,7 +52,7 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: "chromium", testIgnore: ["**/gated.spec.ts", "**/landing.spec.ts", "**/read-room.spec.ts"], use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: ["**/gated.spec.ts", "**/landing.spec.ts", "**/read-room.spec.ts", "**/plan-limits.spec.ts"], use: { ...devices["Desktop Chrome"] } },
     {
       name: "landing",
       testMatch: ["**/landing.spec.ts", "**/read-room.spec.ts"],
@@ -59,6 +62,13 @@ export default defineConfig({
       name: "gated",
       testMatch: "**/gated.spec.ts",
       use: { ...devices["Desktop Chrome"], baseURL: GATED_URL },
+    },
+    {
+      name: "plans",
+      testMatch: "**/plan-limits.spec.ts",
+      // One test, so every page it opens is compiled for the first time.
+      expect: { timeout: 60000 },
+      use: { ...devices["Desktop Chrome"], baseURL: PLANS_URL },
     },
   ],
   webServer: [
@@ -121,6 +131,26 @@ export default defineConfig({
         MOCK_AI: "1",
         DATABASE_URL: "",
         ROOMS_SQLITE_PATH: join(E2E_DIR, "public.db"),
+      },
+    },
+    {
+      command: `npm run dev -- --port ${PLANS_PORT}`,
+      url: PLANS_URL,
+      reuseExistingServer: false,
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 60000,
+      env: {
+        NEXTAUTH_SECRET: TEST_SECRET,
+        NEXTAUTH_URL: PLANS_URL,
+        ROOMS_ALLOWED_EMAILS: "",
+        ROOMS_ADMIN_EMAILS: SITE_ADMIN,
+        ROOMS_PUBLIC_SITE: "",
+        ROOMS_PLANS: "1",
+        NEXT_DIST_DIR: ".next-plans",
+        MOCK_AI: "1",
+        DATABASE_URL: "",
+        ROOMS_SQLITE_PATH: join(E2E_DIR, "plans.db"),
       },
     },
   ],

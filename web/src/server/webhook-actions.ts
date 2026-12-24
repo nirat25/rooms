@@ -3,6 +3,7 @@
 import { canManageTeam, isPeopleOnly } from "@rooms/core";
 import { loadTeamAccess } from "./access";
 import { audit } from "./audit";
+import { hasTeamFeatures } from "./plan";
 import { getRoomWebhook, linkedRoom, maskWebhook, postToWebhook, roomUrl, setRoomWebhook, validateWebhookUrl } from "./notify";
 import { requestOrigin } from "@/landing/origin";
 
@@ -39,6 +40,7 @@ export async function setWebhookAction(team: string, room: string, form: FormDat
   if (!a) return NO_ACCESS;
   const current = stateOf(await getRoomWebhook(a.store, a.room.id));
   if (a.room.archivedAt) return { ...current, error: "This room is archived." };
+  if (!(await hasTeamFeatures(a.store, a.room.teamId))) return { ...current, error: "The chat hook is part of the Team plan." };
   const url = validateWebhookUrl(String(form.get("url") ?? ""));
   if (!url) return { ...current, error: "Use an https incoming webhook address from Slack, Discord, Microsoft Teams or Google Chat." };
   await setRoomWebhook(a.store, a.room.id, url);

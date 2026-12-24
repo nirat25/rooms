@@ -21,3 +21,8 @@ export async function hasTeamFeatures(store: Store, teamId: string): Promise<boo
 export async function setTeamPlan(store: Store, teamId: string, plan: PlanId): Promise<void> {
   await store.setSetting(key(teamId), plan);
 }
+
+/** For a team that is being deleted. */
+export async function clearTeamPlan(store: Store, teamId: string): Promise<void> {
+  await store.setSetting(key(teamId), "");
+}
