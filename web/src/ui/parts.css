@@ -182,7 +182,9 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
+/* Positioned, so hidden labels inside a long list stay in it. Without this they stretch .rm-frame, which then scrolls blank. */
 .rm-scroll {
+  position: relative;
   overflow-y: auto;
   overflow-x: hidden;
   flex: 1 1 auto;

@@ -433,6 +433,9 @@ test("messages: a sent line rises at once, keeps its text when sending fails, an
   await expect(mine).toHaveCount(1);
   await expect.poll(() => rows(page).count()).toBeGreaterThan(10); // the list is back before going on
 
+  // Only the list scrolls. A frame with room to scroll can slide the whole list out of sight.
+  const spare = () => page.locator(".rm-frame").first().evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(await spare()).toBeLessThanOrEqual(1);
   mode = "hold";
   await mine.getByRole("button", { name: "Try again" }).click();
   await expect(mine).toHaveAttribute("data-state", "sending");
