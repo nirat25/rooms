@@ -196,6 +196,27 @@ export class SqlStore implements Store {
   async getTeam(id: string) {
     return parse<Team>(await this.one("SELECT data FROM {teams} WHERE id = ?", [id]));
   }
+  /** One transaction. Children go first: each step finds its rows through a parent that is still there. */
+  async deleteTeam(teamId: string) {
+    await this.tx(async (q) => {
+      // Room-scoped tables have no team column.
+      for (const table of ["read_cursors", "room_members", "read_links", "links", "items", "event_kinds", "events", "room_counters"]) {
+        await q.run(`DELETE FROM {${table}} WHERE room_id IN (SELECT id FROM {rooms} WHERE team_id = ?)`, [teamId]);
+      }
+      // Codes and tokens keep their team (through the grant) only in the JSON.
+      const grants = new Set((await q.all("SELECT id FROM {oauth_grants} WHERE team_id = ?", [teamId])).map((r) => r.id as string));
+      for (const row of await q.all("SELECT hash, data FROM {oauth_codes}", [])) {
+        if ((JSON.parse(row.data as string) as AuthCode).teamId === teamId) await q.run("DELETE FROM {oauth_codes} WHERE hash = ?", [row.hash]);
+      }
+      for (const row of await q.all("SELECT hash, data FROM {oauth_tokens}", [])) {
+        if (grants.has((JSON.parse(row.data as string) as OAuthToken).grantId)) await q.run("DELETE FROM {oauth_tokens} WHERE hash = ?", [row.hash]);
+      }
+      for (const table of ["oauth_grants", "agents", "team_invites", "memberships", "rooms"]) {
+        await q.run(`DELETE FROM {${table}} WHERE team_id = ?`, [teamId]);
+      }
+      await q.run("DELETE FROM {teams} WHERE id = ?", [teamId]);
+    });
+  }
   async getTeamBySlug(slug: string) {
     return parse<Team>(await this.one("SELECT data FROM {teams} WHERE slug = ?", [slug]));
   }

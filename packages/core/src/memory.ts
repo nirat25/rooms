@@ -63,6 +63,28 @@ export class MemoryStore implements Store {
   async getTeam(id: string) {
     return clone(this.teams.get(id) ?? null);
   }
+  async deleteTeam(teamId: string) {
+    const rooms = new Set([...this.rooms.values()].filter((r) => r.teamId === teamId).map((r) => r.id));
+    const grants = new Set([...this.oauthGrants.values()].filter((g) => g.teamId === teamId).map((g) => g.id));
+    const drop = <V>(map: Map<string, V>, hit: (value: V, key: string) => boolean) => {
+      for (const [key, value] of map) if (hit(value, key)) map.delete(key);
+    };
+    drop(this.items, (i) => rooms.has(i.roomId));
+    drop(this.links, (l) => rooms.has(l.roomId));
+    drop(this.readLinks, (l) => rooms.has(l.roomId));
+    drop(this.roomMembers, (m) => rooms.has(m.roomId));
+    drop(this.events, (_, roomId) => rooms.has(roomId));
+    drop(this.counters, (_, key) => rooms.has(key.slice(0, key.lastIndexOf(":"))));
+    drop(this.readCursors, (_, key) => rooms.has((JSON.parse(key) as [string, string])[0]));
+    drop(this.authCodes, (c) => c.teamId === teamId);
+    drop(this.oauthTokens, (t) => grants.has(t.grantId));
+    drop(this.oauthGrants, (g) => g.teamId === teamId);
+    drop(this.agents, (a) => a.teamId === teamId);
+    drop(this.teamInvites, (i) => i.teamId === teamId);
+    drop(this.memberships, (m) => m.teamId === teamId);
+    drop(this.rooms, (r) => r.teamId === teamId);
+    this.teams.delete(teamId);
+  }
   async getTeamBySlug(slug: string) {
     for (const t of this.teams.values()) if (t.slug === slug) return clone(t);
     return null;

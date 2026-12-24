@@ -879,5 +879,74 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect(await store.getReadCursor(s.site.id, s.samAgent.id)).toBeNull();
       });
     });
+
+    describe("deleting a team", () => {
+      const T = "2026-12-08T10:00:00.000Z";
+
+      it("removes everything of that team, nothing of another, and keeps the accounts", async () => {
+        const { store, s } = await fresh();
+        const eveAuthor = { personId: s.eve.id, agentId: s.eveAgent.id };
+        // The same kinds of record for both teams.
+        const fill = async (teamId: string, room: Room, personId: string, agentId: string, author: Author, tag: string) => {
+          const r = await commands.postItem(s.ctx, room.id, author, { kind: "task", title: `Task ${tag}` });
+          if (!r.ok) throw new Error(r.errors.join("; "));
+          const d = await commands.postItem(s.ctx, room.id, author, { kind: "task", title: `Next ${tag}` });
+          if (!d.ok) throw new Error(d.errors.join("; "));
+          const linked = await commands.linkItems(s.ctx, room.id, author, r.value.item.id, d.value.item.id, "supports");
+          if (!linked.ok) throw new Error(linked.errors.join("; "));
+          await store.setReadCursor(room.id, agentId, 1);
+          const { readLink } = await createReadLink({ roomId: room.id, createdByPersonId: personId, createdAt: T });
+          await store.putReadLink(readLink);
+          const grant = { id: `grant_${tag}`, clientId: "client_1", personId, teamId, agentId, resource: "https://rooms.test/api/mcp", scope: "rooms", createdAt: T };
+          await store.putOAuthGrant(grant);
+          const code = { hash: await sha256Hex(`code ${tag}`), clientId: "client_1", redirectUri: "https://ai.test/cb", codeChallenge: "c", resource: grant.resource, personId, teamId, scope: "rooms", grantId: grant.id, expiresAt: T };
+          await store.putAuthCode(code);
+          const token = { hash: await sha256Hex(`token ${tag}`), kind: "access" as const, grantId: grant.id, expiresAt: T };
+          await store.putOAuthToken(token);
+          await store.putTeamInvite({ teamId, email: `new-${tag}@x.test`, tokenHash: await sha256Hex(`invite ${tag}`), id: `inv_${tag}`, roomIds: [room.id], invitedByPersonId: personId, createdAt: T });
+          return { grant, code, token, readLink };
+        };
+        const snapshot = async (teamId: string, room: Room, personId: string, agentId: string, o: Awaited<ReturnType<typeof fill>>) => ({
+          team: await store.getTeam(teamId),
+          memberships: await store.listMemberships({ teamId }),
+          rooms: await store.listRooms(teamId),
+          members: await store.listRoomMembers(room.id),
+          items: await store.listItems(room.id),
+          links: await store.listLinks(room.id),
+          events: await store.timeline({ roomId: room.id }),
+          cursor: await store.getReadCursor(room.id, agentId),
+          readLinks: await store.listReadLinks(room.id),
+          agents: await store.listAgents({ teamId }),
+          grants: await store.listOAuthGrants({ personId, teamId }),
+          code: await store.getAuthCode(o.code.hash),
+          token: await store.getOAuthToken(o.token.hash),
+          invites: await store.listTeamInvites({ teamId }),
+        });
+        await store.putOAuthClient({ id: "client_1", name: "AI", redirectUris: ["https://ai.test/cb"], method: "dcr", createdAt: T });
+        await store.setPasswordHash(s.sam.id, "hash-of-sam");
+        const mine = await fill(s.team.id, s.launch, s.sam.id, s.samAgent.id, s.samAuthor, "one");
+        const theirs = await fill(s.otherTeam.id, s.secret, s.eve.id, s.eveAgent.id, eveAuthor, "two");
+        const before = await snapshot(s.otherTeam.id, s.secret, s.eve.id, s.eveAgent.id, theirs);
+
+        await store.deleteTeam(s.team.id);
+        await store.deleteTeam(s.team.id);
+
+        const gone = await snapshot(s.team.id, s.launch, s.sam.id, s.samAgent.id, mine);
+        expect(gone).toEqual({ team: null, memberships: [], rooms: [], members: [], items: [], links: [], events: [], cursor: null, readLinks: [], agents: [], grants: [], code: null, token: null, invites: [] });
+        expect(await store.getTeamBySlug("acme")).toBeNull();
+        expect(await store.getOAuthGrant(mine.grant.id)).toBeNull();
+        expect(await store.getReadLinkByTokenHash(mine.readLink.tokenHash)).toBeNull();
+        expect(await store.getAgentByTokenHash(s.samAgent.tokenHash)).toBeNull();
+        expect(await store.listRoomMembers(s.site.id)).toEqual([]);
+
+        expect(await snapshot(s.otherTeam.id, s.secret, s.eve.id, s.eveAgent.id, theirs)).toEqual(before);
+        expect(await store.getPerson(s.sam.id)).toEqual(s.sam);
+        expect(await store.getPasswordHash(s.sam.id)).toBe("hash-of-sam");
+        expect(await store.getOAuthClient("client_1")).not.toBeNull();
+        // The slug is free again, and a new team starts with nothing of the old one.
+        await store.putTeam({ id: "team_3", name: "Acme", slug: "acme" });
+        expect(await store.listRooms("team_3")).toEqual([]);
+      });
+    });
   });
 }

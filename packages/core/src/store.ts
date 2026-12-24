@@ -96,6 +96,13 @@ export interface Store {
   // ----- teams, people, memberships -----
   putTeam(team: Team): Promise<void>;
   getTeam(id: string): Promise<Team | null>;
+  /**
+   * Remove a team and everything that belongs to it: rooms, items, links, events,
+   * room members, memberships, agents, OAuth grants with their codes and tokens,
+   * read links, invites and read cursors. People (accounts) stay. A team that does
+   * not exist is not an error, so a delete that failed part way can be repeated.
+   */
+  deleteTeam(teamId: string): Promise<void>;
   getTeamBySlug(slug: string): Promise<Team | null>;
 
   putPerson(person: Person): Promise<void>;
