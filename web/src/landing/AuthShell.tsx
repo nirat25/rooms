@@ -7,7 +7,19 @@ import "./landing.css";
  * Sign-in and sign-up: the landing's world. Plaster tone, the archway mark, one solid card on a room plate.
  * The forms inside are the app's own (AuthForms); only the frame and the form styles come from here.
  */
-export function AuthShell({ title, lines, children, footer }: { title: string; lines: string[]; children: ReactNode; footer: ReactNode }) {
+export function AuthShell({
+  title,
+  lines,
+  children,
+  footer,
+  hostButton = true,
+}: {
+  title: string;
+  lines: string[];
+  children: ReactNode;
+  footer: ReactNode;
+  hostButton?: boolean;
+}) {
   return (
     <div className="la-a la-auth">
       <nav className="nav" aria-label="Main">
@@ -15,9 +27,11 @@ export function AuthShell({ title, lines, children, footer }: { title: string; l
           <img src="/landing/mark.svg" alt="" width="26" height="26" />
           Rooms
         </Link>
-        <a className="btn sm" href="/docs/self-host">
-          Self-host
-        </a>
+        {hostButton ? (
+          <a className="btn sm" href="/docs/self-host">
+            Self-host
+          </a>
+        ) : null}
       </nav>
       <main className="auth">
         <div className="cam" aria-hidden="true">

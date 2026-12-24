@@ -7,14 +7,15 @@ export function SignInPage() {
   return (
     <AuthShell
       title="Sign in"
-      lines={["Use your team's Rooms server."]}
+      lines={["Sign in to your team."]}
+      hostButton={false}
       footer={
         <>
           <span className="l">
             New here? <Link href="/signup">Create an account</Link>
           </span>
           <span className="l">
-            Or <a href="/docs/self-host">self-host your own.</a>
+            <a href="/docs/self-host">Host your own</a>
           </span>
         </>
       }
