@@ -115,6 +115,52 @@ async function seedMessages(teamSlug: string, roomSlug: string, samEmail: string
   return true;
 }
 
+test("coming back to Messages keeps the reader's place when the room refreshes at the same moment", async ({ page }) => {
+  test.setTimeout(limit(120_000));
+  const id = uid();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const email = `sam-${id}@example.com`;
+  await signUp(page, "Sam Owner", email);
+  const team = await createTeam(page, `Team ${id}`);
+  await createRoom(page, `Talk ${id}`);
+  const roomUrl = new URL(page.url()).pathname;
+  test.skip(!(await seedMessages(team, roomUrl.split("/")[4], email)), "needs the SQLite e2e store");
+  await page.goto(`${roomUrl}?view=messages`);
+  await expect(rows(page).last()).toContainText("Message 120");
+  const found = page.locator(".lg-search-count");
+  await page.getByRole("searchbox", { name: "Search messages" }).fill("Message");
+  await expect(found).toHaveText(/\d+ found/);
+  const sc = scroller(page);
+  await sc.evaluate((el) => (el.scrollTop = el.scrollHeight / 2));
+  await page.waitForTimeout(200);
+  const place = await sc.evaluate((el) => {
+    const top = el.getBoundingClientRect().top;
+    const row = [...el.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => n.getBoundingClientRect().bottom > top + 1)!;
+    return { id: row.dataset.entry!, offset: row.getBoundingClientRect().top - top };
+  });
+  const moved = () =>
+    sc.evaluate((el, was) => {
+      const row = el.querySelector<HTMLElement>(`[data-entry="${was.id}"]`);
+      return row ? Math.abs(row.getBoundingClientRect().top - el.getBoundingClientRect().top - was.offset) : 9999;
+    }, place);
+
+  // A slow page change holds back the reply with the reader's list, so the room's own refresh and the list land together.
+  await page.route("**/*", async (route) => {
+    if (route.request().headers()["rsc"]) await new Promise((go) => setTimeout(go, 300));
+    await route.fallback();
+  });
+  // Which of the two lands first varies, so go and come back a few times.
+  for (let n = 1; n <= 8; n++) {
+    await page.getByRole("radio", { name: /^Tasks/ }).click();
+    await expect(page).toHaveURL(/view=tasks/);
+    await expect(feed(page)).toHaveCount(0);
+    await page.getByRole("radio", { name: /^Messages/ }).click();
+    await expect(found).toHaveText(/\d+ found/); // the reader's own list is back
+    await page.waitForTimeout(150);
+    expect(await moved(), `return ${n}`).toBeLessThan(3);
+  }
+});
+
 test("messages: 120 across days, search, filters, jump, paging, posting, sticky days", async ({ page }) => {
   test.setTimeout(limit(180_000));
   const id = uid();

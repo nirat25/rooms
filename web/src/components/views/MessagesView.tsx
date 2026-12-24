@@ -12,7 +12,11 @@ import { AuthorTag, DecisionGlyph, Disc, GlassPopover, GlassSearch, PopoverSecti
 
 type Page = Pick<MessagesData, "entries" | "nextBefore" | "nextAfter" | "total" | "counts">;
 type Loaded = { q: string; filter: MessageFilter; jump: string | null };
-type Intent = "none" | "bottom" | "top" | "keep";
+/**
+ * Where to put the scroll, and the change it is for: a list that has come, or older entries above the first one shown.
+ * A refresh of the room can land just before that change. It must not use up the place.
+ */
+type Intent = { how: "bottom" | "top"; list: string } | { how: "keep"; first: string } | null;
 
 const noopSub = () => () => {};
 const LIVE: Loaded = { q: "", filter: "all", jump: null };
@@ -129,7 +133,7 @@ function Feed({ data }: { data: MessagesData }) {
 
   const root = useRef<HTMLDivElement>(null);
   const filterAnchor = useRef<HTMLSpanElement>(null);
-  const intent = useRef<Intent>("bottom");
+  const intent = useRef<Intent>({ how: "bottom", list: keyOf(LIVE) });
   const nearBottom = useRef(true);
   const lastSeen = useRef("");
   const auto = useRef(true);
@@ -177,7 +181,7 @@ function Feed({ data }: { data: MessagesData }) {
         const r = await fetchMessagesAction(data.team.slug, data.room.slug, { q, filter, ...(jump ? { jump } : {}) });
         if (dead || !r) return;
         gen.current++; // an older/newer page requested for the previous list must not land on this one
-        intent.current = jump ? "top" : "bottom";
+        intent.current = { how: jump ? "top" : "bottom", list: key };
         setPage(r);
         setLoaded({ q, filter, jump });
       },
@@ -203,7 +207,7 @@ function Feed({ data }: { data: MessagesData }) {
           [dir]: cursor,
         });
         if (!r || g !== gen.current) return;
-        intent.current = dir === "before" ? "keep" : "none";
+        if (dir === "before" && r.entries.length) intent.current = { how: "keep", first: cursor };
         setPage((p) =>
           dir === "before"
             ? { ...p, entries: merge(r.entries, p.entries), nextBefore: r.nextBefore, total: r.total, counts: r.counts }
@@ -228,8 +232,10 @@ function Feed({ data }: { data: MessagesData }) {
   useLayoutEffect(() => {
     const sc = scroller();
     if (!sc || !mounted) return;
-    let how = intent.current;
-    intent.current = "none";
+    const want = intent.current;
+    const come = want && (want.how === "keep" ? page.nextBefore !== want.first : want.list === keyOf(loaded));
+    let how = come ? want.how : "none";
+    if (come) intent.current = null;
     const back = pending.current;
     if (back && (how === "bottom" || how === "top") && back.key === keyOf(loaded)) {
       pending.current = null;
@@ -357,7 +363,7 @@ function Feed({ data }: { data: MessagesData }) {
     const fresh = await fetchMessagesAction(data.team.slug, data.room.slug, {}).catch(() => null);
     // A search, filter or date the reader has opened since stays on screen.
     if (fresh && view.current.asked === keyOf(LIVE)) {
-      intent.current = nearBottom.current ? "bottom" : "none";
+      if (nearBottom.current) intent.current = { how: "bottom", list: keyOf(LIVE) };
       if (view.current.shown === keyOf(LIVE)) setPage((p) => join(p, fresh));
       else {
         gen.current++;
