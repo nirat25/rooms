@@ -8,6 +8,7 @@ import { markSinceSeenAction, startSinceAction } from "@/server/since-actions";
 import { GlassPopover, SubmitButton } from "@/ui";
 import { FocusTrap } from "./focus-trap";
 import { useArrival } from "./use-arrival";
+import { followFocus } from "@/ui/focus";
 
 export interface SinceData {
   /** Newest event seq the list was built from. */
@@ -60,7 +61,7 @@ export function SincePill({ team, room, since }: { team: string; room: string; s
     window.setTimeout(() => {
       close();
       // The pill is about to go, so the keyboard moves on to the view that is open.
-      document.querySelector<HTMLElement>('.rs-bottom [role="radio"][aria-checked="true"]')?.focus({ preventScroll: true });
+      followFocus(document.querySelector<HTMLElement>('.rs-bottom [role="radio"][aria-checked="true"]'), null, { preventScroll: true });
     }, 0);
   };
   const seen = async (form: FormData) => {

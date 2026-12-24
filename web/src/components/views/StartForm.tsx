@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useId, useRef, useState, ty
 import type { FormState } from "@/server/actions";
 import { SubmitButton } from "@/ui";
 import { DUR_CLOSE_MS } from "@/ui/motion";
+import { followFocus } from "@/ui/focus";
 
 /** `field` is the name of the input a refusal is about; without it the sentence sits above the buttons. */
 export type StartResult = { ok?: string; error?: string; ref?: string; field?: string };
@@ -126,7 +127,7 @@ function Body({ label, submit = label, action, fields, children, onDone, onOpenC
   };
 
   useEffect(() => {
-    if (shown) form.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")?.focus();
+    if (shown) followFocus(form.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea"));
   }, [shown]);
 
   return (

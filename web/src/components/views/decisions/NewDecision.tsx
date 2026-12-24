@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { followFocus } from "@/ui/focus";
 import { DUR_CLOSE_MS } from "@/ui/motion";
 import { newDecisionAction } from "@/server/actions";
 import { inputClass } from "@/components/ui";
@@ -32,7 +33,10 @@ function OptionRows({ field, draft }: { field: FieldError; draft: Drafts }) {
   const [leaving, setLeaving] = useState<number[]>([]);
   const next = useRef(rows.length);
   const set = useRef<HTMLFieldSetElement>(null);
-  const focusRow = (i: number) => requestAnimationFrame(() => set.current?.querySelectorAll("input")[i]?.focus());
+  const focusRow = (i: number) => {
+    const from = document.activeElement;
+    requestAnimationFrame(() => followFocus(set.current?.querySelectorAll("input")[i], from));
+  };
   const { a11y, error } = field("option");
   /** Keeps the rows that are staying, in the order they are shown. */
   const keep = (without?: number) => {

@@ -263,8 +263,21 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await expect(form.getByRole("alert")).toHaveCount(0);
   await expect(form.getByLabel("Option 1")).toHaveValue("Tuesday");
   await form.getByRole("button", { name: "Add option" }).click();
-  await form.getByRole("button", { name: "Remove option 3" }).click();
   await form.getByLabel("Option 2").fill("Thursday");
+  // Removing a row puts the cursor in the row above, a frame later; whoever is already typing elsewhere keeps their place.
+  const late = await form.evaluate(async (el) => {
+    const frame = window.requestAnimationFrame;
+    const held: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = (f) => held.push(f);
+    el.querySelector<HTMLElement>('[aria-label="Remove option 3"]')!.click();
+    el.querySelector<HTMLElement>('[name="context"]')!.focus();
+    window.requestAnimationFrame = frame;
+    held.forEach((f) => f(performance.now()));
+    return { held: held.length, on: document.activeElement?.getAttribute("name") };
+  });
+  expect(late.held).toBeGreaterThan(0);
+  expect(late.on).toBe("context");
+  await expect(form.getByLabel("Option 3", { exact: true })).toHaveCount(0);
   await form.getByLabel("Context (optional)").fill("Support is thin on Fridays.");
   await both("new-decision");
   await form.getByRole("button", { name: "Open decision" }).click();

@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthorTag, Check, SubmitButton, useReducedMotion } from "@/ui";
+import { followFocus } from "@/ui/focus";
 import { claimTaskAction, completeTaskAction, releaseTaskAction, type FormState } from "@/server/actions";
 import type { TaskCard, TasksData } from "@/server/view-types";
 import { ARRIVE_EVENT } from "../shell/use-arrival";
@@ -134,7 +135,7 @@ export function TasksView({ data }: { data: TasksData }) {
       const fid = f.id;
       const row = el.querySelector<HTMLElement>(`[data-task-id="${fid}"]`);
       const target = row?.querySelector<HTMLElement>("button") ?? row ?? el.querySelector<HTMLElement>("[data-fold]");
-      target?.focus();
+      followFocus(target);
     }
   });
 

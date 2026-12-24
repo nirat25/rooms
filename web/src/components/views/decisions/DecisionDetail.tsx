@@ -9,6 +9,7 @@ import { via } from "./DecisionList";
 import { useAct } from "./use-act";
 import { RecordOutcome } from "./RecordOutcome";
 import { Check } from "@/ui";
+import { followFocus } from "@/ui/focus";
 import { DrawnCheck } from "../tasks/DrawnCheck";
 
 type Base = { team: string; room: string };
@@ -118,10 +119,10 @@ function YourRow({ d, base, canAct, viewer }: { d: DecisionCard; base: Base; can
   // Focus follows the action once the new data has arrived.
   useEffect(() => {
     if (focusNext.current === "change" && d.mine) {
-      change.current?.focus();
+      followFocus(change.current);
       focusNext.current = null;
     } else if (focusNext.current === "first" && !d.mine) {
-      first.current?.focus();
+      followFocus(first.current);
       focusNext.current = null;
     }
   }, [d.mine, state]);
@@ -400,7 +401,8 @@ export function DecisionDetail({
             }}
             onDone={() => {
               onRecorded();
-              requestAnimationFrame(() => title.current?.focus());
+              const from = document.activeElement;
+              requestAnimationFrame(() => followFocus(title.current, from));
             }}
           />
         ) : null}
