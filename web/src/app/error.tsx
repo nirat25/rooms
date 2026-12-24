@@ -19,10 +19,10 @@ export default function ErrorScreen({ retry }: { error: Error & { digest?: strin
         <h1>This page did not load</h1>
         <p>Try again in a moment.</p>
         <div className="st-acts">
-          <button type="button" className="st-btn" onClick={() => retry()}>
+          <button type="button" className="rc-btn" onClick={() => retry()}>
             Try again
           </button>
-          <a href="/" className="st-btn quiet">
+          <a href="/" className="rc-link">
             Go to your rooms
           </a>
         </div>

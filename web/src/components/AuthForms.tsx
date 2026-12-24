@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { signIn, signOut } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
 import { useHydrated } from "@/lib/use-hydrated";
 import { signUpAction } from "@/server/actions";
-import { Field, buttonClass, quietButtonClass } from "./ui";
+import { SubmitButton } from "@/ui";
+import { inputClass, quietButtonClass } from "./ui";
+import "@/app/signin/auth.css";
 
 async function doSignIn(email: string, password: string): Promise<string | null> {
   const res = await signIn("credentials", { email, password, redirect: false });
@@ -37,96 +39,178 @@ export function CreateAccountLink() {
   return <Link href={href}>Create an account</Link>;
 }
 
+type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
+type FieldProps = InputProps & { label: string; name: string; hint?: string; error?: string | null };
+
+/** A labelled field with its hint and its error. */
+export function TextField({ label, name, hint, error, type = "text", ...rest }: FieldProps) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  const password = type === "password";
+  const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
+  const input = (
+    <input
+      id={id}
+      name={name}
+      required
+      {...rest}
+      type={password && shown ? "text" : type}
+      className={inputClass}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={described || undefined}
+    />
+  );
+  return (
+    <div>
+      <label htmlFor={id}>{label}</label>
+      {password ? (
+        <div className="af-pass">
+          {input}
+          <button type="button" className="af-eye" aria-controls={id} onClick={() => setShown((s) => !s)}>
+            {shown ? "Hide" : "Show"}
+            <span className="rc-sr"> password</span>
+          </button>
+        </div>
+      ) : (
+        input
+      )}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="rc-error">
+          {error}
+        </p>
+      ) : null}
+      {hint ? (
+        <p id={`${id}-hint`} className="af-hint">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function PasswordField(props: Omit<FieldProps, "type">) {
+  return <TextField {...props} type="password" />;
+}
+
+/**
+ * Waiting that lasts until the next page is there. It only ends when the server refuses,
+ * or when the browser brings this page back from its cache.
+ */
+export function useWaiting() {
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+  return [pending, setPending] as const;
+}
+
+type Problem = { field: "name" | "email" | "password" | "form"; text: string };
+
+function placeSignUpError(text: string): Problem {
+  if (/password/i.test(text)) return { field: "password", text };
+  if (/name/i.test(text)) return { field: "name", text };
+  if (/email|invite|account/i.test(text)) return { field: "email", text };
+  return { field: "form", text };
+}
+
+function FormError({ problem }: { problem: Problem | null }) {
+  return problem?.field === "form" ? (
+    <p role="alert" className="rc-error">
+      {problem.text}
+    </p>
+  ) : null;
+}
+
 export function SignInForm() {
   const hydrated = useHydrated();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [pending, setPending] = useWaiting();
   return (
     <form
       method="post"
-      className="space-y-4"
+      className="af-stack"
       onSubmit={async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         setPending(true);
-        setError(null);
+        setProblem(null);
         const err = await doSignIn(String(fd.get("email")), String(fd.get("password")));
         if (err) {
-          setError(err);
+          setProblem({ field: err === TOO_MANY_TRIES ? "form" : "password", text: err });
           setPending(false);
         } else {
           window.location.assign(returnAddress());
         }
       }}
     >
-      <Field label="Email" name="email" type="email" autoComplete="email" />
-      <Field label="Password" name="password" type="password" autoComplete="current-password" />
-      {error ? (
-        <p role="alert" className="font-medium text-red-700 dark:text-red-300">
-          {error}
-        </p>
-      ) : null}
-      <button type="submit" disabled={pending || !hydrated} className={buttonClass}>
-        {pending ? "Signing in…" : "Sign in"}
-      </button>
+      <TextField label="Email" name="email" type="email" autoComplete="email" />
+      <PasswordField
+        label="Password"
+        name="password"
+        autoComplete="current-password"
+        error={problem?.field === "password" ? problem.text : null}
+      />
+      <FormError problem={problem} />
+      <SubmitButton pending={pending} disabled={!hydrated}>
+        Sign in
+      </SubmitButton>
     </form>
   );
 }
 
 export function SignUpForm({ next = "/", defaultEmail = "", invite = "" }: { next?: string; defaultEmail?: string; invite?: string }) {
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [pending, setPending] = useWaiting();
   const hydrated = useHydrated();
+  const errorFor = (field: Problem["field"]) => (problem?.field === field ? problem.text : null);
   return (
     <form
       method="post"
-      className="space-y-4"
+      className="af-stack"
       onSubmit={async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         setPending(true);
-        setError(null);
+        setProblem(null);
+        const fail = (p: Problem) => {
+          setProblem(p);
+          setPending(false);
+        };
         let result;
         try {
           result = await signUpAction({}, fd);
         } catch {
-          setError("Something went wrong. Try again.");
-          setPending(false);
+          fail({ field: "form", text: "Something went wrong. Try again." });
           return;
         }
         if (result.error) {
-          setError(result.error);
-          setPending(false);
+          fail(placeSignUpError(result.error));
           return;
         }
         const err = await doSignIn(String(fd.get("email")), String(fd.get("password")));
-        if (err) {
-          setError("Your account was created, but sign-in failed. Try signing in.");
-          setPending(false);
-        } else {
-          window.location.assign(next);
-        }
+        if (err) fail({ field: "form", text: "Your account was created, but sign-in failed. Try signing in." });
+        else window.location.assign(next);
       }}
     >
       {invite ? <input type="hidden" name="invite" value={invite} /> : null}
-      <Field label="Name" name="name" autoComplete="name" />
-      <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={defaultEmail} />
-      <Field
+      <TextField label="Name" name="name" autoComplete="name" error={errorFor("name")} />
+      <TextField label="Email" name="email" type="email" autoComplete="email" defaultValue={defaultEmail} error={errorFor("email")} />
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="new-password"
         minLength={12}
         hint="At least 12 characters."
+        error={errorFor("password")}
       />
-      {error ? (
-        <p role="alert" className="font-medium text-red-700 dark:text-red-300">
-          {error}
-        </p>
-      ) : null}
-      <button type="submit" disabled={pending || !hydrated} className={buttonClass}>
-        {pending ? "Creating account…" : "Create account"}
-      </button>
+      <FormError problem={problem} />
+      <SubmitButton pending={pending} disabled={!hydrated}>
+        Create account
+      </SubmitButton>
     </form>
   );
 }

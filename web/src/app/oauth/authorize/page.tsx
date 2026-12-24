@@ -1,3 +1,4 @@
+import { Decide } from "./Decide";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -185,14 +186,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         ) : (
           <input type="hidden" name="team" value={teams[0]!.id} />
         )}
-        <div className="oc-actions">
-          <button type="submit" name="decision" value="allow" className="oc-btn oc-allow">
-            Allow
-          </button>
-          <button type="submit" name="decision" value="deny" className="oc-btn oc-cancel" formNoValidate>
-            Cancel
-          </button>
-        </div>
+        <Decide />
       </form>
     </Sheet>
   );

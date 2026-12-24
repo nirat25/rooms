@@ -21,7 +21,7 @@ export default function NotFound() {
         <h1>Page not found</h1>
         <p>This address does not lead to a page.</p>
         <div className="st-acts">
-          <Link href="/" className="st-btn">
+          <Link href="/" className="rc-btn">
             Go to your rooms
           </Link>
         </div>

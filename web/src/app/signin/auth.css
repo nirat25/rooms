@@ -1,0 +1,62 @@
+/*
+ * The front door. The frame is the landing's card (AuthShell); the controls inside are the app's own (rc-).
+ * landing.css styles bare inputs and buttons in this card, so those rules are rolled back to the shared layer.
+ */
+.la-a .auth .box { padding: 32px; border-radius: var(--radius-sheet); }
+.la-a .auth .box h1 { text-wrap: balance; overflow-wrap: anywhere; }
+.la-a .auth .box h1 + :not(p.s) { margin-top: 24px; }
+.la-a .auth .box p.s { margin: 8px 0 24px; overflow-wrap: anywhere; }
+
+.la-a .auth .box :is(input.rc-input, p.rc-error, .rc-btn.rc-btn, .rc-btn-quiet.rc-btn-quiet, .rc-btn-danger.rc-btn-danger, button.af-eye.af-eye) { all: revert-layer; }
+.la-a .auth .box input.rc-input { min-height: 48px; font-size: 17px; }
+.la-a .auth .box .af-pass input.rc-input { padding-right: 72px; }
+.la-a .auth .box input.rc-input:focus { outline: none; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.la-a .auth .box input.rc-input[aria-invalid="true"] { border-color: var(--attn); }
+.la-a .auth .box input.rc-input[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--attn); }
+.la-a .auth .box p.rc-error { margin-top: 8px; }
+.la-a .auth .box :is(.rc-btn.rc-btn, .rc-btn-quiet.rc-btn-quiet) { width: 100%; height: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+.la-a .auth .box :is(.rc-btn.rc-btn, .rc-btn-quiet.rc-btn-quiet, button.af-eye.af-eye):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.la-a .auth .box .af-stack { display: flex; flex-direction: column; gap: 16px; }
+.la-a .auth .box .af-stack p.af-hint { margin: 8px 0 0; }
+
+/* Also used on the OAuth sheet. */
+.af-stack { display: flex; flex-direction: column; gap: 16px; }
+.af-stack label { display: block; margin: 0 0 8px; font-weight: 600; }
+.la-a .auth .box .af-stack label { margin: 0 0 8px; }
+.af-pass { position: relative; }
+.af-pass input.rc-input { padding-right: 72px; }
+.af-eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  min-height: 40px;
+  min-width: 60px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.la-a .auth .box .af-pass button.af-eye.af-eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  min-height: 40px;
+  min-width: 60px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: 600 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .la-a .auth .box .af-pass button.af-eye.af-eye:hover,
+  .af-eye:hover { background: rgba(40, 32, 20, 0.08); }
+}
+@media (max-width: 480px) {
+  .la-a .auth .box { padding: 24px 20px; }
+}

@@ -38,7 +38,7 @@ export default async function ReadLinkPage({ params }: { params: Promise<{ token
         <span className="room">{view.roomName}</span>
         <span className="acts">
           {isDemo ? (
-            <Link className="rr-btn ghost" href="/#start">
+            <Link className="rc-btn-quiet" href="/#start">
               Self-host
             </Link>
           ) : null}

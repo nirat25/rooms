@@ -137,66 +137,15 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-/* Flat buttons: no glass, no sheen. */
-.oc-btn {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  min-width: 96px;
-  padding: 0 22px;
-  border-radius: 22px;
-  font-family: var(--font-sans);
-  font-size: var(--t-item);
-  font-weight: 600;
+/* The two answers are the same size; only the weight differs. */
+.oc-actions > * {
+  flex: 1 1 140px;
 }
-.oc-allow {
-  background: var(--ink);
-  color: #fbf7ee;
+.oc-sheet .af-stack {
+  margin-bottom: 16px;
 }
-.oc-allow:hover {
-  background: #34302a;
-}
-.oc-cancel {
-  border: 1.5px solid rgba(40, 32, 20, 0.4);
-  color: var(--ink);
-}
-.oc-cancel:hover {
-  background: rgba(40, 32, 20, 0.06);
-}
-.oc-btn:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-}
-.oc-field {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 12px;
-  font-size: var(--t-meta);
-  font-weight: 600;
-}
-.oc-field input {
-  font: inherit;
-  font-size: var(--t-item);
-  font-weight: 400;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--sheet-card);
-  color: var(--ink);
-}
-.oc-error {
-  color: var(--attn);
-  font-weight: 600;
-  margin: 0 0 12px;
-}
-.oc-field input:focus-visible,
 .oc-team:focus-within {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .oc-link {

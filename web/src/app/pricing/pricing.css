@@ -3,21 +3,29 @@
 .price-plans {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  margin-top: 28px;
+  gap: 16px;
+  margin-top: 24px;
 }
 .price-plans section {
   display: flex;
   flex-direction: column;
-  border-top: 2px solid var(--ink);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sheet-card);
 }
 .help-sheet .price-plans h2 {
-  margin: 14px 0 4px;
+  margin: 0;
+  font-size: 16px;
+  color: var(--muted);
 }
 .price-amount {
-  margin: 0 0 14px;
-  color: var(--muted);
-  font-size: var(--t-item);
+  margin: 4px 0 16px;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .price-plans ul,
 .price-never {
@@ -26,26 +34,33 @@
   list-style: none;
 }
 .price-plans ul {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
-.price-plans li,
+.price-plans li {
+  padding: 8px 0;
+  font-size: var(--t-item);
+}
+/* The first two lines are what differs between the plans. */
+.price-plans li:nth-child(-n + 2) {
+  font-size: 19px;
+  font-weight: 700;
+}
+.price-plans li:nth-child(3) {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
 .price-never li {
-  padding: 10px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--line);
   font-size: var(--t-item);
 }
-.price-action {
+.price-plans .price-action {
   display: inline-flex;
-  align-self: flex-start;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
   margin-top: auto;
-  padding: 0 22px;
-  border-radius: 22px;
-  background: var(--ink);
-  color: var(--sheet);
-  font-size: 14.5px;
-  font-weight: 600;
   text-decoration: none;
 }
 .price-self {

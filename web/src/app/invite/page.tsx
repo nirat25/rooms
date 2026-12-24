@@ -7,6 +7,8 @@ import { matchInvite } from "@/server/invites";
 import { joinLimitProblem } from "@/server/plan-limits";
 import { getStore } from "@/server/store";
 import { joinTeamAction } from "./actions";
+import { SubmitButton } from "@/ui";
+import "../signin/auth.css";
 
 export const metadata = { title: "Rooms: invite" };
 
@@ -27,12 +29,14 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   if (!person) {
     return (
       <Card title="You are invited to a team">
-        <Link className="btn" href={`/signup?invite=${encodeURIComponent(token)}`}>
-          Create an account
-        </Link>
-        <Link className="btn ghost" href={`/signin?next=${encodeURIComponent(here)}`}>
-          I have an account
-        </Link>
+        <div className="af-stack">
+          <Link className="rc-btn" href={`/signup?invite=${encodeURIComponent(token)}`}>
+            Create an account
+          </Link>
+          <Link className="rc-btn-quiet" href={`/signin?next=${encodeURIComponent(here)}`}>
+            I have an account
+          </Link>
+        </div>
       </Card>
     );
   }
@@ -45,7 +49,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
     return (
       <Card title="Invite link">
         <p className="s">This invite link does not work for the account you are signed in with.</p>
-        <SignOutButton className="btn" callbackUrl={here} />
+        <SignOutButton className="rc-btn" callbackUrl={here} />
       </Card>
     );
   }
@@ -59,11 +63,13 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
     );
   }
 
+  const inviter = invite ? await store.getPerson(invite.invitedByPersonId) : undefined;
   return (
     <Card title={`Join ${team.name}?`} footer={<span className="l">Signed in as {person.email}</span>}>
+      {inviter ? <p className="s">{inviter.name} invited you to this team.</p> : null}
       <form action={joinTeamAction}>
         <input type="hidden" name="token" value={token} />
-        <button type="submit">Join {team.name}</button>
+        <SubmitButton>Join {team.name}</SubmitButton>
       </form>
     </Card>
   );

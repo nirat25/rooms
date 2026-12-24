@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Field, buttonClass } from "@/components/ui";
+import { PasswordField, useWaiting } from "@/components/AuthForms";
 import { useHydrated } from "@/lib/use-hydrated";
 import { resetPasswordAction } from "@/server/team-admin-actions";
+import { SubmitButton } from "@/ui";
 
 export function ResetForm({ token }: { token: string }) {
   const hydrated = useHydrated();
   const [state, setState] = useState<{ ok?: string; error?: string }>({});
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useWaiting();
   if (state.ok) {
     return (
       <p role="status">
@@ -17,10 +18,13 @@ export function ResetForm({ token }: { token: string }) {
       </p>
     );
   }
+  // "The passwords do not match" belongs to the second field; the length rules to the first.
+  const second = /match/i.test(state.error ?? "");
+  const first = !second && /password/i.test(state.error ?? "");
   return (
     <form
       method="post"
-      className="space-y-4"
+      className="af-stack"
       onSubmit={async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -35,16 +39,16 @@ export function ResetForm({ token }: { token: string }) {
       }}
     >
       <input type="hidden" name="token" value={token} />
-      <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={12} hint="At least 12 characters." />
-      <Field label="New password again" name="confirm" type="password" autoComplete="new-password" minLength={12} />
-      {state.error ? (
-        <p role="alert" className="font-medium text-red-700 dark:text-red-300">
+      <PasswordField label="New password" name="password" autoComplete="new-password" minLength={12} hint="At least 12 characters." error={first ? state.error : null} />
+      <PasswordField label="New password again" name="confirm" autoComplete="new-password" minLength={12} error={second ? state.error : null} />
+      {state.error && !first && !second ? (
+        <p role="alert" className="rc-error">
           {state.error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending || !hydrated} className={buttonClass}>
+      <SubmitButton pending={pending} disabled={!hydrated}>
         Set new password
-      </button>
+      </SubmitButton>
     </form>
   );
 }

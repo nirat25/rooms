@@ -54,30 +54,56 @@ body:has(main.help-root) > header {
   font-size: 19px;
   font-weight: 700;
 }
+/* Contents: numbered, the whole row is the link. */
 .help-index {
   display: grid;
-  margin: 20px 0 28px;
+  gap: 4px;
+  margin: 24px -12px 32px;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--line);
+  counter-reset: help;
+}
+.help-index li {
+  counter-increment: help;
+}
+.help-index li,
+.help-list figure {
+  position: relative;
 }
 .help-index li {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 16px;
-  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.help-index li::before {
+  content: counter(help);
+  width: 1.4em;
+  color: var(--muted);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
 }
 .help-index a {
   flex: 1;
-  padding: 11px 0;
   color: var(--ink);
   font-size: var(--t-item);
   font-weight: 600;
   text-decoration: none;
 }
-.help-index a:hover {
-  text-decoration: underline;
+.help-index a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.help-root .help-index a:focus-visible {
+  outline: none;
+}
+.help-index a:focus-visible::after {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 .help-index span {
   color: var(--muted);
@@ -86,21 +112,65 @@ body:has(main.help-root) > header {
 }
 .help-list {
   display: grid;
-  gap: 32px;
+  gap: 16px;
+  counter-reset: help;
 }
 .help-list figure {
+  counter-increment: help;
   margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sheet-card);
   scroll-margin-top: 16px;
+  transition: transform 140ms ease;
+}
+.help-list figure::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1.5px solid var(--ink);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.help-list figure:focus-within::after,
+.help-list figure:target::after {
+  opacity: 1;
 }
 .help-list figcaption {
-  margin-bottom: 8px;
-  font-size: var(--t-item);
-  font-weight: 600;
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.help-list figcaption::before {
+  content: counter(help) ". ";
+  color: var(--muted);
 }
 .help-list video {
   display: block;
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--sheet-card);
+}
+@media (hover: hover) {
+  .help-index li:hover {
+    background: rgba(40, 32, 20, 0.07);
+  }
+  .help-list figure:hover {
+    transform: translateY(-2px);
+  }
+  .help-list figure:hover::after {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-list figure {
+    transition: none;
+  }
+  .help-list figure:hover {
+    transform: none;
+  }
 }

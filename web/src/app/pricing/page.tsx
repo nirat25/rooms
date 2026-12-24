@@ -54,7 +54,7 @@ export default function PricingPage() {
                 ))}
               </ul>
               {action ? (
-                <a className="price-action" href={action.href}>
+                <a className={`${plan.id === "free" ? "rc-btn" : "rc-btn-quiet"} price-action`} href={action.href}>
                   {action.label}
                 </a>
               ) : null}
