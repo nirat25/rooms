@@ -140,6 +140,11 @@ test("with motion allowed the pinned scene runs and follows scroll", async ({ pa
   await page.waitForFunction((b) => (window as unknown as { __scene: { p: number } }).__scene.p > b + 0.01, before);
 });
 
+test("the footer sends invited people to sign in", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Have an invite? Sign in" })).toHaveAttribute("href", "/signin");
+});
+
 test("Self-host button scrolls to the install section", async ({ page }) => {
   await openLanding(page);
   await page.getByRole("link", { name: "Self-host" }).first().click();

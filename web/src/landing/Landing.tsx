@@ -286,7 +286,7 @@ export function Landing({ origin }: { origin: string }) {
           <a href={REPO_URL}>Source on GitHub</a>
           <a href="/docs">Docs</a>
           <a href="/help">Help videos</a>
-          <a href="/signin">Sign in</a>
+          <a href="/signin">Have an invite? Sign in</a>
         </nav>
       </footer>
     </div>
