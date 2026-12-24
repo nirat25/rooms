@@ -48,6 +48,8 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: {
+    // A step that waits for something that never comes fails here, not at the end of a long journey.
+    actionTimeout: 30_000,
     baseURL: BASE_URL,
     headless: true,
     screenshot: "only-on-failure",
