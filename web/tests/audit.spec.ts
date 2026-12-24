@@ -517,6 +517,8 @@ type Box = { text: string; x: number; y: number; w: number; h: number; color: st
  * so a bright speck does not fail a control and a dark band does.
  */
 async function contrast(page: Page, scopes: string[]): Promise<Array<{ text: string; ratio: number; scope: string }>> {
+  // The last measurement hid the text: let it finish fading back, or its colour is read half way.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => null))));
   const boxes: Box[] = await page.evaluate((scopes) => {
     const out: Box[] = [];
     for (const scope of scopes) {

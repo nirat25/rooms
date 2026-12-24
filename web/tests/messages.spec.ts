@@ -515,7 +515,8 @@ test("messages: a sent line rises at once, keeps its text when sending fails, an
   // A search typed while a send is held stays on screen when the reply lands. Server actions
   // run one at a time, so its own results arrive after the held post.
   let answered = 0;
-  page.on("requestfinished", (r) => void (r.method() === "POST" && r.headers()["next-action"] && answered++));
+  // Counted on the reply: some Chromium builds report a reply the app has read as an aborted request.
+  page.on("response", (r) => void (r.request().method() === "POST" && r.request().headers()["next-action"] && answered++));
   const idle = release;
   mode = "hold";
   await box.fill("Slow to arrive");
