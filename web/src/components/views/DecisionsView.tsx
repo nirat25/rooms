@@ -100,6 +100,13 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
         />
       ) : null}
       {creating ? null : body}
+      {groups.all.length > 0 && !creating ? (
+        <p className="dv-export">
+          <a className="rm-act rm-act-text" href={`/t/${base.team}/r/${base.room}/decisions.md`} download>
+            Download DECISIONS.md
+          </a>
+        </p>
+      ) : null}
       <Toast
         open={toast !== null}
         message={toast?.message ?? ""}

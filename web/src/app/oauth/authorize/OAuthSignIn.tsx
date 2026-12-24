@@ -41,7 +41,7 @@ export function OAuthSignIn() {
         </p>
       ) : null}
       <div className="oc-actions">
-        <GlassButton type="submit" variant="primary" disabled={pending || !hydrated}>
+        <GlassButton type={hydrated ? "submit" : "button"} variant="primary" disabled={pending || !hydrated}>
           {pending ? "Signing in…" : "Sign in"}
         </GlassButton>
       </div>

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
-import { PASSWORD, createRoom, createTeam, openTeamMenu, signUp, uid } from "./helpers";
+import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, signUp, uid } from "./helpers";
 
 // "Your data is yours": an owner downloads the team, and an owner deletes it.
 
@@ -50,9 +50,7 @@ test("an owner exports the team and deletes it; a member can do neither", async 
 
   await owner.goto(`/t/${team}`);
   const menu = await openTeamMenu(owner);
-  await menu.getByLabel(/Email/).fill(mateEmail);
-  await menu.getByRole("button", { name: "Add to team" }).click();
-  await expect(menu).toContainText(`${mateEmail}) is now in the team.`);
+  await addTeammate(menu, mateEmail, mate);
 
   // The owner's download holds the work and none of the secrets.
   const downloading = owner.waitForEvent("download");

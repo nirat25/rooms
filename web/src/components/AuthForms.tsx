@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { signIn, signOut } from "next-auth/react";
 import { useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -20,6 +21,18 @@ function returnAddress(): string {
   if (!next.startsWith("/") || next.startsWith("//")) return "/";
   const url = new URL(next, window.location.origin);
   return url.origin === window.location.origin ? url.href : "/";
+}
+
+/** "Create an account" on the sign-in screen. Someone who came from an invite link keeps their invite. */
+export function CreateAccountLink() {
+  const hydrated = useHydrated();
+  let href = "/signup";
+  if (hydrated) {
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    const token = next.startsWith("/invite?") ? new URLSearchParams(next.slice("/invite?".length)).get("token") : null;
+    if (token) href = `/signup?invite=${encodeURIComponent(token)}`;
+  }
+  return <Link href={href}>Create an account</Link>;
 }
 
 export function SignInForm() {

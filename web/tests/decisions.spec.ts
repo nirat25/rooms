@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { createRoom, createTeam, openPeople, openTeamMenu, signUp, uid } from "./helpers";
+import { addTeammate, createRoom, createTeam, openPeople, openTeamMenu, signUp, uid } from "./helpers";
 
 // The Decisions view: list, detail, stances, reopen request, evidence, and the decision log in a people-only room.
 // Set DECISIONS_SHOTS=1 to write screenshots to test-results/decisions/.
@@ -60,9 +60,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await expect(dev.getByRole("heading", { name: "Create your team" })).toBeVisible();
   await sam.goto(`/t/${team}`);
   const menu = await openTeamMenu(sam);
-  await menu.getByLabel(/Email/).fill(devEmail);
-  await menu.getByRole("button", { name: "Add to team" }).click();
-  await expect(sam.getByText("Dev Member is now in the team.")).toBeVisible();
+  await addTeammate(menu, devEmail, dev);
   await sam.goto(`/t/${team}/r/${roomSlug}`);
   const people = await openPeople(sam);
   await people.getByLabel("Add a team member to this room").selectOption({ label: "Dev Member" });

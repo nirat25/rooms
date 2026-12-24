@@ -642,6 +642,13 @@
 .dv-one > div {
   display: contents;
 }
+.dv-export {
+  flex: none;
+  margin: 0;
+  padding: 8px 22px 12px;
+  text-align: right;
+}
+
 .dv-msg {
   flex: none;
   margin: 0;

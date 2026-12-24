@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const PASSWORD = "correct-horse-battery";
 
@@ -54,4 +54,22 @@ export async function openTeamMenu(page: Page) {
 export async function openChangeLook(page: Page) {
   await page.getByRole("button", { name: /^More for/ }).click();
   await page.getByRole("menuitem", { name: "Change icon or photo" }).click();
+}
+
+/**
+ * In the open team menu: the owner makes an invite link for `email`, and `member` (signed in as that
+ * email) opens it and presses Join. Typing an email alone never adds an account to a team.
+ */
+export async function addTeammate(menu: Locator, email: string, member: Page): Promise<void> {
+  await menu.getByLabel(/Email/).fill(email);
+  await menu.getByRole("button", { name: "Add to team" }).click();
+  await expect(menu.getByText(`Link made for ${email}. Send it to them.`)).toBeVisible();
+  const link = (await menu.getByTestId("invite-link").textContent()) ?? "";
+  await member.goto(link);
+  await member.getByRole("button", { name: /^Join / }).click();
+  await expect(member).toHaveURL(/\/t\/[^/]+$/);
+  // The owner's open menu was drawn before the join: draw it again so the new member is listed.
+  const owner = menu.page();
+  await owner.reload();
+  await openTeamMenu(owner);
 }

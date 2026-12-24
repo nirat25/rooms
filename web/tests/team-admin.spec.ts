@@ -1,5 +1,5 @@
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { PASSWORD, createRoom, createTeam, openTeamMenu, signUp, uid } from "./helpers";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, signUp, uid } from "./helpers";
 
 // The test server sets ROOMS_ADMIN_EMAILS to this address (playwright.config.ts).
 const SITE_ADMIN = "site-admin@example.com";
@@ -12,12 +12,6 @@ async function account(browser: Browser, name: string, email: string): Promise<P
   await signUp(page, name, email);
   await expect(page.getByRole("heading", { name: "Create your team" })).toBeVisible();
   return page;
-}
-
-async function addByEmail(menu: Locator, email: string) {
-  await menu.getByLabel(/Email/).fill(email);
-  await menu.getByRole("button", { name: "Add to team" }).click();
-  await expect(menu).toContainText(`${email}) is now in the team.`);
 }
 
 async function signIn(page: Page, email: string, password: string) {
@@ -38,7 +32,7 @@ test("an owner removes a teammate, who then loses the team", async ({ browser })
 
   await owner.goto(`/t/${team}`);
   const menu = await openTeamMenu(owner);
-  await addByEmail(menu, mateEmail);
+  await addTeammate(menu, mateEmail, mate);
   await expect(menu.getByRole("button", { name: /Reset password/ })).toHaveCount(0); // not a site admin
   await expect(menu.getByRole("button", { name: "Leave team" })).toHaveCount(0); // the last owner
 
@@ -71,11 +65,11 @@ test("a site admin's reset link works once; a person changes their own password 
     await admin.goto("/");
   }
   const mateEmail = `rae-${id}@example.com`;
-  await account(browser, "Rae Reset", mateEmail);
+  const rae = await account(browser, "Rae Reset", mateEmail);
   const team = (await fresh.isVisible()) ? await createTeam(admin, `Resets ${id}`) : new URL(admin.url()).pathname.split("/")[2];
 
   const menu = await openTeamMenu(admin);
-  await addByEmail(menu, mateEmail);
+  await addTeammate(menu, mateEmail, rae);
   await menu.getByRole("button", { name: "Reset password for Rae Reset" }).click();
   const link = (await menu.getByTestId("reset-link").textContent())!.trim();
   expect(link).toContain("/reset?token=");

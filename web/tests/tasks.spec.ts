@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { createRoom, createTeam, openPeople, openTeamMenu, PASSWORD, signUp, uid } from "./helpers";
+import { addTeammate, createRoom, createTeam, openPeople, openTeamMenu, PASSWORD, signUp, uid } from "./helpers";
 
 // The Tasks view: sections by status, claim / release / done, a claim race, keyboard focus.
 // Set TASKS_SHOTS=1 to write screenshots to test-results/tasks/.
@@ -56,9 +56,7 @@ test("tasks: sections, claim, release, done, keyboard, and a claim race", async 
   await expect(alex.getByRole("heading", { name: "Create your team" })).toBeVisible();
   await sam.goto(`/t/${team}`);
   const menu = await openTeamMenu(sam);
-  await menu.getByLabel(/Email/).fill(`alex-${id}@example.com`);
-  await menu.getByRole("button", { name: "Add to team" }).click();
-  await expect(sam.getByText("Alex Member is now in the team.")).toBeVisible();
+  await addTeammate(menu, `alex-${id}@example.com`, alex);
   await sam.goto(`/t/${team}/r/${roomSlug}`);
   const people = await openPeople(sam);
   await people.getByLabel("Add a team member to this room").selectOption({ label: "Alex Member" });
