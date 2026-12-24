@@ -37,7 +37,8 @@ test("an invite link works for its own email only, even off the allowed list", a
   };
   const error = guest.locator("main [role=alert]");
   await tryAt("/signup", email);
-  await expect(error).toContainText("This email has an invite. Open the invite link your team sent you.");
+  // Without the link the invite changes nothing, and the answer does not show that one exists.
+  await expect(error).toContainText("Sign-up is not open to this email address.");
   await tryAt(link, `other-${uid()}@example.com`);
   await expect(error).toContainText("Sign-up is not open to this email address.");
   await tryAt(link, email.toUpperCase());

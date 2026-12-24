@@ -69,7 +69,10 @@ function allowedEmails(): string[] | null {
   return raw.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
-/** Site admins may change site-wide settings. With the env unset there are none. */
+/**
+ * Site admins may change site-wide settings. With the env unset there are none.
+ * Email addresses are not verified, so this is only checked for a signed-in account, never at sign-up.
+ */
 const isSiteAdmin = (email: string): boolean => inEmailList(process.env.ROOMS_ADMIN_EMAILS, email);
 
 /** The pending invite whose link secret was presented, if any. */
@@ -99,11 +102,12 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
   const pendingInvites = await store.listTeamInvites({ email });
   const invite = await matchInvite(pendingInvites, text(fd, "invite"));
   if (!invite) {
-    if (pendingInvites.length > 0) return { error: "This email has an invite. Open the invite link your team sent you." };
+    // Without its link an invite changes nothing: the answer must not show that an address was invited,
+    // and inviting an address must not be a way to stop it signing up.
     const allowed = allowedEmails();
     if (allowed && !allowed.includes(email)) return { error: "Sign-up is not open to this email address." };
     const inviteOnly = (await store.getSetting("signup_invite_only")) === "1";
-    if (inviteOnly && !isSiteAdmin(email)) return { error: "Sign-up is invite-only. Ask a team owner to invite you." };
+    if (inviteOnly) return { error: "Sign-up is invite-only. Ask a team owner to invite you." };
   }
   try {
     await store.putPerson(person.value);

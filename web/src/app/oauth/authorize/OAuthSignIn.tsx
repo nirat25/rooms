@@ -2,14 +2,17 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { GlassButton } from "@/ui";
 
 /** Sign in inside the OAuth flow, then reload the same authorization request (the URL carries it). */
 export function OAuthSignIn() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const hydrated = useHydrated();
   return (
     <form
+      method="post"
       onSubmit={async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -38,7 +41,7 @@ export function OAuthSignIn() {
         </p>
       ) : null}
       <div className="oc-actions">
-        <GlassButton type="submit" variant="primary" disabled={pending}>
+        <GlassButton type="submit" variant="primary" disabled={pending || !hydrated}>
           {pending ? "Signing in…" : "Sign in"}
         </GlassButton>
       </div>

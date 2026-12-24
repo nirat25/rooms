@@ -26,7 +26,9 @@ const E2E_DIR = (process.env.ROOMS_E2E_DIR ||= mkdtempSync(join(tmpdir(), "rooms
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
-  timeout: 45000,
+  timeout: 60000,
+  // The dev server compiles each route on first use; on a slow runner that takes longer than the 5 s default.
+  expect: { timeout: 15000 },
   retries: 0,
   // One worker: later specs share one dev server and one store. Keep this
   // until the store is isolated per worker.

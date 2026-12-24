@@ -2,6 +2,7 @@
 
 import { signIn, signOut } from "next-auth/react";
 import { useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { signUpAction } from "@/server/actions";
 import { Field, buttonClass, quietButtonClass } from "./ui";
 
@@ -11,10 +12,12 @@ async function doSignIn(email: string, password: string): Promise<string | null>
 }
 
 export function SignInForm() {
+  const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   return (
     <form
+      method="post"
       className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -37,7 +40,7 @@ export function SignInForm() {
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className={buttonClass}>
+      <button type="submit" disabled={pending || !hydrated} className={buttonClass}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>
@@ -47,8 +50,10 @@ export function SignInForm() {
 export function SignUpForm({ next = "/", defaultEmail = "", invite = "" }: { next?: string; defaultEmail?: string; invite?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const hydrated = useHydrated();
   return (
     <form
+      method="post"
       className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -93,7 +98,7 @@ export function SignUpForm({ next = "/", defaultEmail = "", invite = "" }: { nex
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className={buttonClass}>
+      <button type="submit" disabled={pending || !hydrated} className={buttonClass}>
         {pending ? "Creating account…" : "Create account"}
       </button>
     </form>
