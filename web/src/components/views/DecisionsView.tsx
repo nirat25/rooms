@@ -8,6 +8,7 @@ import type { DecisionCard, DecisionsData } from "@/server/view-types";
 import { DecisionDetail, type Answered } from "./decisions/DecisionDetail";
 import { DecisionList, orderDecisions } from "./decisions/DecisionList";
 import { DecisionLog } from "./decisions/DecisionLog";
+import { NewDecision } from "./decisions/NewDecision";
 
 const WIDE = "(min-width: 1100px)";
 const subscribeWide = (cb: () => void) => {
@@ -27,52 +28,78 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const wide = useWide();
+  const [creating, setCreating] = useState(false);
+  /** "Decision opened." or "Outcome recorded.", said in the page where it covers nothing. */
+  const [notice, setNotice] = useState("");
   const [toast, setToast] = useState<{ message: string; undo?: () => Promise<void> } | null>(null);
   const groups = useMemo(() => orderDecisions(data ?? { open: [], reopen: [], decided: [] }), [data]);
   const onAnswered = useCallback<Answered>((message, undo) => setToast({ message, undo }), []);
 
   if (!data) return <p className="dv-empty">No decisions yet.</p>;
 
+  const href = (ref: string | null) => (ref ? `${pathname}?view=decisions&d=${encodeURIComponent(ref)}` : `${pathname}?view=decisions`);
   const go = (ref: string | null) => {
-    router.push(ref ? `${pathname}?view=decisions&d=${encodeURIComponent(ref)}` : `${pathname}?view=decisions`, { scroll: false });
+    setNotice("");
+    router.push(href(ref), { scroll: false });
   };
+  // Put the decision being recorded in the address, so it stays in front when decided or when the width changes.
+  const onRecording = (ref: string) => {
+    setNotice("");
+    if (params.get("d") !== ref) window.history.replaceState(null, "", href(ref));
+  };
+  const onRecorded = () => setNotice("Outcome recorded.");
   const base = { team: data.team.slug, room: data.room.slug };
 
   const body = (() => {
-    if (data.log) return <DecisionLog rows={data.log} />;
+    // A people-only room shows the log across rooms. A decision of this room opens from it.
+    if (data.log && !groups.all.some((d) => d.ref === params.get("d"))) return <DecisionLog rows={data.log} />;
     if (groups.all.length === 0) return <p className="dv-empty">No decisions yet.</p>;
     const ref = params.get("d");
     const index = ref ? groups.all.findIndex((d) => d.ref === ref) : -1;
-    if (wide) {
-      // With nothing chosen, the document shows the first decision that waits on you, or the first one.
-      const d = groups.all[index >= 0 ? index : 0];
-      return (
-        <div className="dv-split">
-          <DecisionList groups={groups} selected={d.ref} onOpen={(x: DecisionCard) => go(x.ref)} />
-          <div className="dv-doc">
-            <DecisionDetail d={d} base={base} canAct={data.canAct} viewer={data.viewer} focusTitle={false} onAnswered={onAnswered} />
-          </div>
-        </div>
-      );
-    }
-    if (index < 0) return <DecisionList groups={groups} onOpen={(d: DecisionCard) => go(d.ref)} />;
-    const d = groups.all[index];
+    // With nothing chosen, a wide screen shows the first decision that waits on you, or the first one.
+    const d = groups.all[index] ?? (wide ? groups.all[0] : undefined);
+    if (!d) return <DecisionList groups={groups} onOpen={(x: DecisionCard) => go(x.ref)} />;
+    // One tree for both widths, so an open form and its text survive a resize.
     return (
-      <DecisionDetail
-        d={d}
-        base={base}
-        canAct={data.canAct}
-        viewer={data.viewer}
-        focusTitle
-        nav={{ index, total: groups.all.length, prev: groups.all[index - 1], next: groups.all[index + 1], onBack: () => go(null), onGo: (x) => go(x.ref) }}
-        onAnswered={onAnswered}
-      />
+      <div className={wide ? "dv-split" : "dv-one"}>
+        {wide ? <DecisionList groups={groups} selected={d.ref} onOpen={(x: DecisionCard) => go(x.ref)} /> : null}
+        <div className={wide ? "dv-doc" : undefined}>
+          <DecisionDetail
+            d={d}
+            base={base}
+            canAct={data.canAct}
+            viewer={data.viewer}
+            focusTitle={!wide}
+            nav={wide ? undefined : { index, total: groups.all.length, prev: groups.all[index - 1], next: groups.all[index + 1], onBack: () => go(null), onGo: (x) => go(x.ref) }}
+            onAnswered={onAnswered}
+            onRecording={onRecording}
+            onRecorded={onRecorded}
+          />
+        </div>
+      </div>
     );
   })();
 
   return (
     <div className="dv">
-      {body}
+      <p role="status" aria-live="polite" className={notice ? "dv-msg" : "dv-quiet"}>
+        {notice}
+      </p>
+      {/* On a narrow screen an open decision has the page to itself. */}
+      {data.canAct && (creating || wide || !groups.all.some((d) => d.ref === params.get("d"))) ? (
+        <NewDecision
+          base={base}
+          onOpenChange={(open) => {
+            setCreating(open);
+            if (open) setNotice("");
+          }}
+          onDone={(r) => {
+            if (r.ref) go(r.ref);
+            setNotice(r.ok ?? "");
+          }}
+        />
+      ) : null}
+      {creating ? null : body}
       <Toast
         open={toast !== null}
         message={toast?.message ?? ""}

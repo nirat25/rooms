@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { createRoom, createTeam, openPeople, openTeamMenu, signUp, uid } from "./helpers";
+import { createRoom, createTeam, openPeople, openTeamMenu, PASSWORD, signUp, uid } from "./helpers";
 
 // The Tasks view: sections by status, claim / release / done, a claim race, keyboard focus.
 // Set TASKS_SHOTS=1 to write screenshots to test-results/tasks/.
@@ -138,4 +138,72 @@ test("tasks: sections, claim, release, done, keyboard, and a claim race", async 
   await expect(sam.locator(".tk")).toBeVisible();
   await shot(sam, "tasks-390");
   expect(await sam.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+const PEOPLE_SHOTS = "test-results/people-create";
+async function both(page: Page, name: string) {
+  mkdirSync(PEOPLE_SHOTS, { recursive: true });
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.screenshot({ path: `${PEOPLE_SHOTS}/${name}-${width}.png`, animations: "disabled" });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+test("tasks: a person opens a task; blank title and outsiders are refused", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const id = uid();
+  const sam = await (await browser.newContext()).newPage();
+  const eve = await (await browser.newContext()).newPage();
+  await sam.setViewportSize({ width: 1440, height: 900 });
+  await signUp(sam, "Sam Owner", `sam-new-${id}@example.com`);
+  const team = await createTeam(sam, `Team ${id}`);
+  await createRoom(sam, `Open ${id}`);
+  const url = `/t/${team}/r/open-${id}?view=tasks`;
+  await sam.goto(url);
+  await expect(sam.locator(".rs-root[data-ready]")).toBeVisible();
+
+  const open = section(sam, "Open");
+  const opener = open.getByRole("button", { name: "New task" });
+  await opener.click();
+  const form = sam.getByRole("form", { name: "New task" });
+  await expect(form.getByLabel("Title")).toBeFocused();
+  await sam.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+
+  await opener.click();
+  await form.getByLabel("Details (optional)").fill("Kept after a refusal");
+  await form.getByRole("button", { name: "Add task" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Give the task a title.");
+  await expect(form.getByLabel("Details (optional)")).toHaveValue("Kept after a refusal");
+  await form.getByLabel("Title").fill("Write the launch note");
+  await both(sam, "new-task");
+  await form.getByRole("button", { name: "Add task" }).click();
+  await expect(open.locator(".tk-title", { hasText: "Write the launch note" })).toBeVisible();
+  await expect(form).toHaveCount(0);
+
+  // Someone outside the room replays a real submit: the server refuses and nothing is written.
+  await opener.click();
+  await form.getByLabel("Title").fill("Sneaked in");
+  await signUp(eve, "Eve Outside", `eve-${id}@example.com`);
+  await expect(eve.getByRole("heading", { name: "Create your team" })).toBeVisible();
+  await sam.context().clearCookies();
+  await sam.context().addCookies(await eve.context().cookies());
+  await Promise.all([
+    sam.waitForResponse((r) => r.request().method() === "POST"),
+    form.getByRole("button", { name: "Add task" }).click(),
+  ]);
+  await sam.context().clearCookies();
+  await eve.goto(url);
+  await expect(eve.getByText("Write the launch note")).toHaveCount(0);
+  // A fresh context signs Sam back in: the old one still holds in-flight session cookies.
+  const back = await (await browser.newContext()).newPage();
+  await back.goto("/signin");
+  await back.getByLabel("Email").fill(`sam-new-${id}@example.com`);
+  await back.getByLabel("Password").fill(PASSWORD);
+  await back.getByRole("button", { name: "Sign in" }).click();
+  await expect(back).not.toHaveURL(/\/signin/);
+  await back.goto(url);
+  await expect(back.locator(".tk-title", { hasText: "Write the launch note" })).toBeVisible();
+  await expect(back.getByText("Sneaked in")).toHaveCount(0);
 });

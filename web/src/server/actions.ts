@@ -426,3 +426,23 @@ export async function postMessageAction(_prev: FormState, fd: FormData): Promise
     view.postMessage(w, { body: String(fd.get("body") ?? ""), ...(text(fd, "on") ? { on: text(fd, "on") } : {}), ...(text(fd, "to") ? { to: text(fd, "to") } : {}) }),
   );
 }
+
+/* People start things. Same core commands as the AI tools, signed by the person. */
+
+export async function newTaskAction(_prev: view.Outcome, fd: FormData): Promise<view.Outcome> {
+  return viewWrite(fd, (w) => view.openTask(w, { title: text(fd, "title"), body: text(fd, "body") }));
+}
+
+export async function newDecisionAction(_prev: view.Outcome, fd: FormData): Promise<view.Outcome> {
+  return viewWrite(fd, (w) =>
+    view.openDecision(w, {
+      title: text(fd, "title"),
+      options: fd.getAll("option").map(String),
+      context: text(fd, "context"),
+    }),
+  );
+}
+
+export async function recordOutcomeAction(_prev: view.Outcome, fd: FormData): Promise<view.Outcome> {
+  return viewWrite(fd, (w) => view.recordOutcome(w, text(fd, "item"), text(fd, "option"), text(fd, "reason")));
+}

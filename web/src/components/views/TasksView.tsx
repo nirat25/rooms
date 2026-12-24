@@ -6,6 +6,9 @@ import { AuthorTag, useReducedMotion } from "@/ui";
 import { claimTaskAction, completeTaskAction, releaseTaskAction, type FormState } from "@/server/actions";
 import type { TaskCard, TasksData } from "@/server/view-types";
 import "./tasks/tasks.css";
+import { inputClass } from "@/components/ui";
+import { newTaskAction } from "@/server/actions";
+import { StartForm } from "./StartForm";
 
 type Kind = "claim" | "release" | "complete";
 const ACTIONS: Record<Kind, (prev: FormState, fd: FormData) => Promise<FormState>> = {
@@ -41,6 +44,7 @@ export function TasksView({ data }: { data: TasksData }) {
   const [pending, start] = useTransition();
   const [doneOpen, setDoneOpen] = useState(false);
   const [status, setStatus] = useState("");
+  const [adding, setAdding] = useState(false);
   const [lost, setLost] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const rects = useRef(new Map<string, DOMRect>());
@@ -110,7 +114,7 @@ export function TasksView({ data }: { data: TasksData }) {
           {lostMessage}
         </p>
       ) : null}
-      {all.length === 0 ? <p className="tk-none">No tasks yet.</p> : null}
+      {all.length === 0 && !adding ? <p className="tk-none">No tasks yet.</p> : null}
       <div className="tk-board">
         {data.sections.map((s) => {
           const shown = s.folded && !doneOpen ? s.tasks.slice(0, DONE_SHOWN) : s.tasks;
@@ -121,7 +125,38 @@ export function TasksView({ data }: { data: TasksData }) {
                 {s.title}
                 <span className="tk-ct">{s.count}</span>
               </h3>
-              {s.count === 0 ? <p className="tk-none">{s.key === "unclaimed" ? "Nothing open." : s.key === "progress" ? "Nothing in progress." : "Nothing done yet."}</p> : null}
+              {s.key === "unclaimed" && data.canAct ? (
+                <StartForm
+                  label="New task"
+                  submit="Add task"
+                  action={newTaskAction}
+                  fields={{ team: data.team.slug, room: data.room.slug }}
+                  onOpenChange={(open) => {
+                    setAdding(open);
+                    if (open) setStatus("");
+                  }}
+                  onDone={(r) => setStatus(r.ok ?? "")}
+                >
+                  {(field) => (
+                    <>
+                      <div className="sf-group">
+                        <label className="sf-field">
+                          Title
+                          <input name="title" className={inputClass} maxLength={200} aria-required="true" autoComplete="off" {...field("title").a11y} />
+                        </label>
+                        {field("title").error}
+                      </div>
+                      <label className="sf-field">
+                        <span>
+                          Details <span className="sf-opt">(optional)</span>
+                        </span>
+                        <textarea name="body" className={inputClass} rows={3} maxLength={20000} />
+                      </label>
+                    </>
+                  )}
+                </StartForm>
+              ) : null}
+              {s.count === 0 && !(adding && s.key === "unclaimed") ? <p className="tk-none">{s.key === "unclaimed" ? "Nothing open." : s.key === "progress" ? "Nothing in progress." : "Nothing done yet."}</p> : null}
               <ul className="tk-list">
                 {shown.map((t) => (
                   <li key={t.id} className="tk-row" data-task-id={t.id} data-item-ref={t.ref} data-done={t.status === "done"} tabIndex={-1}>

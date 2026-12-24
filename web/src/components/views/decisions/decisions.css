@@ -205,7 +205,7 @@
 
 /* ---------- Document ---------- */
 /* The panel title and the back row are one line in the narrow layout: the title stays in the page for screen readers. */
-.rm-panel-body:has(.dv > .dv-detail > .dv-bar) > .rm-phead {
+.rm-panel-body:has(.dv .dv-detail > .dv-bar) > .rm-phead {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -619,5 +619,72 @@
   }
   .dv-stands {
     max-height: 52%;
+  }
+}
+
+/* What was written on the decision: context first, then the reason for the outcome. */
+.dv-notes li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.dv-notes li:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.dv-notes p {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+}
+
+/* Narrow: the wrappers that hold the split on a wide screen take no part in layout. */
+.dv-one,
+.dv-one > div {
+  display: contents;
+}
+.dv-msg {
+  flex: none;
+  margin: 0;
+  padding: 10px 22px 2px;
+  font-size: var(--t-meta);
+  font-weight: 600;
+}
+.dv-quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A decided decision: the outcome, then why, then who. */
+.dv-outcome {
+  margin-top: 10px !important;
+  font-size: 19px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.dv-why {
+  margin-top: 4px !important;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dv-why span {
+  margin-right: 4px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.dv-opts[data-decided] li:not([data-chosen]) .dv-ot b {
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .dv-msg {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .dv-detail[data-recording] > .dv-stands {
+    display: none;
   }
 }

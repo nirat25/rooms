@@ -7,6 +7,8 @@ import {
   commands,
   decisions as decisionRules,
   errorText,
+  itemRef,
+  validateDraft,
   type Author,
   type DecisionItem,
   type Person,
@@ -20,6 +22,10 @@ import {
 export interface Outcome {
   error?: string;
   ok?: string;
+  /** The ref of the item this write created (D-3), so the page can open it. */
+  ref?: string;
+  /** The form input a refusal is about, so the page can show it there. */
+  field?: string;
 }
 
 export interface RoomWrite {
@@ -134,4 +140,64 @@ export async function postMessage(w: RoomWrite, input: { body: string; on?: stri
     ...(input.to ? { to: { personId: input.to } } : {}),
   });
   return r.ok ? { ok: "Posted." } : fail(r);
+}
+
+/** A person opens a task. Core validates the lengths. */
+export async function openTask(w: RoomWrite, input: { title: string; body?: string }, now?: () => string): Promise<Outcome> {
+  const title = input.title.trim();
+  const body = (input.body ?? "").trim();
+  if (!title) return { error: "Give the task a title.", field: "title" };
+  const r = await commands.postItem(ctxOf(w, now), w.room.id, w.author, { kind: "task", title, ...(body ? { body } : {}) });
+  return r.ok ? { ok: "Task opened.", ref: itemRef(r.value.item as TaskItem) } : fail(r);
+}
+
+/** A person opens a decision. A decision item has no context field, so context is the first comment on it. */
+export async function openDecision(
+  w: RoomWrite,
+  input: { title: string; options: string[]; context?: string },
+  now?: () => string,
+): Promise<Outcome> {
+  const title = input.title.trim();
+  const options = input.options.map((o) => o.trim()).filter(Boolean);
+  const context = (input.context ?? "").trim();
+  if (!title) return { error: "Write the question to decide.", field: "title" };
+  // Core accepts any number of options; the page asks for a real choice.
+  if (options.length < 2) return { error: "Give at least two options.", field: "option" };
+  if (context) {
+    const v = validateDraft({ kind: "message", body: context }); // check before anything is written
+    if (!v.ok) return { ...fail(v), field: "context" };
+  }
+  const r = await commands.postItem(ctxOf(w, now), w.room.id, w.author, {
+    kind: "decision",
+    title,
+    options: options.map((o) => ({ title: o, summary: o })),
+  });
+  if (!r.ok) return fail(r);
+  const d = r.value.item as DecisionItem;
+  if (context) {
+    const m = await commands.postItem(ctxOf(w, now), w.room.id, w.author, { kind: "message", body: context, parentId: d.id });
+    if (!m.ok) return fail(m);
+  }
+  return { ok: "Decision opened.", ref: itemRef(d) };
+}
+
+/** A person records the outcome of an open decision. The reason is a comment on it, as with reopening. */
+export async function recordOutcome(
+  w: RoomWrite,
+  itemId: string,
+  optionId: string,
+  reason: string,
+  now?: () => string,
+): Promise<Outcome> {
+  const d = await decisionIn(w, itemId);
+  if (typeof d === "string") return { error: d };
+  if (!optionId) return { error: "Pick one of the options.", field: "option" };
+  if (!reason.trim()) return { error: "Give a short reason.", field: "reason" };
+  const note = { kind: "message", body: reason.trim(), parentId: d.id } as const;
+  const v = validateDraft(note); // check before the decision changes
+  if (!v.ok) return { ...fail(v), field: "reason" };
+  const r = await commands.decide(ctxOf(w, now), d.id, w.author, optionId);
+  if (!r.ok) return fail(r);
+  const m = await commands.postItem(ctxOf(w, now), w.room.id, w.author, note);
+  return m.ok ? { ok: "Outcome recorded." } : fail(m);
 }

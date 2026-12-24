@@ -242,6 +242,10 @@ function decisionCard(c: RoomContext, d: DecisionItem): DecisionCard {
   const decidedBy = decider ? c.actor(decider) : undefined;
   const waitingOnYou = group === "open" ? !d.agreement.some((a) => a.personId === c.viewer.id) : group === "reopen" ? !!reopen?.waitingOnYou : false;
   const status = reopening ? "rethink proposed" : d.status;
+  // A person recording an outcome writes the reason right after deciding, so it is their first words from then on.
+  const isReason = (m: MessageItem) =>
+    !!decider && !decider.agentId && !m.author.agentId && m.author.personId === decider.personId &&
+    !!d.decidedAt && m.createdAt >= d.decidedAt && Date.parse(m.createdAt) - Date.parse(d.decidedAt) < 10_000;
   return {
     id: d.id,
     ref: itemRef(d),
@@ -263,6 +267,10 @@ function decisionCard(c: RoomContext, d: DecisionItem): DecisionCard {
       ...(o.cut ? { cut: { reason: o.cut.reason } } : {}),
     })),
     promises,
+    notes: c.items
+      .filter((i): i is MessageItem => i.kind === "message" && i.parentId === d.id)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((m) => ({ id: m.id, by: c.actor(m.author), body: m.body, ...(isReason(m) ? { why: true as const } : {}) })),
     evidence: { for: evFor, against: evAgainst },
     stances,
     mine,
@@ -403,7 +411,7 @@ function buildTasksFromCtx(c: RoomContext, now: () => string = () => new Date().
     ...roomHead(c),
     canAct: c.canAct,
     sections: [
-      section("unclaimed", "Open", tasks.filter((t) => t.status === "open").sort((a, b) => a.number - b.number), false),
+      section("unclaimed", "Open", tasks.filter((t) => t.status === "open").sort((a, b) => a.createdAt.localeCompare(b.createdAt)), false),
       section("progress", "In progress", tasks.filter((t) => t.status === "claimed").sort((a, b) => (a.claim!.at < b.claim!.at ? -1 : a.claim!.at > b.claim!.at ? 1 : a.number - b.number)), false),
       section("done", "Done", tasks.filter((t) => t.status === "done").sort((a, b) => (a.doneAt! < b.doneAt! ? 1 : a.doneAt! > b.doneAt! ? -1 : b.number - a.number)), true),
     ],

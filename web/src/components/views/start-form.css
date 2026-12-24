@@ -1,0 +1,162 @@
+/* Start something (a task, a decision, an outcome): a button that becomes a small form on solid paper. */
+.sf-open {
+  flex: none;
+  padding: 0 22px 10px;
+}
+.sf {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 22px 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sheet-card);
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+}
+.sf-title {
+  margin: 0 !important;
+  font-size: 15px;
+  font-weight: 700;
+}
+.sf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+.sf-field input,
+.sf-field textarea,
+.sf-row input {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.sf-field textarea {
+  resize: vertical;
+}
+.sf-opt {
+  font-weight: 400;
+  color: var(--muted);
+}
+.sf-set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sf-set legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+.sf-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Numbered like the options on the decision page; a last column appears once rows can be removed. */
+.sf-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.sf-set[data-extra] .sf-row {
+  grid-template-columns: 22px minmax(0, 1fr) 72px;
+}
+.sf-n {
+  color: var(--muted);
+}
+/* Under the field, on the field's left edge. */
+.sf-set[data-numbered] .sf-error,
+.sf-add {
+  margin-left: 30px;
+}
+.sf-add {
+  align-self: flex-start;
+  padding-left: 0 !important;
+}
+/* Recording an outcome: the option rows are the choice. */
+.sf-set .sf-choice {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.sf-set legend + .sf-choice {
+  border-top: 0;
+  padding-top: 0;
+}
+label.sf-choice {
+  cursor: pointer;
+}
+.sf-choice input {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--ink);
+}
+.sf-choice > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sf-choice b {
+  font-weight: 600;
+}
+.sf-choice small,
+.sf-choice[data-cut] b {
+  color: var(--muted);
+  font-size: 14px;
+}
+.sf-error {
+  margin: 0;
+}
+.sf-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 999px) {
+  .sf-open {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .sf {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}
+
+/* Inside a document the form sits on the text's own edges. */
+.dv-page .sf-open {
+  padding: 14px 0 0;
+}
+.dv-page .sf {
+  margin: 14px 0 0;
+}
+/* The Decisions view's own row for starting one. */
+.dv > .sf-open {
+  padding-top: 12px;
+}
+.dv > .sf {
+  margin-top: 12px;
+}
+@media (max-width: 999px) {
+  .dv > .sf {
+    max-width: none;
+  }
+}

@@ -228,3 +228,65 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
 
   expect(errors).toEqual([]);
 });
+
+test("decisions: a person opens a decision and records the outcome", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const id = uid();
+  const sam = await (await browser.newContext()).newPage();
+  const both = async (name: string) => {
+    mkdirSync("test-results/people-create", { recursive: true });
+    for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+      await sam.setViewportSize({ width, height });
+      await sam.screenshot({ path: `test-results/people-create/${name}-${width}.png`, fullPage: width === 390, animations: "disabled" });
+    }
+    await sam.setViewportSize({ width: 1440, height: 900 });
+  };
+  await sam.setViewportSize({ width: 1440, height: 900 });
+  await signUp(sam, "Sam Owner", `sam-dec-${id}@example.com`);
+  const team = await createTeam(sam, `Team ${id}`);
+  await createRoom(sam, `Choose ${id}`);
+  await sam.goto(`/t/${team}/r/choose-${id}?view=decisions`);
+  await expect(sam.locator(".rs-root[data-ready]")).toBeVisible();
+
+  await sam.getByRole("button", { name: "New decision" }).click();
+  const form = sam.getByRole("form", { name: "New decision" });
+  await expect(form.getByLabel("Question")).toBeFocused();
+  await form.getByLabel("Question").fill("Which day do we ship?");
+  await form.getByLabel("Option 1").fill("Tuesday");
+  await form.getByRole("button", { name: "Open decision" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Give at least two options.");
+  // The sentence goes as soon as the field it names is edited.
+  await form.getByLabel("Option 2").fill("T");
+  await expect(form.getByRole("alert")).toHaveCount(0);
+  await expect(form.getByLabel("Option 1")).toHaveValue("Tuesday");
+  await form.getByRole("button", { name: "Add option" }).click();
+  await form.getByRole("button", { name: "Remove option 3" }).click();
+  await form.getByLabel("Option 2").fill("Thursday");
+  await form.getByLabel("Context (optional)").fill("Support is thin on Fridays.");
+  await both("new-decision");
+  await form.getByRole("button", { name: "Open decision" }).click();
+  await expect(sam.getByRole("status").filter({ hasText: "Decision opened." })).toBeVisible();
+  await expect(sam.getByRole("heading", { name: "Which day do we ship?" })).toBeVisible();
+  await expect(sam.getByRole("region", { name: "Notes" })).toContainText("Support is thin on Fridays.");
+
+  await sam.getByRole("button", { name: "Record the outcome" }).click();
+  const rec = sam.getByRole("form", { name: "Record the outcome" });
+  await rec.getByRole("button", { name: "Record the outcome" }).click();
+  await expect(rec.getByRole("alert")).toHaveText("Pick one of the options.");
+  await rec.getByRole("radio", { name: "Thursday" }).check();
+  await rec.getByRole("button", { name: "Record the outcome" }).click();
+  await expect(rec.getByRole("alert")).toHaveText("Give a short reason.");
+  await rec.getByLabel("Reason").fill("It leaves Friday for fixes.");
+  // The open form and its text survive the narrow breakpoint, both ways.
+  await both("record-outcome");
+  await expect(rec.getByLabel("Reason")).toHaveValue("It leaves Friday for fixes.");
+  await expect(rec.getByRole("radio", { name: "Thursday" })).toBeChecked();
+  await rec.getByRole("button", { name: "Record the outcome" }).click();
+  await expect(sam.locator(".dv-meta")).toContainText("Decided");
+  await expect(sam.locator(".dv-meta")).toContainText("Sam Owner");
+  await expect(sam.locator(".dv-outcome")).toHaveText("Thursday");
+  await expect(sam.locator(".dv-why")).toHaveText("Why It leaves Friday for fixes.");
+  await expect(sam.getByRole("region", { name: "Notes" })).not.toContainText("It leaves Friday for fixes.");
+  await expect(sam.getByRole("button", { name: "Record the outcome" })).toHaveCount(0);
+  await both("decided");
+});

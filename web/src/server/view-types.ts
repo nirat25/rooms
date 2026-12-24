@@ -84,6 +84,8 @@ export interface DecisionCard {
   stances: StanceView[];
   /** The viewer's own stance. Null is "Not yet". */
   mine: Stance | null;
+  /** Comments on the decision, oldest first: its context, then reasons. */
+  notes: { id: string; by: Actor; body: string; /** The reason given when the outcome was recorded. */ why?: true }[];
   /** Open decision with no stance from the viewer. Never true for a decided one. */
   waitingOnYou: boolean;
   reopen?: ReopenRequestView;

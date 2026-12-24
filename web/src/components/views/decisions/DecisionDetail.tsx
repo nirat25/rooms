@@ -7,6 +7,7 @@ import type { DecisionCard, DecisionsData, EvidenceView } from "@/server/view-ty
 import { shortDate } from "./format";
 import { via } from "./DecisionList";
 import { useAct } from "./use-act";
+import { RecordOutcome } from "./RecordOutcome";
 
 type Base = { team: string; room: string };
 
@@ -248,6 +249,8 @@ export function DecisionDetail({
   focusTitle,
   nav,
   onAnswered,
+  onRecording,
+  onRecorded,
 }: {
   d: DecisionCard;
   base: Base;
@@ -256,17 +259,28 @@ export function DecisionDetail({
   focusTitle: boolean;
   nav?: { index: number; total: number; prev?: DecisionCard; next?: DecisionCard; onBack: () => void; onGo: (d: DecisionCard) => void };
   onAnswered: Answered;
+  /** The outcome form opened: the page keeps this decision in front, also once it is decided. */
+  onRecording: (ref: string) => void;
+  onRecorded: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
+  // Only a change of decision moves focus: a resize must not pull it out of an open form.
+  const narrow = useRef(focusTitle);
   useEffect(() => {
-    if (focusTitle) title.current?.focus({ preventScroll: true });
-  }, [d.id, focusTitle]);
+    narrow.current = focusTitle;
+  }, [focusTitle]);
+  useEffect(() => {
+    if (narrow.current) title.current?.focus({ preventScroll: true });
+  }, [d.id]);
+  const [recording, setRecording] = useState(false);
   const chosen = d.options.find((o) => o.chosen);
   const decidedLine = d.status === "decided" && !!chosen && !!d.decidedBy;
+  const why = decidedLine ? d.notes.find((n) => n.why) : undefined;
+  const notes = d.notes.filter((n) => n !== why);
   const waitingNames = d.reopen?.waitingOn.map((p) => p.name) ?? [];
   const keptNames = d.reopen?.keptBy.map((p) => p.name) ?? [];
   return (
-    <article className="dv-detail" aria-label={d.title}>
+    <article className="dv-detail" aria-label={d.title} data-recording={recording || undefined}>
       {nav ? (
         <div className="dv-bar">
           <GlassButton variant="quiet" size="sm" icon="back" onClick={nav.onBack}>
@@ -291,10 +305,16 @@ export function DecisionDetail({
         <h3 className="dv-title" ref={title} tabIndex={-1}>
           {d.title}
         </h3>
+        {decidedLine ? <p className="dv-outcome">{chosen.title}</p> : null}
+        {why ? (
+          <p className="dv-why">
+            <span>Why</span> {why.body}
+          </p>
+        ) : null}
         <p className="dv-meta">
           {decidedLine ? (
             <>
-              {chosen.title} · Decided by <AuthorTag who={d.decidedBy!} avatar={false} />
+              Decided by <AuthorTag who={d.decidedBy!} avatar={false} />
               {d.decidedAt ? <> · {shortDate(d.decidedAt)}</> : null}
             </>
           ) : (
@@ -320,22 +340,57 @@ export function DecisionDetail({
           </ul>
         ) : null}
 
-        <h4 className="dv-h">Options</h4>
-        <ol className="dv-opts">
-          {d.options.map((o, i) => (
-            <li key={o.id} data-chosen={o.chosen || undefined} data-cut={o.cut ? true : undefined}>
-              <span className="dv-on">{i + 1}</span>
-              <span className="dv-ot">
-                <span className="dv-oh">
-                  <b>{o.title}</b>
-                  {o.chosen ? <span className="dv-oflag">Chosen</span> : o.cut ? <span className="dv-oflag dv-oflag-cut">Cut</span> : null}
-                </span>
-                <span>{o.summary}</span>
-                {o.cut ? <span>Reason: {o.cut.reason}</span> : null}
-              </span>
-            </li>
-          ))}
-        </ol>
+        {/* While recording, the form's rows are the options. */}
+        {recording ? null : (
+          <>
+            <h4 className="dv-h">Options</h4>
+            <ol className="dv-opts" data-decided={decidedLine || undefined}>
+              {d.options.map((o, i) => (
+                <li key={o.id} data-chosen={o.chosen || undefined} data-cut={o.cut ? true : undefined}>
+                  <span className="dv-on">{i + 1}</span>
+                  <span className="dv-ot">
+                    <span className="dv-oh">
+                      <b>{o.title}</b>
+                      {o.chosen ? <span className="dv-oflag">Chosen</span> : o.cut ? <span className="dv-oflag dv-oflag-cut">Cut</span> : null}
+                    </span>
+                    {o.summary !== o.title ? <span>{o.summary}</span> : null}
+                    {o.cut ? <span>Reason: {o.cut.reason}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+
+        {canAct && d.status !== "decided" ? (
+          <RecordOutcome
+            key={`outcome-${d.id}`}
+            d={d}
+            base={base}
+            onOpenChange={(open) => {
+              setRecording(open);
+              if (open) onRecording(d.ref);
+            }}
+            onDone={() => {
+              onRecorded();
+              requestAnimationFrame(() => title.current?.focus());
+            }}
+          />
+        ) : null}
+
+        {notes.length ? (
+          <section aria-label="Notes">
+            <h4 className="dv-h">Notes</h4>
+            <ul className="dv-notes">
+              {notes.map((n) => (
+                <li key={n.id}>
+                  <p>{n.body}</p>
+                  <AuthorTag who={n.by} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <Evidence d={d} />
       </div>
