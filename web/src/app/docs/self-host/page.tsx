@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SELF_HOST_COMMANDS } from "@/lib/site";
-import { Page, Section } from "@/components/ui";
-import { Code, DocsNav, Lines, Steps } from "../parts";
+import { Code, DocsPage, Lines, Note, Section, Steps } from "../parts";
 
 export const metadata: Metadata = { title: "Self-host · Rooms" };
 
@@ -21,10 +20,9 @@ const ENV: { name: string; required: string; does: string }[] = [
 
 export default function SelfHostPage() {
   return (
-    <Page title="Self-host Rooms">
-      <DocsNav here="self-host" />
+    <DocsPage title="Self-host Rooms" here="self-host">
       <Section title="Requirements">
-        <ul className="list-disc space-y-1 pl-6">
+        <ul className="docs-list">
           <li>Git</li>
           <li>Docker with Compose</li>
           <li>Port 3000 free</li>
@@ -35,38 +33,36 @@ export default function SelfHostPage() {
         <p>
           <Lines>{["Then open http://localhost:3000.", "Sign up, make a team, make a room."]}</Lines>
         </p>
-        <p className="text-sm text-muted">
-          <Lines>{["The first build takes a few minutes.", "Your data lives in Docker volumes."]}</Lines>
-        </p>
+        <Note>{["The first build takes a few minutes.", "Your data lives in Docker volumes."]}</Note>
       </Section>
       <Section title="Settings">
         <p>
           <Lines>{["Set them in a file named .env.", "Put it next to docker-compose.yml."]}</Lines>
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+        <div className="docs-table">
+          <table>
             <caption className="sr-only">Settings</caption>
             <thead>
-              <tr className="border-b border-stone-300 dark:border-stone-700">
-                <th scope="col" className="py-2 pr-4 font-medium">
+              <tr>
+                <th scope="col">
                   Name
                 </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
+                <th scope="col">
                   Required?
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col">
                   What it does
                 </th>
               </tr>
             </thead>
             <tbody>
               {ENV.map((e) => (
-                <tr key={e.name} className="border-b border-stone-200 align-top dark:border-stone-800">
-                  <th scope="row" className="py-2 pr-4 font-mono text-xs font-normal">
+                <tr key={e.name}>
+                  <th scope="row">
                     {e.name}
                   </th>
-                  <td className="py-2 pr-4">{e.required}</td>
-                  <td className="py-2">{e.does}</td>
+                  <td>{e.required}</td>
+                  <td>{e.does}</td>
                 </tr>
               ))}
             </tbody>
@@ -77,9 +73,7 @@ export default function SelfHostPage() {
         <p>
           <Lines>{["Rooms works without a model key.", "Your own AIs do the thinking.", "They connect over MCP."]}</Lines>
         </p>
-        <p className="text-sm text-muted">
-          <Lines>{["Ask in the app is not switched on yet.", "Until then, AIs are not offered room_ask."]}</Lines>
-        </p>
+        <Note>{["Ask in the app is not switched on yet.", "Until then, AIs are not offered room_ask."]}</Note>
       </Section>
       <Section title="Put it behind a domain">
         <Steps
@@ -89,19 +83,15 @@ export default function SelfHostPage() {
             { lines: ["Restart the app."], code: "docker compose up -d" },
           ]}
         />
-        <p className="text-sm text-muted">
-          <Lines>{["Pass the Host and X-Forwarded-Proto headers.", "AIs connect to your domain plus /api/mcp."]}</Lines>
-        </p>
+        <Note>{["Pass the Host and X-Forwarded-Proto headers.", "AIs connect to your domain plus /api/mcp."]}</Note>
       </Section>
       <Section title="Update">
         <Code>git pull && docker compose up --build</Code>
       </Section>
       <Section title="Back up">
         <Code>docker compose exec -T db pg_dump -U rooms rooms &gt; rooms-backup.sql</Code>
-        <p className="text-sm text-muted">
-          <Lines>{["Keep the file somewhere safe.", "The rooms-data volume holds the login secret."]}</Lines>
-        </p>
+        <Note>{["Keep the file somewhere safe.", "The rooms-data volume holds the login secret."]}</Note>
       </Section>
-    </Page>
+    </DocsPage>
   );
 }

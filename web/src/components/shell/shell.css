@@ -161,6 +161,8 @@
   position: relative;
   height: var(--hw-ph);
   overflow: hidden;
+  /* Its own rounded top: the card's clip does not reach the turned photo inside. */
+  border-radius: 23px 23px 0 0;
 }
 .hw-ph {
   height: 100%;
@@ -324,6 +326,12 @@
   border-color: var(--ink);
   background: var(--ink);
   color: var(--sheet-card);
+}
+@media (hover: hover) {
+  .hw-root .rm-act.hw-enter:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: color-mix(in srgb, var(--ink) 84%, white);
+    background: color-mix(in srgb, var(--ink) 84%, white);
+  }
 }
 .hw-cap {
   position: absolute;
@@ -963,7 +971,6 @@
 .hw-root .hw-new {
   min-height: 42px;
   padding: 8px 20px;
-  border-radius: 999px;
   box-shadow: none;
   font-size: 15px;
   white-space: nowrap;

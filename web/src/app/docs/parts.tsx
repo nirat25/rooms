@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { linkClass } from "@/components/ui";
+import { CopyButton } from "@/ui/controls";
+import "@/components/shell/shell.css";
+import "../help/help.css";
+import "./docs.css";
 
 /**
  * The address of this instance, read from the request, so every instance shows its own MCP address.
@@ -33,15 +37,15 @@ export function Lines({ children }: { children: string[] }) {
   );
 }
 
+/** A line to copy: it scrolls inside its own box, with Copy beside it. */
 export function Code({ children, label }: { children: string; label?: string }) {
   return (
-    <pre
-      tabIndex={0}
-      aria-label={label}
-      className="overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-stone-300 px-3 py-2 font-mono text-sm dark:border-stone-700"
-    >
-      <code>{children}</code>
-    </pre>
+    <div className="docs-code">
+      <pre tabIndex={0} aria-label={label}>
+        <code>{children}</code>
+      </pre>
+      <CopyButton text={children} aria-label={label ? `Copy ${label}` : undefined} />
+    </div>
   );
 }
 
@@ -49,9 +53,9 @@ export type Step = { lines: string[]; code?: string };
 
 export function Steps({ steps }: { steps: Step[] }) {
   return (
-    <ol className="list-decimal space-y-3 pl-6">
+    <ol className="docs-steps">
       {steps.map((s) => (
-        <li key={s.lines.join("|")} className="space-y-2">
+        <li key={s.lines.join("|")}>
           <Lines>{s.lines}</Lines>
           {s.code ? <Code>{s.code}</Code> : null}
         </li>
@@ -60,25 +64,51 @@ export function Steps({ steps }: { steps: Step[] }) {
   );
 }
 
-export function DocsNav({ here }: { here: "connect" | "self-host" }) {
+/** The docs on Help's sheet: the title pill, the two pages, then the sections. */
+export function DocsPage({ title, here, children }: { title: string; here: "connect" | "self-host"; children: ReactNode }) {
   const item = (href: string, label: string, on: boolean) =>
     on ? (
-      <span aria-current="page" className="font-medium">
-        {label}
-      </span>
+      <span aria-current="page">{label}</span>
     ) : (
       <Link href={href} className={linkClass}>
         {label}
       </Link>
     );
   return (
-    <nav aria-label="Docs" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-      {item("/docs", "Connect your AI", here === "connect")}
-      {item("/docs/self-host", "Self-host", here === "self-host")}
-    </nav>
+    <main className="help-root">
+      <div className="hw-top">
+        <Link href="/" className="hw-title">
+          Rooms
+        </Link>
+        <Link href="/" className="help-back">
+          Back to Rooms
+        </Link>
+      </div>
+      <div className="help-sheet docs-sheet">
+        <h1>{title}</h1>
+        <nav aria-label="Docs" className="docs-nav">
+          {item("/docs", "Connect your AI", here === "connect")}
+          {item("/docs/self-host", "Self-host", here === "self-host")}
+        </nav>
+        {children}
+      </div>
+    </main>
   );
 }
 
-export function Note({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted">{children}</p>;
+export function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
+  return (
+    <section id={id}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Note({ children }: { children: string[] }) {
+  return (
+    <p className="docs-note">
+      <Lines>{children}</Lines>
+    </p>
+  );
 }

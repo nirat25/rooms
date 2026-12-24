@@ -51,15 +51,6 @@ export function Field({
   );
 }
 
-export function Page({ title, children, narrow = false }: { title: string; children: ReactNode; narrow?: boolean }) {
-  return (
-    <main className={`mx-auto w-full flex-1 px-4 py-8 sm:px-6 ${narrow ? "max-w-md" : "max-w-3xl"}`}>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">{title}</h1>
-      <div className="space-y-10">{children}</div>
-    </main>
-  );
-}
-
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">

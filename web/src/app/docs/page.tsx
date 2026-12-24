@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Page, Section } from "@/components/ui";
-import { Code, DocsNav, Lines, Steps, mcpAddress, requestOrigin, type Step } from "./parts";
+import { Code, DocsPage, Lines, Note, Section, Steps, mcpAddress, requestOrigin, type Step } from "./parts";
 
 export const metadata: Metadata = { title: "Connect your AI · Rooms" };
 export const dynamic = "force-dynamic";
@@ -89,32 +88,28 @@ const APPS: App[] = [
   },
 ];
 
-export default async function DocsPage() {
+export default async function ConnectDocsPage() {
   const address = mcpAddress(await requestOrigin());
   return (
-    <Page title="Connect your AI">
-      <DocsNav here="connect" />
-      <div className="space-y-1">
+    <DocsPage title="Connect your AI" here="connect">
+      <p>
         <Lines>{["Every app uses the same address.", "Use two AIs? Connect both."]}</Lines>
-      </div>
+      </p>
       <Section title="Your address">
         <Code label="MCP address">{address}</Code>
       </Section>
       {APPS.map((app) => (
-        <section key={app.id} id={app.id} className="space-y-3">
-          <h2 className="text-lg font-semibold">{app.name}</h2>
-          <p className="text-sm text-muted">
-            <Lines>{app.notes}</Lines>
-          </p>
+        <Section key={app.id} id={app.id} title={app.name}>
+          <Note>{app.notes}</Note>
           {app.showAddress ? <Code label={`${app.name} address`}>{address}</Code> : null}
           <Steps steps={app.steps(address)} />
-        </section>
+        </Section>
       ))}
       <Section title="Another app">
         <p>
           <Lines>{["Find where it adds a custom connector.", "Paste the address.", "Choose sign-in if it asks."]}</Lines>
         </p>
       </Section>
-    </Page>
+    </DocsPage>
   );
 }

@@ -1,0 +1,109 @@
+/* The docs: Help's sheet (help.css) with sections, lines to copy and one table. */
+.docs-sheet {
+  font-size: var(--t-item);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.docs-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 24px;
+  font-size: var(--t-meta);
+}
+.docs-nav [aria-current] {
+  font-weight: 700;
+}
+.docs-sheet section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 16px;
+}
+.docs-sheet section > h2 {
+  margin: 0 0 8px;
+}
+.docs-sheet section > * + *:not(h2) {
+  margin-top: 12px;
+}
+.docs-note {
+  color: var(--muted);
+  font-size: var(--t-meta);
+}
+.docs-steps,
+.docs-list {
+  padding-left: 24px;
+}
+.docs-steps {
+  list-style: decimal;
+}
+.docs-steps li + li {
+  margin-top: 12px;
+}
+.docs-steps li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.docs-list {
+  list-style: disc;
+}
+.docs-code {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 7px 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sheet-card);
+}
+.docs-steps .docs-code {
+  margin-top: 8px;
+}
+.docs-code pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docs-code pre:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.docs-code button {
+  flex: none;
+}
+.docs-table {
+  overflow-x: auto;
+}
+.docs-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-meta);
+  text-align: left;
+}
+.docs-table :is(th, td) {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  font-weight: 400;
+}
+.docs-table thead th {
+  font-weight: 700;
+}
+.docs-table tbody th {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+.docs-table :is(th, td):last-child {
+  min-width: 15em;
+  padding-right: 0;
+}
+.docs-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
