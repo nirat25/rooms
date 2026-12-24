@@ -50,3 +50,9 @@ next-env.d.ts
 
 # Playwright output
 /test-results/
+
+# cloudflare
+/.open-next/
+/.wrangler/
+.dev.vars*
+wrangler.tmp-*.jsonc

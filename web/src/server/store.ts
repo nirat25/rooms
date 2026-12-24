@@ -8,10 +8,16 @@ import { MemoryStore, type Store } from "@rooms/core";
  * - DATABASE_URL set: Postgres, schema "rooms", one pg.Pool per process.
  * - else ROOMS_SQLITE_PATH set: SQLite file.
  * - else: memory (data is lost on restart).
+ *
+ * On Cloudflare Workers a socket belongs to the request that opened it, so
+ * there is no process pool: each request gets its own, and only Postgres
+ * works (the HYPERDRIVE binding, else DATABASE_URL).
  */
 const g = globalThis as typeof globalThis & {
   __roomsStore?: Promise<Store>;
   __roomsPgPool?: import("pg").Pool;
+  /** Workers only: the schema is current. A flag, never a promise: requests must not share I/O. */
+  __roomsMigrated?: boolean;
 };
 
 function poolMax(): number {
@@ -45,7 +51,42 @@ async function createStore(): Promise<Store> {
   return new MemoryStore();
 }
 
+/** Workers only: one Store per request, keyed by that request's execution context. */
+const perRequest = new WeakMap<object, Promise<Store>>();
+
+async function createWorkersStore(url: string): Promise<Store> {
+  const { Pool } = await import("pg");
+  // No idle timer: the runtime closes the sockets when the request ends.
+  // Small cap: every concurrent request has its own pool, and a Worker allows six open connections.
+  const pool = new Pool({ connectionString: url, max: Math.min(poolMax(), 3), idleTimeoutMillis: 0 });
+  pool.on("error", (e) => console.error("Postgres connection error:", e.message));
+  const { createPostgresStore } = await import("@rooms/store/postgres");
+  const store = createPostgresStore({ pool, schema: "rooms", autoMigrate: false });
+  if (!g.__roomsMigrated) {
+    await store.migrate();
+    g.__roomsMigrated = true;
+  }
+  return store;
+}
+
+async function getWorkersStore(): Promise<Store> {
+  const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+  const { env, ctx } = getCloudflareContext();
+  let store = perRequest.get(ctx);
+  if (!store) {
+    const url = (env as { HYPERDRIVE?: { connectionString: string } }).HYPERDRIVE?.connectionString ?? process.env.DATABASE_URL;
+    if (!url) throw new Error("No database configured: add a HYPERDRIVE binding or set DATABASE_URL (Postgres).");
+    store = createWorkersStore(url).catch((e) => {
+      perRequest.delete(ctx);
+      throw e;
+    });
+    perRequest.set(ctx, store);
+  }
+  return store;
+}
+
 export function getStore(): Promise<Store> {
+  if (globalThis.navigator?.userAgent === "Cloudflare-Workers") return getWorkersStore();
   if (!g.__roomsStore) {
     const p = createStore().catch((e) => {
       // Never keep a rejected promise: the next call must try again.

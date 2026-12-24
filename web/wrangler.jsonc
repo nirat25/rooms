@@ -1,0 +1,15 @@
+// Cloudflare Workers deploy. Owner steps: ../docs/hosting-cloudflare.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rooms",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // Keep variables set in the Cloudflare dashboard when deploying.
+  "keep_vars": true
+  // Database: run `npx wrangler hyperdrive create` (owner step 3), then add a comma above
+  // and uncomment with the printed id.
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id>" }]
+}
