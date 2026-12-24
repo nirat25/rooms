@@ -82,9 +82,9 @@ test("an owner exports the team and deletes it; a member can do neither", async 
   // A wrong name keeps the team. Start again from a fresh page.
   await owner.goto(`/t/${team}`);
   await openTeamSettings(owner);
-  // Your account first, the admin log last.
+  // Your account first, deleting last.
   const order = await owner.locator(".st-sheet > section").evaluateAll((all) => all.map((s) => s.getAttribute("aria-label")));
-  expect(order.filter((l) => l !== "People may join" && l !== "Plan")).toEqual(["Your account", "Team data", "Admin log"]);
+  expect(order.filter((l) => l !== "People may join" && l !== "Plan")).toEqual(["Your account", "Team data", "Admin log", "Delete"]);
   await settings.getByRole("button", { name: "Delete this team" }).click();
   await expect(settings).toContainText(`This removes every room, task and decision of ${teamName}. It cannot be undone.`);
   await settings.getByRole("textbox", { name: /to confirm/ }).fill(teamName.toLowerCase());

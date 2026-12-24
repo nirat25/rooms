@@ -40,9 +40,9 @@ export const PLANS: Readonly<Record<PlanId, Plan>> = {
     features: [
       "Up to 50 people",
       "No limit on rooms",
+      "Everything in Free",
       "Decisions and a daily note in your team chat",
       "A log of admin actions",
-      "Everything in Free",
     ],
   },
 };

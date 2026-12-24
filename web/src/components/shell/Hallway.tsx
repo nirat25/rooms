@@ -97,14 +97,6 @@ export function Hallway({
     </div>
   );
 
-  // One control, one place: in the bar, or in the empty card when there is nothing to show yet.
-  const newRoom = (
-    <span ref={newAnchor}>
-      <button type="button" className="rc-btn hw-new" aria-haspopup="dialog" aria-expanded={newOpen} onClick={() => setNewOpen((o) => !o)}>
-        New room
-      </button>
-    </span>
-  );
   return (
     <main className="hw-root" data-ready={ready || undefined} style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
       <header className="hw-top">
@@ -132,7 +124,14 @@ export function Hallway({
               {listLabel}
             </GlassButton>
           )}
-          {hall.rooms.length > 0 ? newRoom : null}
+          {/* One "New room": light in the bar, where going into a room is the main action; dark in the empty card below. */}
+          {hall.rooms.length > 0 ? (
+            <span ref={newAnchor}>
+              <GlassButton variant="quiet" aria-haspopup="dialog" aria-expanded={newOpen} onClick={() => setNewOpen((o) => !o)}>
+                New room
+              </GlassButton>
+            </span>
+          ) : null}
           <span ref={teamAnchor}>
             {narrow ? (
               <button type="button" className="hw-iconbtn" aria-label="Team" aria-haspopup="dialog" aria-expanded={teamOpen} onClick={() => setTeamOpen((o) => !o)}>
@@ -163,7 +162,11 @@ export function Hallway({
         <div className="hw-empty">
           <h2>No rooms yet</h2>
           <p>A room holds one project: its messages, tasks and decisions. Create the first one.</p>
-          {newRoom}
+          <span ref={newAnchor}>
+            <button type="button" className="rc-btn hw-new" aria-haspopup="dialog" aria-expanded={newOpen} onClick={() => setNewOpen((o) => !o)}>
+              New room
+            </button>
+          </span>
         </div>
       ) : showList ? (
         <div className="hw-listwrap">

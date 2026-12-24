@@ -8,7 +8,7 @@ import { Panel } from "@/ui";
 import { AdminLog } from "@/components/AdminLog";
 import { DeleteAccount } from "@/components/DeleteAccount";
 import { ChangePassword, PersonAdmin } from "@/components/PeopleAdmin";
-import { TeamData } from "@/components/TeamData";
+import { DeleteTeam, TeamData } from "@/components/TeamData";
 import { TeamPlan } from "@/components/TeamPlan";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { PlanUsage } from "@/lib/plan-usage";
@@ -53,12 +53,22 @@ export function SettingsView(props: {
               <h2>Your account</h2>
               <ChangePassword />
               <PersonAdmin team={team} teamName={teamName} personId={props.meId} name={props.meName} self canRemove={props.canLeave} canReset={false} />
-              <DeleteAccount />
             </section>
             {props.join ? <JoinSection team={team} {...props.join} /> : null}
             {props.plan ? <TeamPlan team={team} usage={props.plan.usage} canChange={props.plan.canChange} /> : null}
-            {isOwner ? <TeamData team={team} teamName={teamName} /> : null}
+            {isOwner ? <TeamData team={team} /> : null}
             {isOwner ? <AdminLog team={team} /> : null}
+            <section className="st-sec st-del" aria-label="Delete">
+              <h2>Delete</h2>
+              {isOwner ? (
+                <>
+                  <p>The team, with every room, task and decision in it.</p>
+                  <DeleteTeam team={team} teamName={teamName} />
+                </>
+              ) : null}
+              <p>Your account, and any team where you are the only member.</p>
+              <DeleteAccount />
+            </section>
           </div>
         </Panel>
       </div>

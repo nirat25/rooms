@@ -5,10 +5,8 @@ import { ConfirmStep } from "@/ui";
 import { deleteTeamAction } from "@/server/data-actions";
 import { useHydrated } from "@/lib/use-hydrated";
 
-/** Team owners only: download everything, or delete the team. */
-export function TeamData({ team, teamName }: { team: string; teamName: string }) {
-  const [state, formAction, pending] = useActionState(deleteTeamAction, {});
-  const hydrated = useHydrated();
+/** Team owners only: download everything. */
+export function TeamData({ team }: { team: string }) {
   return (
     <section className="st-sec" aria-label="Team data">
       <h2>Team data</h2>
@@ -17,6 +15,15 @@ export function TeamData({ team, teamName }: { team: string; teamName: string })
           Download everything (JSON)
         </a>
       </p>
+    </section>
+  );
+}
+
+/** Team owners only: delete the team, in a second step. */
+export function DeleteTeam({ team, teamName }: { team: string; teamName: string }) {
+  const [state, formAction, pending] = useActionState(deleteTeamAction, {});
+  const hydrated = useHydrated();
+  return (
       <ConfirmStep
         disabled={!hydrated}
         label="Delete this team"
@@ -37,6 +44,5 @@ export function TeamData({ team, teamName }: { team: string; teamName: string })
           </p>
         ) : null}
       </ConfirmStep>
-    </section>
   );
 }

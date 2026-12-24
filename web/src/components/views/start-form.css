@@ -150,6 +150,12 @@ label.sf-choice:has(input:checked) {
   align-items: center;
   gap: 8px;
 }
+/* A pair of buttons shares one height. */
+.sf-acts > .rc-btn-quiet {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 16px;
+}
 @media (max-width: 999px) {
   .sf-open {
     padding-left: 16px;

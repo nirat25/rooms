@@ -106,6 +106,7 @@ export function Ring({
       const f = Math.min(1, ad - i);
       return arr[i] + (arr[i + 1] - arr[i]) * f;
     };
+    const half = (cards.current.find(Boolean)?.offsetWidth ?? 0) / 2;
     cards.current.forEach((c, i) => {
       if (!c) return;
       let dd = (((i - x.current) % N) + N) % N;
@@ -120,7 +121,11 @@ export function Ring({
       const wob = Math.max(-3, Math.min(3, v.current * 1.2));
       // The card itself only moves in depth; the turn shows on the photo alone, so names and text stay flat and readable.
       c.style.transform = `translateX(${px.toFixed(1)}px) translateZ(${z.toFixed(1)}px)`;
-      c.style.setProperty("--face", `${(face + wob).toFixed(2)}deg`);
+      const turn = face + wob;
+      const rad = (Math.abs(turn) * Math.PI) / 180;
+      c.style.setProperty("--face", `${turn.toFixed(2)}deg`);
+      // The turned photo grows just enough that its far edge still reaches the card's edge (700px: the photo's perspective).
+      c.style.setProperty("--fill", (700 / (700 * Math.cos(rad) - half * Math.sin(rad))).toFixed(3));
       // Only the front card and its two neighbours stay: cards further out would show a clipped name.
       // On a phone the front card shows a sliver of each neighbour at the edges; further cards fade out.
       const op = wide ? 1 - smooth(1.55, 2.0, ad) : 1 - smooth(1.2, 1.7, ad);
@@ -129,7 +134,8 @@ export function Ring({
       c.style.opacity = op.toFixed(3);
       c.style.zIndex = String(Math.round(100 - ad * 10));
       c.style.pointerEvents = op < 0.2 ? "none" : "auto";
-      c.style.filter = ad < 0.05 ? "none" : `brightness(${(1 - 0.13 * Math.min(ad, 1) - 0.15 * Math.max(0, Math.min(ad - 1, 1))).toFixed(3)})`;
+      // Depth dims the photo only: the name's strip stays the same cream as the front card.
+      c.style.setProperty("--dim", ad < 0.05 ? "none" : `brightness(${(1 - 0.13 * Math.min(ad, 1) - 0.15 * Math.max(0, Math.min(ad - 1, 1))).toFixed(3)})`);
     });
   }, [N]);
 
@@ -320,10 +326,8 @@ export function Ring({
               onClick={() => (isFront ? onEnter(r) : setTarget(nearest(i)))}
             >
               <div className="hw-in">
-                <div
-                  className="hw-ph"
-                  style={{ backgroundImage: `url(${r.plate})`, backgroundPosition: plate?.pos, backgroundSize: plate?.size }}
-                >
+                <div className="hw-win">
+                  <div className="hw-ph" style={{ backgroundImage: `url(${r.plate})`, backgroundPosition: plate?.pos, backgroundSize: plate?.size }} />
                   {r.peopleOnly ? (
                     <span className="hw-lock">
                       <LockGlyph /> Humans only

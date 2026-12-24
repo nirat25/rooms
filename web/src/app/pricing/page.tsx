@@ -11,6 +11,8 @@ export const metadata: Metadata = { title: "Pricing · Rooms" };
 // The flag, the price and the address are read when the page is asked for, not at build time.
 export const dynamic = "force-dynamic";
 
+const SOON = "Not on sale yet";
+
 const NEVER = [
   "No read receipts.",
   "No online indicators or activity scores.",
@@ -27,7 +29,7 @@ export default function PricingPage() {
     {
       plan: PLANS.team,
       // With no address there is no way to ask, so say what is true.
-      price: price || (contact ? "Ask us" : "Not on sale yet"),
+      price: price || (contact ? "Ask us" : SOON),
       action: contact ? { href: `mailto:${contact}`, label: "Email us" } : null,
     },
   ];
@@ -40,7 +42,7 @@ export default function PricingPage() {
     >
       <div className="price-plans">
         {plans.map(({ plan, price, action }) => (
-          <section key={plan.id} aria-labelledby={`plan-${plan.id}`}>
+          <section key={plan.id} aria-labelledby={`plan-${plan.id}`} data-soon={price === SOON || undefined}>
             <h2 id={`plan-${plan.id}`}>{plan.name}</h2>
             <p className="price-amount">{price}</p>
             <ul>

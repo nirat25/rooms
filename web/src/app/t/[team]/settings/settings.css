@@ -138,10 +138,15 @@
 .st-root .rm-phead {
   padding-inline: 24px;
 }
-/* Deleting comes last, and its opener reads as danger before it is pressed. */
-.st-root section[aria-label="Team data"] .rc-confirm > .rc-btn-quiet,
-.st-root section[aria-label="Your account"] > .rc-confirm > .rc-btn-quiet {
+/* Deleting has its own section, last: each opener reads as danger and says first what goes. */
+.st-del .rc-confirm > .rc-btn-quiet {
   color: var(--attn);
+}
+.st-del > p {
+  color: var(--muted);
+}
+.st-del > .rc-confirm + p {
+  margin-top: 12px;
 }
 @media (max-width: 639px) {
   .st-root .rm-phead {

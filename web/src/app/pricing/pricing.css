@@ -73,3 +73,6 @@
 .la-a .auth .box h2.price-h { margin: 28px 0 10px; font-size: 18px; font-weight: 600; }
 /* A plan with no button ends at its last line. */
 .price-plans ul:last-child { margin-bottom: 0; }
+/* A plan nobody can buy yet stands back: no white card, and no line set like a price. */
+.price-plans section[data-soon] { background: transparent; }
+.price-plans section[data-soon] .price-amount { font-size: 17px; line-height: 37px; font-weight: 600; letter-spacing: 0; color: var(--muted); }

@@ -296,6 +296,15 @@
   color: var(--attn);
   white-space: nowrap;
 }
+.dv-bannermark[data-quiet] {
+  color: inherit;
+}
+.dv-banner .rc-btn,
+.dv-banner .rc-btn-quiet {
+  min-height: 38px;
+  padding-inline: 14px;
+  font-size: 15px;
+}
 .dv-bannermark .rm-dot {
   margin: 0;
 }
@@ -334,11 +343,6 @@
 }
 .dv-meta .rm-author-n b {
   font-weight: 600;
-}
-.dv-raised {
-  margin-top: 4px !important;
-  font-size: var(--t-meta);
-  color: var(--muted);
 }
 .dv-promises {
   margin-top: 10px !important;
@@ -859,7 +863,7 @@
 
 /* Narrow: rows start on the same edge as the panel title. */
 @media (max-width: 999px) {
-  .dv-rowbtn {
+  .dv > .dv-list .dv-rowbtn {
     padding-inline: 16px;
   }
 }

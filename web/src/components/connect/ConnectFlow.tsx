@@ -439,7 +439,7 @@ export function ConnectFlow({
             ];
           })()}
 
-          <RulesFold teamName={teamName} rooms={rooms} />
+          {folded ? null : <RulesFold teamName={teamName} rooms={rooms} />}
 
           <details className="rc-disclosure cn-fold" data-testid="fallbacks">
             <summary>If your app has no connectors</summary>

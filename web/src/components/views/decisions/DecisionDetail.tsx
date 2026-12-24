@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AuthorTag, GlassButton, type AuthorLike } from "@/ui";
+import { AuthorTag, type AuthorLike } from "@/ui";
 import { respondToReopenAction, setStanceAction } from "@/server/actions";
 import type { DecisionCard, DecisionsData, EvidenceView } from "@/server/view-types";
 import { shortDate } from "./format";
@@ -15,6 +15,8 @@ type Base = { team: string; room: string };
 
 /** Reports an answer so the page can show a toast, with an Undo when there is a clean inverse. */
 export type Answered = (message: string, undo?: () => Promise<void>) => void;
+
+const names = (people: { name: string }[]) => new Intl.ListFormat("en").format(people.map((p) => p.name));
 
 /** The first band of a challenged decision. The viewer answers; the server then drops "Waiting on you". */
 function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: Base; canAct: boolean; onAnswered: Answered }) {
@@ -47,7 +49,21 @@ function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: 
   }, [state, answer, onAnswered, base.team, base.room, d.id]);
   if (!reopen) return null;
   const challenge = reopen.evidence[0];
-  if (!reopen.waitingOnYou || folded || !canAct) return null;
+  // Once you have answered, the band stays and says who is still to answer.
+  if (!reopen.waitingOnYou) {
+    return (
+      <div className="dv-banner" role="group" aria-label="Rethink proposed">
+        <span className="dv-bannermark" data-quiet="">
+          Rethink proposed
+        </span>
+        <p className="dv-bannertext">
+          {reopen.waitingOn.length ? `Waiting on ${names(reopen.waitingOn)}. ` : ""}
+          {reopen.keptBy.length ? `Kept by ${names(reopen.keptBy)}.` : ""}
+        </p>
+      </div>
+    );
+  }
+  if ( folded || !canAct) return null;
   const send = (a: "reopen" | "keep") => {
     setAnswer(a);
     run({ item: d.id, answer: a });
@@ -68,12 +84,12 @@ function ReopenBanner({ d, base, canAct, onAnswered }: { d: DecisionCard; base: 
         )}
       </p>
       <span className="dv-bannerbtns">
-        <GlassButton variant="primary" size="sm" disabled={pending} onClick={() => send("reopen")}>
+        <button type="button" className="rc-btn" disabled={pending} onClick={() => send("reopen")}>
           Agree to reopen
-        </GlassButton>
-        <GlassButton variant="secondary" size="sm" disabled={pending} onClick={() => send("keep")}>
+        </button>
+        <button type="button" className="rc-btn-quiet" disabled={pending} onClick={() => send("keep")}>
           Keep the decision
-        </GlassButton>
+        </button>
       </span>
       {state.error ? (
         <p role="alert" className="dv-error">
@@ -287,8 +303,6 @@ export function DecisionDetail({
   const moment = decidedLine && openSeen === d.id;
   const why = decidedLine ? d.notes.find((n) => n.why) : undefined;
   const notes = d.notes.filter((n) => n !== why);
-  const waitingNames = d.reopen?.waitingOn.map((p) => p.name) ?? [];
-  const keptNames = d.reopen?.keptBy.map((p) => p.name) ?? [];
   return (
     <article className="dv-detail" aria-label={d.title} data-recording={recording || undefined}>
       {nav ? (
@@ -340,13 +354,6 @@ export function DecisionDetail({
             )}
           </p>
         </div>
-        {d.reopen && !d.reopen.waitingOnYou ? (
-          <p className="dv-raised">
-            Rethink proposed
-            {waitingNames.length ? ` · waiting on ${waitingNames.join(", ")}` : ""}
-            {keptNames.length ? ` · kept by ${keptNames.join(", ")}` : ""}
-          </p>
-        ) : null}
         {d.promises.length ? (
           <ul className="dv-promises" aria-label="Revisit promise">
             {d.promises.map((p) => (

@@ -157,12 +157,17 @@
   filter: blur(4px);
   z-index: -1;
 }
-.hw-ph {
+.hw-win {
   position: relative;
   height: var(--hw-ph);
+  overflow: hidden;
+}
+.hw-ph {
+  height: 100%;
   background-repeat: no-repeat;
-  /* Only the photo turns in 3D; the text below stays flat. */
-  transform: perspective(700px) rotateY(var(--face, 0deg));
+  /* Only the photo turns in 3D, and it always covers its window; the text below stays flat. */
+  transform: perspective(700px) rotateY(var(--face, 0deg)) scale(var(--fill, 1));
+  filter: var(--dim, none);
   transform-origin: 50% 50%;
 }
 .hw-lock {
@@ -312,8 +317,13 @@
   margin-top: 10px;
   padding: 3px;
 }
-.hw-enter {
-  height: 34px;
+/* The hallway's one dark button: going in. */
+.hw-root .hw-enter {
+  height: 38px;
+  padding-inline: 16px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet-card);
 }
 .hw-cap {
   position: absolute;
