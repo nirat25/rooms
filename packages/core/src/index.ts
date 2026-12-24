@@ -21,3 +21,4 @@ export * from "./decision-log";
 export * from "./oauth";
 export * from "./team-admin";
 export * from "./plans";
+export * from "./decisions-md";
