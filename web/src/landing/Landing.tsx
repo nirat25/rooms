@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- plates are positioned by the scene script; next/image would fight its inline styles */
 import Link from "next/link";
+import { plansEnabled } from "@rooms/core";
 import { LICENSE_NAME, REPO_URL, SELF_HOST_COMMANDS } from "@/lib/site";
 import { CloudForm } from "./CloudForm";
 import { CopyButton } from "./CopyButton";
@@ -286,6 +287,7 @@ export function Landing({ origin }: { origin: string }) {
           <a href={REPO_URL}>Source on GitHub</a>
           <a href="/docs">Docs</a>
           <a href="/help">Help videos</a>
+          {plansEnabled(process.env) ? <a href="/pricing">Pricing</a> : null}
           <a href="/signin">Have an invite? Sign in</a>
         </nav>
       </footer>

@@ -1,0 +1,67 @@
+/* Pricing: the Help frame and tokens (help.css). Two plain columns, stacked on a phone. */
+
+.price-plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 28px;
+}
+.price-plans section {
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid var(--ink);
+}
+.help-sheet .price-plans h2 {
+  margin: 14px 0 4px;
+}
+.price-amount {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: var(--t-item);
+}
+.price-plans ul,
+.price-never {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.price-plans ul {
+  margin-bottom: 20px;
+}
+.price-plans li,
+.price-never li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-item);
+}
+.price-action {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 22px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.price-self {
+  margin: 28px 0 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+  font-size: var(--t-item);
+  font-weight: 600;
+}
+.price-self a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 599px) {
+  .price-plans {
+    grid-template-columns: 1fr;
+  }
+}
