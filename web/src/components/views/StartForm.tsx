@@ -3,7 +3,8 @@
 import "./start-form.css";
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { FormState } from "@/server/actions";
-import { buttonClass } from "@/components/ui";
+import { SubmitButton } from "@/ui";
+import { DUR_CLOSE_MS } from "@/ui/motion";
 
 /** `field` is the name of the input a refusal is about; without it the sentence sits above the buttons. */
 export type StartResult = { ok?: string; error?: string; ref?: string; field?: string };
@@ -25,37 +26,60 @@ interface Props {
   children: (field: FieldError) => ReactNode;
   onDone?: (r: StartResult) => void;
   onOpenChange?: (open: boolean) => void;
+  /** On a narrow screen the form can be a whole step: this names the way back. */
+  back?: string;
 }
 
-/** A quiet button that opens a small form in place. Escape or Cancel closes it and focus goes back to the button. */
+/** A quiet button that opens a small form in place. Escape or Cancel folds it away and focus goes back to the button. */
 export function StartForm(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState<"closed" | "opening" | "open" | "closing">("closed");
+  /** A new number for each opening, so a form opened again starts empty. */
+  const [turn, setTurn] = useState(0);
   const opener = useRef<HTMLButtonElement>(null);
   const restore = useRef(false);
+  const idle = phase === "closed" || phase === "closing";
 
   function change(next: boolean) {
     restore.current = !next;
-    setOpen(next);
+    if (next) setTurn((t) => t + 1);
+    setPhase(next ? "opening" : "closing");
   }
 
   useEffect(() => {
-    if (!open && restore.current) {
+    if (phase === "opening") {
+      const frame = requestAnimationFrame(() => setPhase("open"));
+      return () => cancelAnimationFrame(frame);
+    }
+    if (phase !== "closing") return;
+    if (restore.current) {
       restore.current = false;
       opener.current?.focus();
     }
-  }, [open]);
+    const t = setTimeout(() => setPhase("closed"), DUR_CLOSE_MS);
+    return () => clearTimeout(t);
+  }, [phase]);
 
-  if (open) return <Body {...props} close={() => change(false)} />;
   return (
-    <div className="sf-open">
-      <button ref={opener} type="button" className="rm-act" aria-expanded={false} onClick={() => change(true)}>
-        {props.label}
-      </button>
-    </div>
+    <>
+      {idle ? (
+        <div className="sf-open">
+          <button ref={opener} type="button" className="rc-btn-quiet" aria-expanded={false} onClick={() => change(true)}>
+            {props.label}
+          </button>
+        </div>
+      ) : null}
+      {phase === "closed" ? null : (
+        <div className="rc-reveal sf-fold" data-open={phase === "open"} inert={phase === "closing"}>
+          <div>
+            <Body key={turn} {...props} shown={phase === "open"} gone={idle} close={() => change(false)} />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
-function Body({ label, submit = label, action, fields, children, onDone, onOpenChange, close }: Props & { close: () => void }) {
+function Body({ label, submit = label, action, fields, children, onDone, onOpenChange, back, shown, gone, close }: Props & { shown: boolean; gone: boolean; close: () => void }) {
   const heading = useId();
   const form = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(async (prev: StartResult, fd: FormData) => {
@@ -70,16 +94,17 @@ function Body({ label, submit = label, action, fields, children, onDone, onOpenC
   // The page hears about the form by its life on screen, so it also hears when another decision replaces it.
   const notify = useRef(onOpenChange);
   useEffect(() => {
+    if (gone) return;
     const tell = notify.current;
     tell?.(true);
     return () => tell?.(false);
-  }, []);
+  }, [gone]);
 
   // useActionState keeps the last refusal until the next send, so editing the field it names retires it here.
   const [edited, setEdited] = useState<StartResult | null>(null);
   const refusal = state.error && edited !== state ? state : null;
   const sentence = (id?: string) => (
-    <p id={id} role="alert" className="sf-error font-medium text-red-700 dark:text-red-300">
+    <p id={id} role="alert" className="sf-error rc-error">
       {refusal?.error}
     </p>
   );
@@ -90,8 +115,8 @@ function Body({ label, submit = label, action, fields, children, onDone, onOpenC
   };
 
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")?.focus();
-  }, []);
+    if (shown) form.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")?.focus();
+  }, [shown]);
 
   return (
     <form
@@ -118,6 +143,12 @@ function Body({ label, submit = label, action, fields, children, onDone, onOpenC
         close();
       }}
     >
+      {back ? (
+        <button type="button" className="sf-back" onClick={close}>
+          <span aria-hidden="true">‹ </span>
+          {back}
+        </button>
+      ) : null}
       <h3 className="sf-title" id={heading}>
         {label}
       </h3>
@@ -127,10 +158,8 @@ function Body({ label, submit = label, action, fields, children, onDone, onOpenC
       {children(field)}
       {refusal && !refusal.field ? sentence() : null}
       <div className="sf-acts">
-        <button type="submit" className={buttonClass} aria-disabled={pending || undefined}>
-          {pending ? "Working…" : submit}
-        </button>
-        <button type="button" className="rm-act rm-act-text" onClick={close}>
+        <SubmitButton pending={pending}>{submit}</SubmitButton>
+        <button type="button" className="rc-btn-quiet" onClick={close}>
           Cancel
         </button>
       </div>

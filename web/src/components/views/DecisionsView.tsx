@@ -29,6 +29,8 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
   const params = useSearchParams();
   const wide = useWide();
   const [creating, setCreating] = useState(false);
+  /** Choosing another decision while writing a new one leaves the form: a new number closes it. */
+  const [form, setForm] = useState(0);
   /** "Decision opened." or "Outcome recorded.", said in the page where it covers nothing. */
   const [notice, setNotice] = useState("");
   const [toast, setToast] = useState<{ message: string; undo?: () => Promise<void> } | null>(null);
@@ -62,7 +64,12 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
     // One tree for both widths, so an open form and its text survive a resize.
     return (
       <div className={wide ? "dv-split" : "dv-one"}>
-        {wide ? <DecisionList groups={groups} selected={d.ref} onOpen={(x: DecisionCard) => go(x.ref)} /> : null}
+        {wide ? <DecisionList groups={groups} selected={creating ? undefined : d.ref}
+            onOpen={(x: DecisionCard) => {
+              if (creating) setForm((n) => n + 1);
+              setCreating(false);
+              go(x.ref);
+            }} /> : null}
         <div className={wide ? "dv-doc" : undefined}>
           <DecisionDetail
             d={d}
@@ -81,28 +88,30 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
   })();
 
   return (
-    <div className="dv">
+    <div className="dv" data-creating={creating || undefined}>
       <p role="status" aria-live="polite" className={notice ? "dv-msg" : "dv-quiet"}>
         {notice}
       </p>
       {/* On a narrow screen an open decision has the page to itself. */}
       {data.canAct && (creating || wide || !groups.all.some((d) => d.ref === params.get("d"))) ? (
-        <NewDecision
-          base={base}
-          onOpenChange={(open) => {
-            setCreating(open);
-            if (open) setNotice("");
-          }}
-          onDone={(r) => {
-            if (r.ref) go(r.ref);
-            setNotice(r.ok ?? "");
-          }}
-        />
+        <div className="dv-new" key={form}>
+          <NewDecision
+            base={base}
+            onOpenChange={(open) => {
+              setCreating(open);
+              if (open) setNotice("");
+            }}
+            onDone={(r) => {
+              if (r.ref) go(r.ref);
+              setNotice(r.ok ?? "");
+            }}
+          />
+        </div>
       ) : null}
-      {creating ? null : body}
+      {body}
       {groups.all.length > 0 && !creating ? (
         <p className="dv-export">
-          <a className="rm-act rm-act-text" href={`/t/${base.team}/r/${base.room}/decisions.md`} download>
+          <a className="rc-link" href={`/t/${base.team}/r/${base.room}/decisions.md`} download>
             Download DECISIONS.md
           </a>
         </p>

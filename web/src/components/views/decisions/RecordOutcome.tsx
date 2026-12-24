@@ -44,7 +44,7 @@ export function RecordOutcome({
                 </div>
               ) : (
                 <label className="sf-choice" key={o.id}>
-                  <input type="radio" name="option" value={o.id} {...field("option").a11y} />
+                  <input type="radio" className="rc-radio" name="option" value={o.id} {...field("option").a11y} />
                   {text}
                 </label>
               );

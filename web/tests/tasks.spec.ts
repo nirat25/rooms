@@ -148,6 +148,25 @@ async function both(page: Page, name: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+type Watch = { drew: boolean; moved: boolean };
+
+/** Notes whether a finishing row drew its check, and whether anything travelled. */
+async function watchFinish(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { watch: Watch; animate?: typeof Element.prototype.animate };
+    w.watch = { drew: false, moved: false };
+    const animate = (w.animate ??= Element.prototype.animate);
+    Element.prototype.animate = function (frames, options) {
+      if ((frames as Keyframe[]).some((f) => "transform" in f)) w.watch.moved = true;
+      return animate.call(this, frames, options);
+    };
+    new MutationObserver(() => {
+      if (document.querySelector('[data-finishing] .rc-tick[data-on]:not([data-on="false"])')) w.watch.drew = true;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+}
+const finish = (page: Page) => page.evaluate(() => (window as unknown as { watch: Watch }).watch);
+
 test("tasks: a person opens a task; blank title and outsiders are refused", async ({ browser }) => {
   test.setTimeout(180_000);
   const id = uid();
@@ -179,6 +198,38 @@ test("tasks: a person opens a task; blank title and outsiders are refused", asyn
   await form.getByRole("button", { name: "Add task" }).click();
   await expect(open.locator(".tk-title", { hasText: "Write the launch note" })).toBeVisible();
   await expect(form).toHaveCount(0);
+  const added = open.locator(".tk-row", { hasText: "Write the launch note" });
+  await expect(added).toHaveClass(/rc-arrive/);
+
+  // Finishing: the check draws on the row, then the row slides to Done.
+  const progress = section(sam, "In progress");
+  const done = section(sam, "Done");
+  await sam.getByRole("button", { name: "Claim: Write the launch note" }).click();
+  await expect(progress.getByText("Write the launch note")).toBeVisible();
+
+  // A refused (here: lost) save puts the row back and says so.
+  await sam.route("**/*", (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
+  await sam.getByRole("button", { name: "Mark done: Write the launch note" }).click();
+  await expect(sam.locator(".tk [role=status]")).toContainText("Not marked done.");
+  await expect(progress.getByText("Write the launch note")).toBeVisible();
+  await sam.unroute("**/*");
+
+  await watchFinish(sam);
+  await sam.getByRole("button", { name: "Mark done: Write the launch note" }).click();
+  await expect(done.getByText("Write the launch note")).toBeVisible();
+  expect(await finish(sam)).toEqual({ drew: true, moved: true });
+
+  // With reduced motion the same finish only fades.
+  await sam.emulateMedia({ reducedMotion: "reduce" });
+  await opener.click();
+  await form.getByLabel("Title").fill("Book the room");
+  await form.getByRole("button", { name: "Add task" }).click();
+  await sam.getByRole("button", { name: "Claim: Book the room" }).click();
+  await expect(progress.getByText("Book the room")).toBeVisible();
+  await watchFinish(sam);
+  await sam.getByRole("button", { name: "Mark done: Book the room" }).click();
+  await expect(done.getByText("Book the room")).toBeVisible();
+  expect(await finish(sam)).toEqual({ drew: true, moved: false });
 
   // Someone outside the room replays a real submit: the server refuses and nothing is written.
   await opener.click();

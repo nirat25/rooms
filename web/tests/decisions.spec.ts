@@ -279,7 +279,13 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await both("record-outcome");
   await expect(rec.getByLabel("Reason")).toHaveValue("It leaves Friday for fixes.");
   await expect(rec.getByRole("radio", { name: "Thursday" })).toBeChecked();
+  await sam.emulateMedia({ reducedMotion: "reduce" });
   await rec.getByRole("button", { name: "Record the outcome" }).click();
+  // The choice is drawn in front of the person and the other steps back; with reduced motion nothing travels.
+  const moment = sam.locator(".dv-opts[data-moment]");
+  await expect(moment.locator('li[data-chosen] .rc-tick[data-on]:not([data-on="false"])')).toHaveCount(1);
+  expect(await moment.evaluate((el) => el.getAnimations({ subtree: true }).flatMap((a) => (a.effect as KeyframeEffect).getKeyframes()).filter((k) => "transform" in k).length)).toBe(0);
+  await expect(moment.locator("li:not([data-chosen]) .dv-ot b")).toHaveCSS("opacity", "0.66");
   await expect(sam.locator(".dv-meta")).toContainText("Decided");
   await expect(sam.locator(".dv-meta")).toContainText("Sam Owner");
   await expect(sam.locator(".dv-outcome")).toHaveText("Thursday");
@@ -287,4 +293,9 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await expect(sam.getByRole("region", { name: "Notes" })).not.toContainText("It leaves Friday for fixes.");
   await expect(sam.getByRole("button", { name: "Record the outcome" })).toHaveCount(0);
   await both("decided");
+
+  // Nothing plays again on a fresh load.
+  await sam.reload();
+  await expect(sam.locator(".dv-outcome")).toHaveText("Thursday");
+  await expect(sam.locator(".dv-opts[data-moment]")).toHaveCount(0);
 });

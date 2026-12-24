@@ -21,7 +21,8 @@
 }
 .sf-title {
   margin: 0 !important;
-  font-size: 15px;
+  text-wrap: balance;
+  font-size: 17px;
   font-weight: 700;
 }
 .sf-field {
@@ -38,7 +39,17 @@
   font-weight: 400;
 }
 .sf-field textarea {
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
+  min-height: 88px;
+  max-height: 320px;
+}
+.sf-fold {
+  flex: none;
+}
+/* The way back is for the narrow step only. */
+.sf-back {
+  display: none;
 }
 .sf-opt {
   font-weight: 400;
@@ -48,6 +59,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: none;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -71,7 +83,7 @@
   gap: 8px;
 }
 .sf-set[data-extra] .sf-row {
-  grid-template-columns: 22px minmax(0, 1fr) 72px;
+  grid-template-columns: 22px minmax(0, 1fr) 84px;
 }
 .sf-n {
   color: var(--muted);
@@ -83,28 +95,36 @@
 }
 .sf-add {
   align-self: flex-start;
-  padding-left: 0 !important;
+}
+/* A folded row takes its share of the gap with it. */
+.sf-opt-row:not([data-open="true"]) {
+  margin-top: -8px;
 }
 /* Recording an outcome: the option rows are the choice. */
 .sf-set .sf-choice {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 8px;
-  padding: 9px 0;
-  border-top: 1px solid var(--line);
-}
-.sf-set legend + .sf-choice {
-  border-top: 0;
-  padding-top: 0;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
 label.sf-choice {
   cursor: pointer;
 }
+label.sf-choice:has(input:checked) {
+  border-color: var(--ink);
+}
+@media (hover: hover) {
+  label.sf-choice:hover {
+    background: rgba(40, 32, 20, 0.04);
+  }
+}
 .sf-choice input {
-  width: 16px;
-  height: 16px;
-  margin: 3px 0 0;
-  accent-color: var(--ink);
+  margin-top: 2px;
+}
+.sf-set .sf-choice[data-cut] {
+  border-style: dashed;
 }
 .sf-choice > span {
   display: flex;
@@ -149,14 +169,14 @@ label.sf-choice {
   margin: 14px 0 0;
 }
 /* The Decisions view's own row for starting one. */
-.dv > .sf-open {
+.dv-new .sf-open {
   padding-top: 12px;
 }
-.dv > .sf {
+.dv-new .sf {
   margin-top: 12px;
 }
 @media (max-width: 999px) {
-  .dv > .sf {
+  .dv-new .sf {
     max-width: none;
   }
 }

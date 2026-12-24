@@ -1,14 +1,15 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AuthorTag, useReducedMotion } from "@/ui";
+import { AuthorTag, Check, SubmitButton, useReducedMotion } from "@/ui";
 import { claimTaskAction, completeTaskAction, releaseTaskAction, type FormState } from "@/server/actions";
 import type { TaskCard, TasksData } from "@/server/view-types";
 import "./tasks/tasks.css";
 import { inputClass } from "@/components/ui";
 import { newTaskAction } from "@/server/actions";
 import { StartForm } from "./StartForm";
+import { DrawnCheck } from "./tasks/DrawnCheck";
 
 type Kind = "claim" | "release" | "complete";
 const ACTIONS: Record<Kind, (prev: FormState, fd: FormData) => Promise<FormState>> = {
@@ -30,11 +31,28 @@ function whenText(t: TaskCard): string {
   return `Opened ${ago(t.ageDays)}`;
 }
 
+/** The check draws and the title goes quiet for this long, then the row slides to Done (380 ms). */
+const DRAW_MS = 300;
+type Sections = TasksData["sections"];
+type Moment = { id: string; phase: "draw" | "move"; before: Sections };
+
+/** The lanes as they will read once the server has the task as done. */
+function asDone(sections: Sections, id: string): Sections {
+  const task = sections.flatMap((s) => s.tasks).find((t) => t.id === id);
+  if (!task || task.status === "done") return sections;
+  const done: TaskCard = { ...task, status: "done", stale: false, doneAt: new Date().toISOString(), can: { ...task.can, complete: false, release: false } };
+  return sections.map((s) => {
+    const rest = s.tasks.filter((t) => t.id !== id);
+    const tasks = s.key === "done" ? [done, ...rest] : rest;
+    return { ...s, tasks, count: s.count + tasks.length - s.tasks.length };
+  });
+}
+
 function Act({ label, task, pending, onRun }: { label: string; task: TaskCard; pending: boolean; onRun: () => void }) {
   return (
-    <button type="button" className="rm-act rm-act-text" aria-disabled={pending || undefined} aria-label={`${label}: ${task.title}`} onClick={pending ? undefined : onRun}>
+    <SubmitButton type="button" tone="quiet" className="tk-act" pending={pending} aria-label={`${label}: ${task.title}`} onClick={onRun}>
       {label}
-    </button>
+    </SubmitButton>
   );
 }
 
@@ -50,7 +68,21 @@ export function TasksView({ data }: { data: TasksData }) {
   const rects = useRef(new Map<string, DOMRect>());
   const focusRef = useRef<{ id: string; from: TaskCard["status"] } | null>(null);
 
-  const all = data.sections.flatMap((s) => s.tasks);
+  const [acted, setActed] = useState("");
+  const [moment, setMoment] = useState<Moment | null>(null);
+  /** Rows here on load stay still; rows that turn up later arrive. */
+  const [first] = useState(() => new Set(data.sections.flatMap((s) => s.tasks).map((t) => t.id)));
+
+  const saved = data.sections.flatMap((s) => s.tasks).find((t) => t.id === moment?.id);
+  if (moment?.phase === "move" && saved?.status === "done") setMoment(null);
+  const sections = !moment ? data.sections : moment.phase === "draw" ? moment.before : asDone(data.sections, moment.id);
+  useEffect(() => {
+    if (moment?.phase !== "draw") return;
+    const t = setTimeout(() => setMoment((m) => (m ? { ...m, phase: "move" } : m)), DRAW_MS);
+    return () => clearTimeout(t);
+  }, [moment?.phase, moment?.id]);
+
+  const all = sections.flatMap((s) => s.tasks);
   const lostTask = lost ? all.find((t) => t.id === lost) : undefined;
   const lostMessage = lostTask?.holder ? `${lostTask.holder.name.split(" ")[0]} claimed this first.` : "Someone claimed this first.";
 
@@ -91,14 +123,17 @@ export function TasksView({ data }: { data: TasksData }) {
     fd.set("item", t.id);
     focusRef.current = { id: t.id, from: t.status };
     setLost(null);
+    setActed(`${kind}:${t.id}`);
+    if (kind === "complete") setMoment({ id: t.id, phase: "draw", before: data.sections });
     start(async () => {
-      const res = await ACTIONS[kind]({}, fd);
+      const res = await ACTIONS[kind]({}, fd).catch((): FormState => ({ error: "Try again." }));
       if (res.error) {
         focusRef.current = null;
+        setMoment(null);
         if (kind === "claim") {
           setLost(t.id);
           setStatus("");
-        } else setStatus(res.error);
+        } else setStatus(kind === "complete" ? `Not marked done. ${res.error}` : res.error);
       } else setStatus(res.ok ?? "");
       router.refresh();
     });
@@ -116,7 +151,7 @@ export function TasksView({ data }: { data: TasksData }) {
       ) : null}
       {all.length === 0 && !adding ? <p className="tk-none">No tasks yet.</p> : null}
       <div className="tk-board">
-        {data.sections.map((s) => {
+        {sections.map((s) => {
           const shown = s.folded && !doneOpen ? s.tasks.slice(0, DONE_SHOWN) : s.tasks;
           const more = s.folded && s.tasks.length > DONE_SHOWN;
           return (
@@ -159,8 +194,11 @@ export function TasksView({ data }: { data: TasksData }) {
               {s.count === 0 && !(adding && s.key === "unclaimed") ? <p className="tk-none">{s.key === "unclaimed" ? "Nothing open." : s.key === "progress" ? "Nothing in progress." : "Nothing done yet."}</p> : null}
               <ul className="tk-list">
                 {shown.map((t) => (
-                  <li key={t.id} className="tk-row" data-task-id={t.id} data-item-ref={t.ref} data-done={t.status === "done"} tabIndex={-1}>
-                    <span className="tk-title">{t.title}</span>
+                  <li key={t.id} className={first.has(t.id) ? "tk-row" : "tk-row rc-arrive"} data-finishing={moment?.id === t.id || undefined} data-task-id={t.id} data-item-ref={t.ref} data-done={t.status === "done"} tabIndex={-1}>
+                    <span className="tk-title">
+                      {moment?.id === t.id && moment.phase === "draw" ? <DrawnCheck /> : t.status === "done" ? <Check on /> : null}
+                      {t.title}
+                    </span>
                     {t.note ? <span className="tk-note">{t.note}</span> : null}
                     {t.status !== "open" ? (
                       <div className="tk-meta">
@@ -172,9 +210,9 @@ export function TasksView({ data }: { data: TasksData }) {
                         {whenText(t)}
                       </span>
                       <span className="tk-acts">
-                        {t.status === "open" && t.can.claim ? <Act label="Claim" task={t} pending={pending} onRun={() => run("claim", t)} /> : null}
-                        {t.status === "claimed" && t.can.complete ? <Act label="Mark done" task={t} pending={pending} onRun={() => run("complete", t)} /> : null}
-                        {t.status === "claimed" && t.can.release ? <Act label="Release" task={t} pending={pending} onRun={() => run("release", t)} /> : null}
+                        {t.status === "open" && t.can.claim ? <Act label="Claim" task={t} pending={pending && acted === `claim:${t.id}`} onRun={() => run("claim", t)} /> : null}
+                        {t.status === "claimed" && t.can.complete ? <Act label="Mark done" task={t} pending={pending && acted === `complete:${t.id}`} onRun={() => run("complete", t)} /> : null}
+                        {t.status === "claimed" && t.can.release ? <Act label="Release" task={t} pending={pending && acted === `release:${t.id}`} onRun={() => run("release", t)} /> : null}
                       </span>
                     </div>
                   </li>

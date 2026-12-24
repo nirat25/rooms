@@ -90,8 +90,10 @@
   text-align: left;
   cursor: pointer;
 }
-.dv-rowbtn:hover {
-  background: rgba(40, 32, 20, 0.04);
+@media (hover: hover) {
+  .dv-rowbtn:hover {
+    background: rgba(40, 32, 20, 0.04);
+  }
 }
 .dv-rowbtn[aria-current="true"] {
   /* Light enough that the red "Waiting on you" stays above 4.5:1; the dark bar on the left carries the selection. */
@@ -684,7 +686,7 @@
   color: var(--muted);
 }
 .dv-opts[data-decided] li:not([data-chosen]) .dv-ot b {
-  color: var(--muted);
+  opacity: 0.66;
 }
 @media (max-width: 600px) {
   .dv-msg {
@@ -693,5 +695,83 @@
   }
   .dv-detail[data-recording] > .dv-stands {
     display: none;
+  }
+}
+
+/* ---------- The moment a choice is made: the check draws, the others step back ---------- */
+.dv-oflag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dv-opts[data-moment] li:not([data-chosen]) .dv-ot b {
+  animation: dv-step-back var(--dur-open) var(--ease) backwards;
+}
+@keyframes dv-step-back {
+  from {
+    opacity: 1;
+  }
+}
+
+/* ---------- Writing a new decision ---------- */
+.dv-new {
+  flex: none;
+}
+/* Wide, with decisions: the list stays, the form takes the reading column. */
+.rm-scroll .dv[data-creating]:has(.dv-split) {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.dv[data-creating] > .dv-split {
+  display: contents;
+}
+.dv[data-creating] .dv-split > .dv-list {
+  grid-area: 1 / 1;
+}
+.dv[data-creating]:has(.dv-split) > .dv-new {
+  grid-area: 1 / 2;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--sheet-card);
+}
+.dv[data-creating] .dv-doc,
+.dv[data-creating] > .dv-quiet {
+  display: none;
+}
+.dv[data-creating] .dv-new .sf {
+  max-width: 640px;
+  margin: 24px 32px;
+  padding: 0;
+  border: 0;
+  gap: 16px;
+  background: transparent;
+}
+/* No decisions yet, or a narrow screen: the form is the whole step. */
+.dv[data-creating]:not(:has(.dv-split)) > :not(.dv-new) {
+  display: none;
+}
+.dv[data-creating]:not(:has(.dv-split)) .dv-new .sf {
+  margin: 24px auto;
+  width: calc(100% - 32px);
+}
+@media (max-width: 1099px) {
+  .dv-new .sf-back {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 600 14px var(--font-sans);
+    cursor: pointer;
+  }
+}
+@media (hover: none) {
+  .dv-new .sf-remove {
+    min-height: 44px;
   }
 }

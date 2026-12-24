@@ -8,6 +8,8 @@ import { shortDate } from "./format";
 import { via } from "./DecisionList";
 import { useAct } from "./use-act";
 import { RecordOutcome } from "./RecordOutcome";
+import { Check } from "@/ui";
+import { DrawnCheck } from "../tasks/DrawnCheck";
 
 type Base = { team: string; room: string };
 
@@ -275,6 +277,11 @@ export function DecisionDetail({
   const [recording, setRecording] = useState(false);
   const chosen = d.options.find((o) => o.chosen);
   const decidedLine = d.status === "decided" && !!chosen && !!d.decidedBy;
+  // Seen open here and now decided: the choice is drawn once, in front of the person.
+  const [openSeen, setOpenSeen] = useState<string | null>(null);
+  const seen = d.status !== "decided" || openSeen === d.id ? d.id : null;
+  if (seen !== openSeen) setOpenSeen(seen);
+  const moment = decidedLine && openSeen === d.id;
   const why = decidedLine ? d.notes.find((n) => n.why) : undefined;
   const notes = d.notes.filter((n) => n !== why);
   const waitingNames = d.reopen?.waitingOn.map((p) => p.name) ?? [];
@@ -344,14 +351,17 @@ export function DecisionDetail({
         {recording ? null : (
           <>
             <h4 className="dv-h">Options</h4>
-            <ol className="dv-opts" data-decided={decidedLine || undefined}>
+            <ol className="dv-opts" data-decided={decidedLine || undefined} data-moment={moment || undefined}>
               {d.options.map((o, i) => (
                 <li key={o.id} data-chosen={o.chosen || undefined} data-cut={o.cut ? true : undefined}>
                   <span className="dv-on">{i + 1}</span>
                   <span className="dv-ot">
                     <span className="dv-oh">
                       <b>{o.title}</b>
-                      {o.chosen ? <span className="dv-oflag">Chosen</span> : o.cut ? <span className="dv-oflag dv-oflag-cut">Cut</span> : null}
+                      {o.chosen ? <span className="dv-oflag">
+                            {moment ? <DrawnCheck size={14} /> : <Check on size={14} />}
+                            Chosen
+                          </span> : o.cut ? <span className="dv-oflag dv-oflag-cut">Cut</span> : null}
                     </span>
                     {o.summary !== o.title ? <span>{o.summary}</span> : null}
                     {o.cut ? <span>Reason: {o.cut.reason}</span> : null}
