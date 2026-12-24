@@ -217,6 +217,10 @@
   white-space: nowrap;
   border: 0;
 }
+/* Its download link goes with it: a hidden link must not take the Tab key. It is on the list, one step back. */
+.rm-panel-body:has(.dv .dv-detail > .dv-bar) > .rm-phead .rs-export {
+  display: none;
+}
 .rm-scroll[data-more]:has(.dv-detail) {
   -webkit-mask-image: none;
   mask-image: none;

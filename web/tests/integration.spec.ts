@@ -24,6 +24,7 @@ async function tool(request: APIRequestContext, token: string, name: string, arg
 
 async function createToken(page: Page, team: string, machine: string, label: string): Promise<string> {
   await page.goto(`/t/${team}/tokens`);
+  await page.getByText("For developers").click();
   await page.getByLabel("Vendor").selectOption("claude-code");
   await page.getByLabel("Machine").fill(machine);
   await page.getByLabel("Label (optional)").fill(label);

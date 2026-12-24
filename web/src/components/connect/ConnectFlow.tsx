@@ -393,13 +393,14 @@ export function ConnectFlow({
             <p className="cn-limit" role="note">
               {app.limit}
             </p>
+            </div>
+            {/* Outside the swap: one video for every app, so it stays open when another app is picked. */}
             {clip ? (
               <details className="rc-disclosure cn-watch" key={clip.id}>
                 <summary>Watch how ({clip.seconds} s)</summary>
                 <video controls muted playsInline preload="none" poster={`/help/${clip.id}.jpg`} src={`/help/${clip.id}.mp4`} aria-label={clip.title} />
               </details>
             ) : null}
-            </div>
           </section>
             </div>
             );

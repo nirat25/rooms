@@ -26,6 +26,7 @@ test("an owner reads the admin log; a member does not see it", async ({ browser 
   const mate = await account(browser, "Alex Mate", mateEmail);
 
   await go(owner, `/t/${team}/tokens`);
+  await owner.getByText("For developers").click();
   await owner.getByLabel("Vendor").selectOption("claude-code");
   await owner.getByLabel("Machine").fill("sam-mbp");
   await owner.getByRole("button", { name: "Create token" }).click();
