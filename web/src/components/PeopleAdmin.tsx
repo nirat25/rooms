@@ -36,9 +36,9 @@ export function PersonAdmin({ team, teamName, personId, name, self, canRemove, c
               self ? (
                 "Leave team"
               ) : (
-                <>
+                <span>
                   Remove<span className="sr-only"> {name}</span> from team
-                </>
+                </span>
               )
             }
             title={self ? `Leave ${teamName}?` : `Remove ${name} from ${teamName}?`}

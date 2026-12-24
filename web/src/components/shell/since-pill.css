@@ -14,7 +14,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -44,17 +44,20 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px;
+  padding: 6px 8px 8px;
   max-height: min(60vh, 440px);
   overflow-y: auto;
-  border-radius: inherit;
-  background: var(--sheet);
   color: var(--ink);
   font-size: var(--t-meta);
   overflow-wrap: anywhere;
 }
-.since-sheet h2 {
+/* One solid sheet: the pop-up itself carries the paper, so no second box shows inside it. */
+.lg-pop:has(.since-sheet) {
+  background: var(--sheet);
+}
+.lg-pop .since-sheet h2 {
   margin: 0;
+  color: var(--ink);
   font-size: 16px;
   font-weight: 600;
 }
@@ -120,25 +123,10 @@ tr[data-arrived] > td {
     display: none;
   }
 }
-/* On a phone the pill is one 40px row under the top bar. */
+/* On a phone it stays in the bar as "6 new", so the panel never moves. */
 @media (max-width: 639px) {
-  .rs-top:has(.since-at) {
-    flex-wrap: wrap;
-  }
-  .rs-root:has(.since-at) .rs-stage {
-    top: calc(var(--stage-top) + 48px);
-  }
-  .since-at {
-    order: 3;
-    flex: 1 0 100%;
-    margin-left: 0;
-  }
   .since-pill {
-    width: 100%;
-    justify-content: center;
-  }
-  .since-long {
-    display: inline;
+    padding: 0 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

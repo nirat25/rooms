@@ -74,14 +74,20 @@ test("since you were last here: private, stays until Seen, never past the newest
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: `${shots}/pill-1440.png` });
   await openSheet(page);
+  await page.waitForTimeout(500); // let the motion settle for the picture
   await page.screenshot({ path: `${shots}/sheet-1440.png` });
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  expect((await pill(page).boundingBox())!.height).toBe(40);
+  expect((await pill(page).boundingBox())!.height).toBe(44);
+  // On a phone the pill shares the bar's line, so the panel keeps its place.
+  const bar = (await page.locator(".rs-people").boundingBox())!;
+  const at = (await pill(page).boundingBox())!;
+  expect(Math.abs(at.y + at.height / 2 - (bar.y + bar.height / 2))).toBeLessThan(2);
   await page.screenshot({ path: `${shots}/pill-390.png` });
   await openSheet(page);
   await expect(sheet(page).getByRole("button", { name: "Mark as seen" })).toBeInViewport();
+  await page.waitForTimeout(500); // let the motion settle for the picture
   await page.screenshot({ path: `${shots}/sheet-390.png` });
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -90,6 +96,7 @@ test("since you were last here: private, stays until Seen, never past the newest
   await (await openSheet(page)).getByRole("link", { name: /Write the pricing page/ }).first().click();
   await expect(page).toHaveURL(/view=tasks/);
   await expect(page.locator(`[data-item-ref="${itemRef(task)}"][data-arrived]`)).toBeInViewport();
+  await page.waitForTimeout(500); // let the motion settle for the picture
   await page.screenshot({ path: `${shots}/arrived-1440.png` });
   await expect(page.locator("[data-arrived]")).toHaveCount(0);
   await (await openSheet(page)).getByRole("link", { name: /How do we price/ }).first().click();
@@ -125,7 +132,7 @@ test("since you were last here: private, stays until Seen, never past the newest
 
   // New changes arrive on the open page; the sheet caps at five and counts the rest.
   for (let i = 1; i <= 7; i++) await post({ kind: "message", body: `Follow up ${i}`, to: { personId: a.id } });
-  await expect(pill(page)).toHaveAccessibleName("7 changes since you were last here");
+  await expect(pill(page)).toHaveAccessibleName("7 new since you were last here");
   await openSheet(page);
   await expect(sheet(page).getByRole("listitem")).toHaveCount(5);
   await expect(sheet(page)).toContainText("and 2 more");

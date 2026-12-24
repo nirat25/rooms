@@ -52,7 +52,7 @@ export function SincePill({ team, room, since }: { team: string; room: string; s
   const shown = named.length ? named.slice(0, MAX_LINES) : lines;
   const more = named.length ? total - shown.length : 0;
   const atLeast = lines.some((l) => COUNT_LINE.test(l) && l.includes("at least")) ? "at least " : "";
-  const count = `${atLeast}${total} ${total === 1 ? "change" : "changes"}`;
+  const count = `${atLeast}${total} new`;
 
   // Outside the form's transition, so the pill starts to leave at once.
   const leave = () => {

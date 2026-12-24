@@ -1,5 +1,5 @@
 import { buildBrief, type Room, type Store } from "@rooms/core";
-import type { SinceData } from "@/components/shell/SinceStrip";
+import type { SinceData } from "@/components/shell/SincePill";
 import { requirePerson } from "./access";
 import { buildRoomShell } from "./hallway-build";
 import { loadRoomSnapshot } from "./room-data";

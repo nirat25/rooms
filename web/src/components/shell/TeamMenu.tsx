@@ -159,7 +159,7 @@ function InviteForm({ team, rooms, action }: { team: string; rooms: TeamRoomOpti
       <Messages state={state} />
       {state.invites?.length ? (
         <div className="tm-result">
-          <p className="tm-sub">Copy each link and send it to that person. It is shown only once.</p>
+          <p className="tm-sub">{state.invites.length === 1 ? "The link is" : "Each link is"} shown only once.</p>
           {state.invites.map((v) => (
             <div key={v.email} className="tm-made">
               <span className="tm-who">

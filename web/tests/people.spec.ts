@@ -402,21 +402,26 @@ test("six people fit the team menu on a laptop; settings reads as one page", asy
     const menu = await openTeamMenu(page);
     await expect(menu.getByRole("link", { name: "Team settings" })).toBeVisible();
     if (w === 1440) await expect(menu.getByRole("link", { name: "Help" })).toBeInViewport();
+    await page.waitForTimeout(500); // let the motion settle for the picture
     await page.screenshot({ path: `${out}/menu-${w}.png` });
     await menu.getByRole("button", { name: "Options for Priya Raman" }).click();
+    await page.waitForTimeout(500); // let the motion settle for the picture
     await page.screenshot({ path: `${out}/menu-options-${w}.png` });
     await page.goto(`/t/${slug}`);
     const again = await openTeamMenu(page);
     await again.getByLabel("Email (one or more, comma-separated)").fill(`new-${w}-${id}@example.com`);
     await again.getByRole("button", { name: "Add to team" }).click();
     await expect(again.getByRole("button", { name: "Copy link" }).first()).toBeVisible();
+    await page.waitForTimeout(500); // let the motion settle for the picture
     await page.screenshot({ path: `${out}/menu-invited-${w}.png` });
     await openTeamSettings(page);
+    await page.waitForTimeout(800);
     await page.screenshot({ path: `${out}/settings-${w}.png`, fullPage: true });
     await other.setViewportSize({ width: w, height: h });
     await other.goto(`/t/${slug}`);
     await openTeamSettings(other);
     await expect(other.getByRole("button", { name: "Delete this team" })).toHaveCount(0);
+    await other.waitForTimeout(800);
     await other.screenshot({ path: `${out}/settings-member-${w}.png`, fullPage: true });
   }
   await other.context().close();
