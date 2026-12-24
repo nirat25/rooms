@@ -37,6 +37,28 @@ The glass kit reads a CSS variable named `--glass-tint` on a glass element as a 
 | `icons` (`RoomIcon`, 24 components) | Line icons on a 20 px grid, 1.5 px stroke, `currentColor`. |
 | `room-identity.ts` | `pickRoomIcon(name)`, `suggestRoomIcons(name, current?)` (five, best first), `pickRoomPlate(name, platesInUseOnFloor)` (stable, no repeats on a floor of 12), `ROOM_PLATES`, `CORRIDOR_PLATE`. Pure, no imports. Test: `npm run test:unit`. |
 
+## Controls
+
+Rules and timings: `docs/ui-feel.md`. Styles: `controls.css` (imported by `globals.css`). Looks are in `@layer components`, so Tailwind utilities win. Show: the "Controls" section at `/design-system`.
+
+| Class | Use |
+| --- | --- |
+| `rc-btn`, `rc-btn-quiet`, `rc-btn-danger` | Main (44 px, one per form), quiet (32 px), quiet with `--attn` text. Use one of the three, not two. Exported as `buttonClass`, `quietButtonClass`. |
+| `rc-input` | Input, textarea (grows), select (`inputClass`). `rc-select` is the same for a bare select. Set `aria-invalid="true"` for the error line and one nudge. |
+| `rc-check`, `rc-radio` | On the native `input`. Put it in a `label`. |
+| `rc-disclosure` | On `details`; write a normal `summary`. |
+| `rc-link` | `linkClass`. |
+| `rc-error` | The sentence under a field. |
+| `rc-reveal` | `<div className="rc-reveal" data-open={open}><div>...</div></div>`. One child; give it 4 px or more of inner room. |
+| `rc-arrive` | On each arriving item with `style={{ "--i": index }}`. Delay stops growing at the sixth. Do not use on first page load. |
+
+| Component | Use |
+| --- | --- |
+| `SubmitButton({ pending?, tone?, className?, ...button })` | Form button. `tone` is `main` (default), `quiet` or `danger`. Without `pending` it follows the enclosing `<form action>`. Do not swap its label while waiting. |
+| `CopyButton({ text, label = "Copy", tone?, className?, ...button })` | Quiet by default. |
+| `ConfirmStep({ label, title, detail, confirmLabel, pending?, onConfirm?, action?, children?, disabled?, className? })` | Delete, remove, leave. Renders its own form: do not nest it in a form. |
+| `Check({ on, size = 16 })` | Tick that draws when `on` turns true. |
+
 ## Files
 
 - `liquid-glass/` is the kit, copied verbatim from the project's design lab with its `LICENSE` (MIT). Do not edit it; ESLint skips it. Pin: `@ui-sdk/core` and `@ui-sdk/react` at exactly `0.1.0-beta.13`.

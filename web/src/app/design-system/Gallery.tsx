@@ -26,6 +26,7 @@ import {
   type SearchToken,
 } from "@/ui";
 import { ROOM_ICON_LABELS, type RoomIconKey } from "@/ui/room-identity";
+import { ControlsDemo } from "./ControlsDemo";
 import "./gallery.css";
 import { forceCssFallbackIfAsked } from "./fallback";
 
@@ -402,6 +403,10 @@ export function Gallery() {
 
         <Section id="identity" title="Room identity" note="24 line icons and 13 photos. A new room gets an icon from its name and a photo no other room on the floor has.">
           <IdentityDemo />
+        </Section>
+
+        <Section id="controls" title="Controls" note="Buttons, fields, choices and the small answers they give. Classes start with rc-.">
+          <ControlsDemo />
         </Section>
       </main>
     </MotionProvider>

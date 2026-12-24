@@ -22,7 +22,7 @@ async function open(page: Page, query = "") {
 test("the gallery renders every section without console errors", async ({ page }) => {
   const errors = watchErrors(page);
   await open(page);
-  for (const id of ["tokens", "buttons", "switcher", "search", "popover", "springy", "parts", "identity"]) {
+  for (const id of ["tokens", "buttons", "switcher", "search", "popover", "springy", "parts", "identity", "controls"]) {
     await expect(page.locator(`[data-section="${id}"]`)).toBeVisible();
   }
   // 24 icons and 13 photos in the identity section.
@@ -212,4 +212,86 @@ test("screenshots at 1440 and 390 (not committed)", async ({ page }, testInfo) =
     await page.keyboard.press("Escape");
   }
   testInfo.annotations.push({ type: "shots", description: "test-results/design-system/" });
+});
+
+const controls = (page: Page) => page.locator('[data-section="controls"]');
+const transformOf = (el: Element) => getComputedStyle(el).transform;
+
+test("pressing a button moves it, and not under reduced motion", async ({ page }) => {
+  await open(page);
+  const button = controls(page).getByRole("button", { name: "Save changes" });
+  await button.hover();
+  await page.mouse.down();
+  await expect.poll(() => button.evaluate(transformOf)).toContain("matrix(0.97");
+  await page.mouse.up();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  expect(await button.evaluate(transformOf)).toBe("none");
+  await page.mouse.up();
+});
+
+test("a focused field or button shows exactly one ring", async ({ page }) => {
+  await open(page);
+  const look = (el: Element) => {
+    const s = getComputedStyle(el);
+    return { outline: s.outlineStyle, shadow: s.boxShadow, border: s.borderTopColor, width: (el as HTMLElement).offsetWidth };
+  };
+  for (const field of [controls(page).getByLabel("Room name"), controls(page).locator("select")]) {
+    const rest = await field.evaluate(look);
+    await field.focus();
+    await expect.poll(() => field.evaluate(look)).toEqual({ outline: "none", shadow: "rgb(27, 25, 21) 0px 0px 0px 1px inset", border: "rgb(27, 25, 21)", width: rest.width });
+  }
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  const button = controls(page).getByRole("button", { name: "Save changes" });
+  await button.focus();
+  await expect.poll(() => button.evaluate(look)).toMatchObject({ outline: "solid", shadow: "none" });
+});
+
+test("CopyButton says Copied and keeps its width", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page);
+  const button = controls(page).getByRole("button", { name: "Copy link" });
+  await button.scrollIntoViewIfNeeded();
+  const before = (await button.boundingBox())!.width;
+  const id = await button.elementHandle();
+  await button.click();
+  await expect.poll(() => id!.evaluate((el) => el.getAttribute("data-state"))).toBe("done");
+  await expect(controls(page).getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await id!.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(Math.round(before));
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://example.test/invite");
+  await expect(button).toBeVisible({ timeout: 4000 });
+});
+
+test("a waiting button keeps its name and width and sends once", async ({ page }) => {
+  await open(page);
+  const button = controls(page).getByRole("button", { name: "Send the report" });
+  await button.scrollIntoViewIfNeeded();
+  const width = await button.evaluate((el) => (el as HTMLElement).offsetWidth);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await button.click({ force: true });
+  await expect(button.locator(".rc-spin")).toBeVisible();
+  expect(await button.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(width);
+  await expect(controls(page).getByText("Sent 1.")).toBeVisible();
+  await page.waitForTimeout(3000);
+  await expect(controls(page).getByText("Sent 1.")).toBeVisible();
+});
+
+test("a second step takes focus, closes on Escape and gives focus back", async ({ page }) => {
+  await open(page);
+  const opener = controls(page).getByRole("button", { name: "Delete room" });
+  await expect(controls(page).getByRole("button", { name: "Delete for good" })).toHaveCount(0);
+  await opener.click();
+  await expect(controls(page).getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await expect(opener).toHaveAttribute("aria-expanded", "false");
+  await expect(controls(page).getByRole("button", { name: "Delete for good" })).toHaveCount(0);
+  await opener.click();
+  await controls(page).getByRole("button", { name: "Delete for good" }).click();
+  await expect(controls(page).getByText("Confirmed 1")).toBeVisible();
 });

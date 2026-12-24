@@ -1,0 +1,620 @@
+/*
+ * The shared controls (rules: docs/ui-feel.md). Classes start with rc-.
+ * Looks live in @layer components, so a Tailwind utility (w-auto, mt-2) still wins.
+ * Focus rings are unlayered: they must beat the global :focus-visible outline.
+ */
+
+@layer components {
+  /* ---- Buttons: rc-btn (ink, one per form), rc-btn-quiet, rc-btn-danger. Use one of the three. ---- */
+  .rc-btn,
+  .rc-btn-quiet,
+  .rc-btn-danger {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid;
+    border-radius: var(--radius-control);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition:
+      transform var(--dur-open) var(--ease-spring),
+      background-color var(--dur-hover) var(--ease),
+      border-color var(--dur-hover) var(--ease),
+      color var(--dur-hover) var(--ease),
+      opacity var(--dur-hover) var(--ease);
+  }
+  .rc-btn {
+    min-height: 44px;
+    padding: 8px 18px;
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--sheet-card);
+    font-size: 16px;
+  }
+  .rc-btn-quiet,
+  .rc-btn-danger {
+    min-height: 32px;
+    padding: 4px 13px;
+    border-color: rgba(40, 32, 20, 0.26);
+    background: transparent;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .rc-btn-danger {
+    color: var(--attn);
+  }
+  /* Row actions are 32 px tall; a finger still gets 44. */
+  @media (pointer: coarse) {
+    .rc-btn-quiet::after,
+    .rc-btn-danger::after {
+      content: "";
+      position: absolute;
+      inset: -6px 0;
+    }
+  }
+  .rc-btn:active:not(:disabled, [aria-disabled="true"]),
+  .rc-btn-quiet:active:not(:disabled, [aria-disabled="true"]),
+  .rc-btn-danger:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press), var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-hover);
+    transition-timing-function: var(--ease);
+  }
+  @media (hover: hover) {
+    .rc-btn:hover:not(:disabled, [aria-disabled="true"]) {
+      border-color: color-mix(in srgb, var(--ink) 84%, white);
+      background: color-mix(in srgb, var(--ink) 84%, white);
+    }
+    .rc-btn-quiet:hover:not(:disabled, [aria-disabled="true"]),
+    .rc-btn-danger:hover:not(:disabled, [aria-disabled="true"]) {
+      border-color: rgba(40, 32, 20, 0.45);
+      background: rgba(40, 32, 20, 0.06);
+    }
+  }
+  :is(.rc-btn, .rc-btn-quiet, .rc-btn-danger):is(:disabled, [aria-disabled="true"]):not([data-pending]) {
+    opacity: 0.55;
+    cursor: default;
+  }
+  :is(.rc-btn, .rc-btn-quiet, .rc-btn-danger)[data-pending] {
+    cursor: progress;
+  }
+
+  /* Waiting: the label keeps its place (and its name) under the spinner. */
+  .rc-btn-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity var(--dur-hover) var(--ease);
+  }
+  [data-slow] > .rc-btn-label {
+    opacity: 0;
+  }
+  .rc-spin {
+    position: absolute;
+    top: calc(50% - 8px);
+    left: calc(50% - 8px);
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: rc-spin 700ms linear infinite;
+  }
+
+  /* ---- Fields: rc-input (input, textarea, select) ---- */
+  .rc-input,
+  .rc-select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid rgba(40, 32, 20, 0.52); /* 3.3:1 on white */
+    border-radius: var(--radius-control);
+    background-color: var(--sheet-card);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 400; /* never the bold of the label around it */
+    line-height: 1.5;
+    transition:
+      border-color var(--dur-hover) var(--ease),
+      box-shadow var(--dur-hover) var(--ease);
+  }
+  .rc-input::placeholder {
+    color: var(--muted);
+  }
+  .rc-input:disabled,
+  .rc-select:disabled {
+    background-color: var(--sheet);
+    color: var(--muted);
+    cursor: default;
+  }
+  @media (hover: hover) {
+    :is(.rc-input, .rc-select):hover:not(:disabled, :focus, [aria-invalid="true"]) {
+      border-color: rgba(40, 32, 20, 0.78);
+    }
+  }
+  textarea.rc-input {
+    field-sizing: content;
+    min-height: 84px;
+    max-height: 320px;
+    resize: none;
+  }
+  @supports not (field-sizing: content) {
+    textarea.rc-input {
+      resize: vertical;
+    }
+  }
+
+  /* Select: the native control with our chevron (stroke is --muted). */
+  select.rc-input:not([multiple]),
+  select.rc-select:not([multiple]) {
+    appearance: none;
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2358513f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+    background-position: right 13px center;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  /* ---- Checkbox and radio: the native input, drawn ---- */
+  .rc-check,
+  .rc-radio {
+    appearance: none;
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1px solid rgba(40, 32, 20, 0.52);
+    border-radius: 5px;
+    background: var(--sheet-card);
+    vertical-align: -3px;
+    cursor: pointer;
+    transition:
+      transform var(--dur-open) var(--ease-spring),
+      background-color var(--dur-hover) var(--ease),
+      border-color var(--dur-hover) var(--ease);
+  }
+  .rc-radio {
+    border-radius: 50%;
+  }
+  .rc-check:checked,
+  .rc-radio:checked {
+    border-color: var(--ink);
+  }
+  .rc-check:checked {
+    background: var(--ink);
+  }
+  /* The tick is two strokes that grow one after the other: down, then up. */
+  .rc-check::before,
+  .rc-check::after {
+    content: "";
+    position: absolute;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--sheet-card);
+    opacity: 0;
+    transform-origin: 1px 50%;
+    transition:
+      transform var(--dur-close) var(--ease),
+      opacity var(--dur-close) var(--ease);
+  }
+  .rc-check::before {
+    left: 2.5px;
+    top: 7px;
+    width: 6px;
+    transform: rotate(45deg) scaleX(0);
+  }
+  .rc-check::after {
+    left: 5.8px;
+    top: 10.2px;
+    width: 10.5px;
+    transform: rotate(-47deg) scaleX(0);
+  }
+  .rc-check:checked::before {
+    opacity: 1;
+    transform: rotate(45deg) scaleX(1);
+    transition-duration: var(--dur-press);
+  }
+  .rc-check:checked::after {
+    opacity: 1;
+    transform: rotate(-47deg) scaleX(1);
+    transition-duration: var(--dur-hover);
+    transition-delay: var(--dur-press);
+  }
+  .rc-radio::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0;
+    transform: scale(0.3);
+    transition:
+      transform var(--dur-open) var(--ease-spring),
+      opacity var(--dur-hover) var(--ease);
+  }
+  .rc-radio:checked::before {
+    opacity: 1;
+    transform: none;
+  }
+  /* Firefox draws no pseudo-elements on inputs. */
+  @supports (-moz-appearance: none) {
+    .rc-check:checked {
+      background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5'/%3E%3C/svg%3E") center no-repeat;
+    }
+    .rc-radio:checked {
+      box-shadow: inset 0 0 0 3px var(--sheet-card);
+      background: var(--ink);
+    }
+  }
+  .rc-check:active:not(:disabled),
+  .rc-radio:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
+  }
+  @media (hover: hover) {
+    .rc-check:hover:not(:disabled, :checked),
+    .rc-radio:hover:not(:disabled, :checked) {
+      border-color: var(--ink);
+    }
+  }
+  .rc-check:disabled,
+  .rc-radio:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* ---- Link ---- */
+  .rc-link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: rgba(40, 32, 20, 0.35);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--dur-hover) var(--ease);
+  }
+  @media (hover: hover) {
+    .rc-link:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* ---- Disclosure: <details class="rc-disclosure"><summary>..</summary>..</details> ---- */
+  .rc-disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .rc-disclosure > summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 32px;
+    list-style: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .rc-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .rc-disclosure > summary::before {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 7px;
+    height: 7px;
+    margin: 0 2px;
+    border: solid var(--muted);
+    border-width: 1.6px 1.6px 0 0;
+    transform: rotate(45deg);
+    transition: transform var(--dur-close) var(--ease);
+  }
+  .rc-disclosure[open] > summary::before {
+    transform: rotate(135deg);
+    transition-duration: var(--dur-open);
+  }
+  .rc-disclosure::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height var(--dur-close) var(--ease),
+      opacity var(--dur-close) var(--ease),
+      content-visibility var(--dur-close) allow-discrete;
+  }
+  .rc-disclosure[open]::details-content {
+    height: auto;
+    opacity: 1;
+    transition-duration: var(--dur-open);
+  }
+
+  /* ---- Error sentence under a field ---- */
+  .rc-error {
+    margin: 4px 0 0;
+    color: var(--attn);
+    font-size: 14px;
+    font-weight: 600;
+    animation: rc-fade var(--dur-open) var(--ease) backwards;
+  }
+  :is(.rc-input, .rc-select, .rc-check, .rc-radio)[aria-invalid="true"] {
+    border-color: var(--attn);
+    animation: rc-nudge var(--dur-open) var(--ease);
+  }
+
+  /* ---- Reveal: <div class="rc-reveal" data-open={open}><div>..</div></div> ---- */
+  .rc-reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--dur-close) var(--ease),
+      visibility 0s linear var(--dur-close);
+  }
+  .rc-reveal > * {
+    min-height: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px; /* room for focus rings */
+    opacity: 0;
+    transition: opacity var(--dur-close) var(--ease);
+  }
+  .rc-reveal[data-open]:not([data-open="false"]) {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows var(--dur-open) var(--ease),
+      visibility 0s;
+  }
+  .rc-reveal[data-open]:not([data-open="false"]) > * {
+    opacity: 1;
+    transition-duration: var(--dur-open);
+  }
+
+  /* ---- List arrival: put --i (0, 1, 2...) on each item ---- */
+  .rc-arrive {
+    animation: rc-arrive var(--dur-open) var(--ease) backwards;
+    animation-delay: calc(min(var(--i, 0), 5) * 30ms);
+  }
+
+  /* ---- Check: the drawn tick from <Check on /> ---- */
+  .rc-tick {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transition: opacity var(--dur-close) var(--ease);
+  }
+  .rc-tick[data-on] {
+    opacity: 1;
+  }
+  .rc-tick[data-draw] path {
+    stroke-dasharray: 1 1;
+    animation: rc-draw var(--dur-open) var(--ease) backwards;
+  }
+
+  /* ---- CopyButton: both labels share one cell, so the width never changes ---- */
+  .rc-swap {
+    display: inline-grid;
+    justify-items: center;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .rc-swap > * {
+    grid-area: 1 / 1;
+  }
+  .rc-swap-size {
+    display: inline-grid;
+    visibility: hidden;
+  }
+  .rc-swap-size::before,
+  .rc-swap-size::after {
+    grid-area: 1 / 1;
+    content: attr(data-a);
+  }
+  .rc-swap-size::after {
+    content: attr(data-b);
+    padding-left: 22px; /* the tick */
+  }
+  .rc-swap-now,
+  .rc-swap-out {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rc-swap-now[data-fresh] {
+    animation: rc-fade var(--dur-open) var(--ease) backwards;
+  }
+  .rc-swap-out {
+    opacity: 0;
+    animation: rc-fade-out var(--dur-close) var(--ease) backwards;
+  }
+  .rc-swap-out::before {
+    content: attr(data-label);
+  }
+  .rc-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---- ConfirmStep ---- */
+  .rc-confirm {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .rc-confirm > .rc-reveal {
+    align-self: stretch;
+  }
+  .rc-confirm-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-form);
+    background: var(--sheet-card);
+    color: var(--ink);
+    font-size: 14px;
+    text-align: left;
+  }
+  .rc-confirm-box p {
+    margin: 0;
+  }
+  .rc-confirm-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .rc-confirm-detail {
+    color: var(--muted);
+  }
+  .rc-confirm-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  @keyframes rc-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes rc-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes rc-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rc-fade-out {
+    from {
+      opacity: 1;
+    }
+  }
+  @keyframes rc-nudge {
+    40% {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes rc-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes rc-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  /* Reduced motion: fades only. */
+  @media (prefers-reduced-motion: reduce) {
+    :is(.rc-btn, .rc-btn-quiet, .rc-btn-danger, .rc-check, .rc-radio):active:not(:disabled, [aria-disabled="true"]) {
+      transform: none;
+    }
+    .rc-spin {
+      border-top-color: currentColor;
+      animation: rc-pulse 1.2s ease-in-out infinite;
+    }
+    .rc-check::before,
+    .rc-check::after,
+    .rc-radio::before {
+      transition-property: opacity;
+      transition-delay: 0s;
+    }
+    .rc-radio::before {
+      transform: none;
+    }
+    .rc-check::before {
+      transform: rotate(45deg);
+    }
+    .rc-check::after {
+      transform: rotate(-47deg);
+    }
+    .rc-disclosure > summary::before {
+      transition: none;
+    }
+    .rc-disclosure::details-content {
+      height: auto;
+      transition:
+        opacity var(--dur-close) var(--ease),
+        content-visibility var(--dur-close) allow-discrete;
+    }
+    :is(.rc-input, .rc-select, .rc-check, .rc-radio)[aria-invalid="true"] {
+      animation: none;
+    }
+    .rc-reveal,
+    .rc-reveal[data-open]:not([data-open="false"]) {
+      transition-property: visibility;
+    }
+    .rc-arrive {
+      animation-name: rc-fade;
+    }
+    .rc-tick[data-draw] path {
+      animation: none;
+    }
+  }
+}
+
+/* ---- One focus ring ---- */
+:is(.rc-btn, .rc-btn-quiet, .rc-btn-danger, .rc-check, .rc-radio):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.rc-disclosure > summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* On a field the border itself becomes the 2 px ring: border plus 1 px inside, so nothing shifts. */
+.rc-input:focus,
+.rc-input:focus-visible,
+.rc-select:focus,
+.rc-select:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.rc-input[aria-invalid="true"]:focus,
+.rc-select[aria-invalid="true"]:focus {
+  border-color: var(--attn);
+  box-shadow: inset 0 0 0 1px var(--attn);
+}
+@media (forced-colors: active) {
+  .rc-input:focus,
+  .rc-select:focus {
+    outline: 2px solid Highlight;
+  }
+}
+/* A field grows with its text, so no drag handle even where a screen's own CSS asks for one. */
+@supports (field-sizing: content) {
+  textarea.rc-input:is(textarea) {
+    resize: none;
+  }
+}

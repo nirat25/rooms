@@ -14,6 +14,11 @@ export const MAX_DEFORM = 0.06;
 export const PANEL_MORPH_MS = 420;
 export const PANEL_FADE_MS = 160;
 
+/** JavaScript timings of the controls; DUR_CLOSE_MS mirrors --dur-close. */
+export const DUR_CLOSE_MS = 140;
+export const SPINNER_AFTER_MS = 400;
+export const COPIED_MS = 1600;
+
 export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));

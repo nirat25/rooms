@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../ui/controls.css";
 
 /*
  * Rooms design tokens (round 8f of the approved glass room design).
@@ -60,6 +61,14 @@
   --spring-damping: 26;
   --dur-panel: 420ms;
   --dur-fade: 160ms;
+  --dur-press: 90ms;
+  --dur-hover: 140ms;
+  --dur-open: 220ms;
+  --dur-close: 140ms;
+
+  /* Nested radii: sheet 24, card or form 14, field and button 10 */
+  --radius-form: 14px;
+  --radius-control: 10px;
 
   /* Existing page names, kept so current pages follow the tokens */
   --background: #fafaf9;

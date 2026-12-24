@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 
-export const inputClass =
-  "block w-full rounded-md border border-stone-400 bg-transparent px-3 py-2 text-base dark:border-stone-500";
-export const buttonClass =
-  "inline-flex items-center justify-center rounded-md border border-foreground bg-foreground px-4 py-2 text-base font-medium text-background disabled:opacity-60";
-export const quietButtonClass =
-  "inline-flex items-center justify-center rounded-md border border-stone-400 px-3 py-1.5 text-sm dark:border-stone-500";
-export const linkClass = "underline underline-offset-2";
+// The looks live in src/ui/controls.css.
+export const inputClass = "rc-input";
+export const buttonClass = "rc-btn";
+export const quietButtonClass = "rc-btn-quiet";
+export const linkClass = "rc-link";
 
 export function Field({
   label,

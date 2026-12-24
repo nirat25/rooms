@@ -2,13 +2,13 @@
 
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { FormState } from "@/server/actions";
-import { buttonClass } from "./ui";
+import { SubmitButton } from "@/ui/controls";
 
 export function Messages({ state }: { state: FormState }) {
   return (
     <>
       {state.error ? (
-        <p role="alert" className="text-base font-medium text-red-700 dark:text-red-300">
+        <p role="alert" className="rc-error">
           {state.error}
         </p>
       ) : null}
@@ -42,9 +42,7 @@ export function ActionForm({
     <form ref={ref} action={formAction} className={className}>
       {children}
       <Messages state={state} />
-      <button type="submit" disabled={pending} className={buttonClass}>
-        {pending ? "Working…" : submitLabel}
-      </button>
+      <SubmitButton pending={pending}>{submitLabel}</SubmitButton>
     </form>
   );
 }

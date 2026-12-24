@@ -222,3 +222,56 @@
   font-weight: 600;
   background: var(--sheet);
 }
+
+/* Controls */
+.ds-ctl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.ds-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-form);
+  background: var(--sheet);
+}
+.ds-card h3 {
+  margin: 0;
+  font-size: var(--t-item);
+}
+.ds-card > label:not(.ds-check),
+.ds-card > .rc-confirm,
+.ds-card > .rc-reveal,
+.ds-card > .rc-disclosure,
+.ds-list {
+  align-self: stretch;
+}
+.ds-card > label:not(.ds-check) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ds-card .ds-row {
+  margin: 0;
+}
+.ds-block {
+  display: block;
+}
+.ds-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-list li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}

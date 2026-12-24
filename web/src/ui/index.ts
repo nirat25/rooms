@@ -11,3 +11,4 @@ export { Panel, type PanelProps } from "./panel";
 export { Disc, DiscStack, StatusMark, DecisionGlyph, AuthorTag, initialsOf, personTone, type AuthorLike } from "./parts";
 export * from "./icons";
 export * from "./room-identity";
+export { SubmitButton, CopyButton, ConfirmStep, Check, type SubmitButtonProps, type CopyButtonProps, type ConfirmStepProps, type ControlTone } from "./controls";
