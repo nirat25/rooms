@@ -107,3 +107,41 @@
 .docs-table tbody tr:last-child > * {
   border-bottom: 0;
 }
+.docs-table {
+  overflow-wrap: normal;
+}
+.docs-table tbody th {
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  /* The line gets the full width, so an address breaks as little as possible; Copy goes below it. */
+  .docs-code {
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 12px;
+  }
+  .docs-code pre {
+    align-self: stretch;
+  }
+  /* One setting per block: no sideways scrolling to reach what it does. */
+  .docs-table thead {
+    display: none;
+  }
+  .docs-table :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .docs-table tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .docs-table tbody tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .docs-table td[data-required]::before {
+    content: "Required: ";
+  }
+  .docs-table td[data-required] {
+    color: var(--muted);
+  }
+}

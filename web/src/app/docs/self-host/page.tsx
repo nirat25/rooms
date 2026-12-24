@@ -61,7 +61,7 @@ export default function SelfHostPage() {
                   <th scope="row">
                     {e.name}
                   </th>
-                  <td>{e.required}</td>
+                  <td data-required={e.required}>{e.required}</td>
                   <td>{e.does}</td>
                 </tr>
               ))}
