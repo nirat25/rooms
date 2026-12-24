@@ -15,6 +15,21 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+/* The title keeps its own line; the header buttons move under it when both do not fit. */
+.cn-root .rm-phead {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.cn-root .rm-phead-l {
+  max-width: 100%;
+}
+.cn-root .rm-phead h2 {
+  white-space: normal;
+  text-wrap: balance;
+}
+.cn-root .rm-phead > div:last-child:not(:only-child) {
+  flex-wrap: wrap;
+}
 .cn-sheet {
   padding: 4px 26px 32px;
 }
@@ -78,22 +93,21 @@
   margin: 4px 0 8px;
 }
 
+/* Copy sits beside the text, or under it when the line is narrow: it never covers a character. */
 .cn-code-row {
-  position: relative;
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
 }
 .cn-code-row .cn-copy {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  height: 30px;
-  background: var(--sheet);
+  flex: none;
 }
 .cn-code {
-  flex: 1;
+  flex: 1 1 260px;
   min-width: 0;
   margin: 0;
-  padding: 12px 84px 12px 14px;
+  padding: 12px 14px;
   border-radius: 12px;
   background: var(--sheet-card);
   border: 1px solid var(--line);
@@ -110,13 +124,13 @@
   }
 }
 
+.cn-code-row.cn-address {
+  align-items: center;
+}
 .cn-address .cn-code {
   font-size: 15px;
-  padding: 14px 92px 14px 16px;
-}
-.cn-code-row.cn-address .cn-copy {
-  top: 50%;
-  transform: translateY(-50%);
+  padding: 14px 16px;
+  overflow-wrap: break-word; /* the address breaks at its slashes (wbr) */
 }
 .cn-steps {
   margin: 0 0 12px;
@@ -190,3 +204,23 @@
 
 @media (max-width: 640px) { .cn-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .cn-choice, .cn-choice:active { transform: none; transition: none; } }
+
+/* Connected AIs: name and state on the left, Disconnect stays at the right; its second step takes the row below. */
+.cn-ais { margin: 8px 0; padding: 0; list-style: none; }
+.cn-ais li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.cn-ais li:first-child { border-top: 0; }
+.cn-ais li > .rc-confirm { display: contents; }
+.cn-ais li > .rc-confirm > button { grid-column: 2; grid-row: 1; justify-self: end; }
+.cn-ais li > .rc-confirm > .rc-reveal { grid-column: 1 / -1; }
+.cn-ai-name { margin: 0; font-size: 17px; font-weight: 600; }
+.cn-ai-state { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.cn-ais li[data-off] .cn-ai-name { color: var(--muted); }
+.cn-fold h3 { margin: 12px 0 0; font-size: var(--t-item); font-weight: 600; }
+
+/* The team name is the way back, so these pages keep it on a phone. */
+@media (max-width: 639px) {
+  .cn-root .rs-crumb-team,
+  .cn-root .rs-crumb-sl {
+    display: inline;
+  }
+}

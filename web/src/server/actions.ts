@@ -439,7 +439,7 @@ export async function completeTaskAction(_prev: FormState, fd: FormData): Promis
 }
 
 /** `body`, optional `on` (an item id to reply to) and `to` (a person id). */
-export async function postMessageAction(_prev: FormState, fd: FormData): Promise<FormState> {
+export async function postMessageAction(_prev: FormState, fd: FormData): Promise<FormState & { id?: string }> {
   return viewWrite(fd, (w) =>
     view.postMessage(w, { body: String(fd.get("body") ?? ""), ...(text(fd, "on") ? { on: text(fd, "on") } : {}), ...(text(fd, "to") ? { to: text(fd, "to") } : {}) }),
   );

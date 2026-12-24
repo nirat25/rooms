@@ -125,7 +125,7 @@ export async function completeTask(w: RoomWrite, itemId: string, now?: () => str
 }
 
 /** Post a message. `on` is an item id to reply to or comment on. `to` is a person id (a member of this room). */
-export async function postMessage(w: RoomWrite, input: { body: string; on?: string; to?: string }, now?: () => string): Promise<Outcome> {
+export async function postMessage(w: RoomWrite, input: { body: string; on?: string; to?: string }, now?: () => string): Promise<Outcome & { id?: string }> {
   const body = input.body.trim();
   if (!body) return { error: "Write something to post." };
   if (input.on) {
@@ -139,7 +139,7 @@ export async function postMessage(w: RoomWrite, input: { body: string; on?: stri
     ...(input.on ? { parentId: input.on } : {}),
     ...(input.to ? { to: { personId: input.to } } : {}),
   });
-  return r.ok ? { ok: "Posted." } : fail(r);
+  return r.ok ? { ok: "Posted.", id: r.value.item.id } : fail(r);
 }
 
 /** A person opens a task. Core validates the lengths. */

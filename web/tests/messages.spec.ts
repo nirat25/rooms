@@ -415,7 +415,23 @@ test("messages: a sent line rises at once, keeps its text when sending fails, an
   await expect(mine).toContainText("Ship the pricing page on Friday");
   await expect(box).toHaveValue("");
   await expect(box).toBeFocused();
+  // The failed line is whole above the field, also after the field grows.
+  const hidden = async () => {
+    const button = (await mine.getByRole("button", { name: "Try again" }).boundingBox())!;
+    const field = (await page.locator(".mv-composer").boundingBox())!;
+    return button.y + button.height - field.y;
+  };
+  await expect.poll(hidden).toBeLessThanOrEqual(0);
+  await box.fill("one\ntwo\nthree\nfour");
+  await expect.poll(hidden).toBeLessThanOrEqual(0);
+  await box.fill("");
   await shot(page, "send-failed");
+  const search = page.getByRole("searchbox", { name: "Search messages" });
+  await search.fill("nothing like this");
+  await expect(mine).toHaveCount(0);
+  await search.fill("");
+  await expect(mine).toHaveCount(1);
+  await expect.poll(() => rows(page).count()).toBeGreaterThan(10); // the list is back before going on
 
   mode = "hold";
   await mine.getByRole("button", { name: "Try again" }).click();
@@ -453,4 +469,15 @@ test("messages: a sent line rises at once, keeps its text when sending fails, an
   await expect(rows(page).last()).toContainText("Legal signed off");
   await expect(rows(page).last()).toBeInViewport();
   await expect(down).toHaveCount(0);
+
+  // The server trims the text and shows the mention and the item its own way: still one line.
+  mode = "pass";
+  const task = await commands.postItem({ store, now: () => new Date().toISOString() }, room.id, { personId: dev.personId, agentId: null }, { kind: "task", title: "Check the numbers" });
+  expect(task.ok).toBe(true);
+  await box.fill("@Sam please check T-1 before the launch   ");
+  await box.press("Enter");
+  const line = page.locator(".mv-body", { hasText: "before the launch" });
+  await expect(line).toHaveCount(1);
+  await expect(mine).toHaveCount(0);
+  await expect(line).toHaveCount(1);
 });

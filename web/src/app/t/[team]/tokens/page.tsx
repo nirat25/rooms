@@ -1,11 +1,12 @@
+import "@/components/shell/shell.css";
+import "@/components/connect/connect.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TokenForm } from "@/components/TokenForm";
-import { Page, Section, linkClass } from "@/components/ui";
 import { VENDOR_LABELS, agentMeta, agentName, shortDate } from "@/lib/mcp-config";
 import { loadTeamAccess } from "@/server/access";
 import { revokeTokenAction } from "@/server/actions";
-import { ConfirmStep } from "@/ui";
+import { ConfirmStep, Panel } from "@/ui";
 
 export default async function TokensPage({ params }: { params: Promise<{ team: string }> }) {
   const { team: teamSlug } = await params;
@@ -15,25 +16,41 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
   const agents = (await store.listAgents({ personId: person.id, teamId: team.id })).sort((a, b) => (a.id < b.id ? 1 : -1));
 
   return (
-    <Page title="Your connected AIs">
-      <p>
-        <Link href={`/t/${team.slug}`} className={linkClass}>
-          Back to {team.name}
-        </Link>
-      </p>
+    <main className="rs-root cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
+      <header className="rs-top">
+        <div className="rs-left">
+          <h1 className="rs-crumb">
+            <span className="rs-crumb-t">
+              <Link href={`/t/${team.slug}`} className="rs-crumb-team rs-crumb-link">
+                {team.name}
+              </Link>
+              <span className="rs-crumb-sl" aria-hidden="true">
+                /
+              </span>
+              <span className="rs-crumb-room">Connected AIs</span>
+            </span>
+          </h1>
+        </div>
+      </header>
 
-      <p>
-        <Link href={`/t/${team.slug}/connect`} className={linkClass}>
-          Connect another AI
-        </Link>{" "}
-        walks you through the setup step by step.
-      </p>
-
-      <Section title="Connected apps">
-        {agents.length === 0 ? (
-          <p className="text-muted">Nothing connected yet. Connect an AI and it appears here.</p>
-        ) : (
-          <ul className="divide-y divide-[var(--line)]">
+      <div className="rs-stage">
+        <Panel
+          viewKey="tokens"
+          width="var(--pw-connect)"
+          height="100%"
+          fade
+          title="Your connected AIs"
+          actions={
+            <Link href={`/t/${team.slug}/connect`} className="rm-act">
+              Connect another AI
+            </Link>
+          }
+        >
+          <article className="cn-sheet" aria-label="Your connected AIs">
+            {agents.length === 0 ? (
+              <p className="cn-lede">Nothing connected yet. Connect an AI and it appears here.</p>
+            ) : (
+              <ul className="cn-ais">
             {agents.map((a) => {
               const m = agentMeta(a);
               const name = agentName(a);
@@ -45,15 +62,13 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
                 ? `disconnected ${shortDate(a.revokedAt)}`
                 : `${m.source === "oauth" ? "connected" : "created"}${when ? ` ${when}` : ""} · ${m.lastUsedAt ? `Used ${shortDate(m.lastUsedAt)}` : "Not used yet"}`);
               return (
-                <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-3">
-                  <div className="min-w-0 [overflow-wrap:anywhere]">
-                    <p className={`text-[17px] font-semibold ${a.revokedAt ? "text-muted" : ""}`}>{name}</p>
-                    <p className="text-sm text-muted">{state}</p>
+                <li key={a.id} data-off={a.revokedAt ? "" : undefined}>
+                  <div className="min-w-0">
+                    <p className="cn-ai-name">{name}</p>
+                    <p className="cn-ai-state">{state}</p>
                   </div>
                   {a.revokedAt ? null : (
-                    // Open, the question takes the whole row under the name.
                     <ConfirmStep
-                      className="has-[[aria-expanded=true]]:col-span-2"
                       label={
                         <>
                           Disconnect<span className="rc-sr"> {name}</span>
@@ -71,14 +86,18 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
                 </li>
               );
             })}
-          </ul>
-        )}
-      </Section>
+              </ul>
+            )}
 
-      <Section title="Create a token (for developers)">
-        <p className="text-muted">One token per AI per machine. It acts as you, in {team.name} only.</p>
-        <TokenForm team={team.slug} />
-      </Section>
-    </Page>
+            <details className="rc-disclosure cn-fold" data-testid="dev-fold">
+              <summary>For developers</summary>
+              <h3>Create a token</h3>
+              <p className="cn-quiet">One token per AI per machine. It acts as you, in {team.name} only.</p>
+              <TokenForm team={team.slug} />
+            </details>
+          </article>
+        </Panel>
+      </div>
+    </main>
   );
 }

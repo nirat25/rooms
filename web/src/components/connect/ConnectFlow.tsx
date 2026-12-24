@@ -3,7 +3,7 @@
 import "../shell/shell.css";
 import "./connect.css";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { Fragment, useActionState, useEffect, useState } from "react";
 import { Check, CopyButton, Panel, SubmitButton } from "@/ui";
 import type { FormState } from "@/server/actions";
 import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/status";
@@ -324,7 +324,12 @@ export function ConnectFlow({
             </h2>
             <div className="cn-code-row cn-address">
               <code className="cn-code" data-testid="address">
-                {address}
+                {address.match(/[^/]*\/*/g)?.map((part, i) => (
+                  <Fragment key={i}>
+                    {part}
+                    <wbr />
+                  </Fragment>
+                ))}
               </code>
               <CopyButton className="cn-copy" text={address} aria-label="Copy address" />
             </div>

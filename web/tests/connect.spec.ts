@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type BrowserContext, type Page, type Locator } from "@playwright/test";
 import { createRoom, createTeam, signUp, uid } from "./helpers";
 
 const SHOTS = process.env.CONNECT_SHOTS === "1";
@@ -112,6 +112,7 @@ test("the Connected check turns on when an AI appears", async ({ browser }) => {
   // Another tab creates an agent through the developer form; the first page was open before it existed.
   const other = await ctx.newPage();
   await other.goto(`/t/${team}/tokens`);
+  await other.getByText("For developers").click();
   await other.getByLabel("Vendor").selectOption("chatgpt");
   await other.getByLabel("Machine").fill("Maya's phone");
   await other.getByRole("button", { name: "Create token" }).click();
@@ -136,6 +137,7 @@ test("fallbacks: a room link and a room brief", async ({ browser, request }) => 
 
   // A token, to put an open task in the room.
   await page.goto(`/t/${team}/tokens`);
+  await page.getByText("For developers").click();
   await page.getByLabel("Vendor").selectOption("claude-code");
   await page.getByLabel("Machine").fill("maya-box");
   await page.getByRole("button", { name: "Create token" }).click();
@@ -227,4 +229,35 @@ test("developer path: token shown once with config; listed with Disconnect; disc
   await expect(row).toContainText("disconnected");
   expect((await rpc(request, tokens["Claude Code"], "tools/list")).status).toBe(401);
   await ctx.close();
+});
+
+test("connect: nothing overlaps in the header or over the copied text, and Disconnect keeps its place", async ({ page }) => {
+  const id = uid();
+  await signUp(page, "Sam Owner", `sam-${id}@example.com`);
+  const team = await createTeam(page, `Team ${id}`);
+  const apart = async (a: Locator, b: Locator) => {
+    const [x, y] = [(await a.boundingBox())!, (await b.boundingBox())!];
+    return x.x + x.width <= y.x + 0.5 || y.x + y.width <= x.x + 0.5 || x.y + x.height <= y.y + 0.5 || y.y + y.height <= x.y + 0.5;
+  };
+  await page.goto(`/t/${team}/connect`);
+  const title = page.getByRole("heading", { name: "Connect your AI in 3 steps" });
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const link of ["Help videos", "Your connected AIs"]) expect(await apart(title, page.getByRole("link", { name: link }))).toBe(true);
+    expect(await apart(page.getByTestId("address"), page.getByRole("button", { name: "Copy address" }))).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/t/${team}/tokens`);
+  await expect(page.locator(".rs-crumb").getByRole("link")).toBeVisible();
+  await page.getByText("For developers").click();
+  await page.getByLabel("Vendor").selectOption("cursor");
+  await page.getByLabel("Machine").fill("laptop");
+  await page.getByRole("button", { name: "Create token" }).click();
+  const opener = page.getByRole("button", { name: "Disconnect Cursor on laptop" });
+  const before = (await opener.boundingBox())!;
+  await opener.click();
+  await expect(page.getByRole("button", { name: "Disconnect this AI" })).toBeVisible();
+  const after = (await opener.boundingBox())!;
+  expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
 });

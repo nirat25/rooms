@@ -384,7 +384,7 @@ describe("buildMessages and postMessage", () => {
     const { store, s } = await setup();
     const d = await decision(s);
     const dev = await writer(store, s, "dev");
-    expect(await view.postMessage(dev, { body: "  I have a concern  ", on: d, to: s.sam.id })).toEqual({ ok: "Posted." });
+    expect(await view.postMessage(dev, { body: "  I have a concern  ", on: d, to: s.sam.id })).toEqual({ ok: "Posted.", id: expect.any(String) });
     const msg = (await store.listItems("room_launch")).find((i) => i.kind === "message")!;
     expect(msg).toMatchObject({ body: "I have a concern", parentId: d, to: { personId: s.sam.id }, author: { personId: s.dev.id, agentId: null } });
     expect((await view.postMessage(dev, { body: "   " })).error).toBe("Write something to post.");

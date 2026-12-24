@@ -100,14 +100,18 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.mv-name .rm-author {
-  flex: none;
+/* A long name gives way, so the AI that wrote the line always shows. */
+.mv-name .rm-author,
+.mv-name .rm-author-n {
+  min-width: 0;
 }
 .mv-name .rm-author-n {
   flex-wrap: nowrap;
 }
 .mv-name .rm-author-n b {
-  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 700;
 }
 /* The search field sits on the panel: flat, with no shadow of its own at rest. */

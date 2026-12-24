@@ -145,8 +145,8 @@ function Feed({ data }: { data: MessagesData }) {
 
   const boxKey = `${roomKey}|${data.viewer.personId}`;
   const outbox = useSyncExternalStore(watch, () => outboxes.get(boxKey) ?? NONE, () => NONE);
-  const done = arrived(outbox, page.entries, data.viewer.personId);
-  const waiting = outbox.filter((s) => !done.has(s.id));
+  const listed = new Set(page.entries.map((e) => e.id));
+  const waiting = outbox.filter((s) => !(s.itemId && listed.has(s.itemId)));
   const [below, setBelow] = useState(false);
 
   const scroller = useCallback(() => root.current?.closest<HTMLElement>(".rm-scroll") ?? null, []);
@@ -282,6 +282,19 @@ function Feed({ data }: { data: MessagesData }) {
     };
   }, [scroller, roomKey]);
 
+  // A failed line or a longer draft changes the height: a reader at the foot stays there, so nothing hides behind the field.
+  useEffect(() => {
+    const sc = scroller();
+    if (!sc || !mounted) return;
+    const watcher = new ResizeObserver(() => {
+      if (!nearBottom.current) return;
+      snapToBottom(sc);
+      updateDays(sc);
+    });
+    for (const n of root.current?.querySelectorAll(".mv-feed, .mv-composer") ?? []) watcher.observe(n);
+    return () => watcher.disconnect();
+  }, [scroller, mounted]);
+
   const reset = () => {
     setBelow(false);
     setQ("");
@@ -291,9 +304,10 @@ function Feed({ data }: { data: MessagesData }) {
 
   // Forget a send once its real entry is in the list.
   useEffect(() => {
-    const gone = arrived(outbox, page.entries, data.viewer.personId);
-    if (gone.size) setOutbox(boxKey, (l) => l.filter((s) => !gone.has(s.id)));
-  }, [outbox, page, boxKey, data.viewer.personId]);
+    const listed = new Set(page.entries.map((e) => e.id));
+    const done = (s: Sending) => s.itemId !== undefined && listed.has(s.itemId);
+    if (outbox.some(done)) setOutbox(boxKey, (l) => l.filter((s) => !done(s)));
+  }, [outbox, page, boxKey]);
 
   // A line of your own rises at the foot of the list: go to it.
   const mine = useRef(false);
@@ -311,13 +325,15 @@ function Feed({ data }: { data: MessagesData }) {
     fd.set("team", data.team.slug);
     fd.set("room", data.room.slug);
     fd.set("body", item.text);
+    let itemId: string | undefined;
     try {
       const r = await postMessageAction({}, fd);
       if (r.error) return set({ status: "failed", error: r.error });
+      itemId = r.id;
     } catch {
       return set({ status: "failed", error: "Could not reach the server." });
     }
-    set({ status: "sent" });
+    set({ status: "sent", itemId });
     const fresh = await fetchMessagesAction(data.team.slug, data.room.slug, {}).catch(() => null);
     if (fresh) {
       intent.current = nearBottom.current ? "bottom" : "none";
@@ -334,7 +350,6 @@ function Feed({ data }: { data: MessagesData }) {
       text,
       at: new Date().toISOString(),
       status: "sending",
-      known: new Set(page.entries.map((e) => e.id)),
     };
     reset();
     mine.current = true;
@@ -363,7 +378,8 @@ function Feed({ data }: { data: MessagesData }) {
     initials: data.viewer.initials,
     colorIndex: data.viewer.colorIndex,
   };
-  const pendingRows: MessageEntry[] = waiting.map((w) => ({
+  // A line that is still waiting is not a search or filter result (sending clears both).
+  const pendingRows: MessageEntry[] = (q.trim() || filter !== "all" ? [] : waiting).map((w) => ({
     id: w.id,
     type: "message",
     at: w.at,
@@ -490,8 +506,8 @@ interface Sending {
   at: string;
   status: "sending" | "sent" | "failed";
   error?: string;
-  /** Entries already on screen when it was sent: none of them can be its delivered copy. */
-  known: ReadonlySet<string>;
+  /** The stored item, once the server has answered. */
+  itemId?: string;
 }
 
 const NONE: readonly Sending[] = [];
@@ -507,22 +523,6 @@ const watch = (f: () => void) => {
   watchers.add(f);
   return () => void watchers.delete(f);
 };
-
-/** The sends whose real entry is in the list. Each entry answers for one send only, so two equal lines both show. */
-function arrived(list: readonly Sending[], entries: readonly MessageEntry[], viewer: string): Set<string> {
-  const used = new Set<string>();
-  const done = new Set<string>();
-  for (const s of list) {
-    const hit = entries.find(
-      (e) => !used.has(e.id) && !s.known.has(e.id) && e.author?.personId === viewer && !e.author.ai && e.body.map((p) => p.text).join("") === s.text,
-    );
-    if (hit) {
-      used.add(hit.id);
-      done.add(s.id);
-    }
-  }
-  return done;
-}
 
 function Hl({ text, terms }: { text: string; terms: readonly string[] }) {
   const parts = splitHits(text, terms);
