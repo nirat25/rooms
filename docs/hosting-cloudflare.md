@@ -1,6 +1,6 @@
 # Hosting Rooms on Cloudflare Workers
 
-`web/` runs on Workers through OpenNext (`@opennextjs/cloudflare` 1.20.1). Vercel still works unchanged. Nothing is deployed yet.
+`web/` runs on Workers through OpenNext (`@opennextjs/cloudflare` 1.21.2, Next.js 16.5.3, wrangler 4.177.0). Vercel still works unchanged. Nothing is deployed yet.
 
 **Plan answer: use Workers Paid, $5/month.** Free allows 10 ms CPU per request. Server-rendered pages plus scrypt sign-in are very likely above that (estimate: the local preview does not enforce CPU limits).
 
@@ -9,8 +9,8 @@
 | CPU per request | 10 ms | 30 s default, up to 5 min | too much for Free |
 | Requests | 100,000/day | 10M/month, then $0.30/M | fine |
 | CPU included | n/a | 30M ms/month, then $0.02/M | fine |
-| Worker size (uncompressed) | 64 MiB | 64 MiB | 8.4 MiB (1.9 MiB gzip) |
-| Static files | 20,000, 25 MiB each | 100,000, 25 MiB each | 106 files, 23 MB |
+| Worker size (uncompressed) | 64 MiB | 64 MiB | 8.4 MiB (1.8 MiB gzip) |
+| Static files | 20,000, 25 MiB each | 100,000, 25 MiB each | 116 files, 23 MB |
 | Hyperdrive queries | 100,000/day | no daily cap | one page uses several |
 | Subrequests per request | 50 | 10,000 | |
 
@@ -23,7 +23,7 @@ Static asset requests are free. No total asset size limit is listed.
 - Limits: https://developers.cloudflare.com/workers/platform/limits/
 - Prices: https://developers.cloudflare.com/workers/platform/pricing/
 - Hyperdrive on Free: https://developers.cloudflare.com/hyperdrive/platform/pricing/
-- Local proof: `--webpack` build, sign-up and sign-in (scrypt), signed-in pages, MCP, OAuth metadata, both database paths.
+- Local proof: `--webpack` build, sign-up and sign-in (scrypt), signed-in pages, MCP, OAuth metadata, both database paths. After the Next 16.5.3 upgrade: sign-in page, OAuth metadata and a client metadata fetch.
 
 ## Owner steps (in `web/`)
 1. Create a Cloudflare account and choose Workers Paid.
@@ -38,12 +38,10 @@ Static asset requests are free. No total asset size limit is listed.
 Local preview: put `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL` in `web/.dev.vars` (ignored by git), then `npm run cf:build && npm run cf:preview`.
 
 ## Known gaps
-- **OAuth by client metadata URL fails on Workers.** `web/src/server/oauth-cimd.ts` passes `lookup` to `node:https`, which Workers does not support. The server still advertises it, so some AI apps may fail to connect. Fix before moving the domain. Agent tokens and client registration work.
 - Use Hyperdrive. Without it each request opens up to 3 database connections; 60 simultaneous page loads exhausted a 100-connection Postgres.
-- Next.js 16.2.9 has critical `npm audit` advisories (also on Vercel today). Upgrade to 16.5.2+, then the adapter.
 - SQLite and the memory store do not run on Workers.
-- The demo seed (`web/src/server/demo.ts`) shares one promise across requests; a cancelled first request could stall it (public site only).
 - The daily chat note has no scheduler on Workers: the `crons` entry in `web/vercel.json` is Vercel only.
   Any scheduler works if it calls `GET /api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`.
   A Cloudflare Cron Trigger needs a custom worker entry, which this repo does not have.
   Posts on a decided or reopened decision need no scheduler.
+- Client metadata fetch: Cloudflare's edge blocks IP literals and private, loopback and link-local targets, not every range the Node path refuses (for example 100.64.0.0/10). `global_fetch_strictly_public` only routes same-zone requests through the public front door: https://developers.cloudflare.com/workers/runtime-apis/fetch/#outbound-fetch-ip-protections
