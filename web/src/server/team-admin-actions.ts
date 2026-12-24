@@ -1,14 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { canManageTeam, errorText, generateToken, inEmailList, removeTeamMember } from "@rooms/core";
 import { RESET_TTL_MS, passwordProblem, resetKey, resetPersonId } from "@/app/reset/lookup";
 import { requestOrigin } from "@/landing/origin";
+import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
 import { loadTeamAccess, requirePerson } from "./access";
 import { endSessions, isDeletedAccount, revokeReadLinksBy } from "./account";
 import { aboutPerson, audit } from "./audit";
 import { hashPassword, verifyPassword } from "./auth/password";
+import { clientAddress, limit } from "./rate-limit";
 import { getStore } from "./store";
 
 export type AdminState = { ok?: string; error?: string; url?: string };
@@ -53,6 +56,7 @@ export async function resetPasswordAction(fd: FormData): Promise<AdminState> {
   const password = secret(fd, "password");
   const problem = passwordProblem(password) ?? (password !== secret(fd, "confirm") ? "The two passwords are not the same." : null);
   if (problem) return { error: problem };
+  if (!(await limit("resetPassword", clientAddress(await headers()))).allowed) return { error: TOO_MANY_TRIES };
   const store = await getStore();
   const personId = await resetPersonId(store, token);
   const person = personId ? await store.getPerson(personId) : null;

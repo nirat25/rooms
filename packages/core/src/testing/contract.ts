@@ -972,5 +972,36 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect(await store.listRooms("team_3")).toEqual([]);
       });
     });
+
+    describe("rate limits", () => {
+      const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, seconds));
+
+      it("allows up to max, then refuses with the time left, until the window rolls over", async () => {
+        const { store } = await fresh();
+        const hit = (seconds: number) => store.hitRateLimit("k", 60, 3, at(seconds));
+        expect(await hit(0)).toEqual({ allowed: true, retryAfterSeconds: 0 });
+        expect(await hit(1)).toEqual({ allowed: true, retryAfterSeconds: 0 });
+        expect(await hit(2)).toEqual({ allowed: true, retryAfterSeconds: 0 }); // at max
+        expect(await hit(10)).toEqual({ allowed: false, retryAfterSeconds: 50 });
+        expect(await hit(59)).toEqual({ allowed: false, retryAfterSeconds: 1 });
+        expect(await hit(60)).toEqual({ allowed: true, retryAfterSeconds: 0 }); // a new window
+        expect((await store.hitRateLimit("other", 60, 1, at(60))).allowed).toBe(true); // keys are separate
+      });
+
+      it("counts hits that arrive together", async () => {
+        const { store } = await fresh();
+        const results = await Promise.all(Array.from({ length: 8 }, () => store.hitRateLimit("k", 60, 5, at(0))));
+        expect(results.filter((r) => r.allowed)).toHaveLength(5);
+      });
+
+      it("prunes counters whose window started before the cutoff", async () => {
+        const { store } = await fresh();
+        await store.hitRateLimit("old", 60, 1, at(0));
+        await store.hitRateLimit("new", 600, 1, at(100));
+        expect(await store.pruneRateLimits(at(50))).toBe(1);
+        expect(await store.pruneRateLimits(at(50))).toBe(0);
+        expect((await store.hitRateLimit("new", 600, 1, at(101))).allowed).toBe(false);
+      });
+    });
   });
 }

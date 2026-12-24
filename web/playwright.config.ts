@@ -87,6 +87,8 @@ export default defineConfig({
         ROOMS_ADMIN_EMAILS: SITE_ADMIN,
         ROOMS_PUBLIC_SITE: "",
         MOCK_AI: "1",
+        // Off: the suite signs up many accounts from one address.
+        ROOMS_RATE_LIMITS: "off",
         // Never a real database: DATABASE_URL is blanked, SQLite is a temp file. To run the suite on
         // a throwaway Postgres, set ROOMS_E2E_DATABASE_URL (never DATABASE_URL).
         DATABASE_URL: process.env.ROOMS_E2E_DATABASE_URL ?? "",
@@ -109,6 +111,8 @@ export default defineConfig({
         NEXT_DIST_DIR: ".next-gated",
         ROOMS_PUBLIC_SITE: "",
         MOCK_AI: "1",
+        // Off: the suite signs up many accounts from one address.
+        ROOMS_RATE_LIMITS: "off",
         DATABASE_URL: "",
         ROOMS_SQLITE_PATH: join(E2E_DIR, "gated.db"),
       },
@@ -129,6 +133,8 @@ export default defineConfig({
         ROOMS_ADMIN_EMAILS: "",
         NEXT_DIST_DIR: ".next-public",
         MOCK_AI: "1",
+        // Off: the suite signs up many accounts from one address.
+        ROOMS_RATE_LIMITS: "off",
         DATABASE_URL: "",
         ROOMS_SQLITE_PATH: join(E2E_DIR, "public.db"),
       },

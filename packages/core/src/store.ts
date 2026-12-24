@@ -205,4 +205,14 @@ export interface Store {
   getReadCursor(roomId: string, readerId: string): Promise<number | null>;
   /** Never moves backwards: the larger value is kept. */
   setReadCursor(roomId: string, readerId: string, seq: number): Promise<void>;
+
+  // ----- rate limits -----
+  /**
+   * Count one hit for `key` in a fixed window that starts at its first hit.
+   * `allowed` is false once the count is over `max`; `retryAfterSeconds` is then
+   * the time left in the window, and 0 otherwise. Atomic.
+   */
+  hitRateLimit(key: string, windowSeconds: number, max: number, now?: Date): Promise<{ allowed: boolean; retryAfterSeconds: number }>;
+  /** Delete counters whose window started before `before`. Returns how many. */
+  pruneRateLimits(before: Date): Promise<number>;
 }

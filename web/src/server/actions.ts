@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import {
   VENDORS,
@@ -25,7 +26,9 @@ import { slugify } from "@/lib/slug";
 import { isVendor, mcpUrl } from "@/lib/mcp-config";
 import { requestOrigin } from "@/landing/origin";
 import { ROOM_ICON_KEYS, ROOM_PLATES } from "@/ui/room-identity";
+import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
 import { hashPassword } from "./auth/password";
+import { clientAddress, limit } from "./rate-limit";
 import * as view from "./view-commands";
 import { audit } from "./audit";
 import { acceptInvite, matchInvite } from "./invites";
@@ -88,6 +91,7 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
   if (password.length > 512) return { error: "That password is too long (max 512 characters)." };
   const person = validatePerson({ id: newId("per"), email, name });
   if (!person.ok) return { error: errorText(person).replace(/^person\./, "") };
+  if (!(await limit("signUp", clientAddress(await headers()))).allowed) return { error: TOO_MANY_TRIES };
   const store = await getStore();
   // An invite counts only with its link secret AND the email it was made for.
   const pendingInvites = await store.listTeamInvites({ email });

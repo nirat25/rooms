@@ -1,5 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
+import { clientAddress, limit } from "../rate-limit";
 import { getStore } from "../store";
 import { verifyPassword } from "./password";
 
@@ -11,10 +13,14 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "Email and password",
       credentials: { email: {}, password: {} },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const email = String(credentials?.email ?? "").trim().toLowerCase();
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
+        // Address first: someone already stopped there must not use up the email's tries.
+        const allowed =
+          (await limit("signInAddress", clientAddress(req?.headers))).allowed && (await limit("signInEmail", email)).allowed;
+        if (!allowed) throw new Error(TOO_MANY_TRIES);
         const signedInAt = Date.now(); // before the hash is read: a change made meanwhile ends this session
         const store = await getStore();
         const person = await store.getPersonByEmail(email);

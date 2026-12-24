@@ -14,6 +14,11 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   }
   const store = await getStore();
+  try {
+    await store.pruneRateLimits(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  } catch {
+    console.warn("Could not prune rate limit counters.");
+  }
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const origin = process.env.NEXTAUTH_URL?.replace(/\/+$/, "") || new URL(request.url).origin;
   let rooms = 0;

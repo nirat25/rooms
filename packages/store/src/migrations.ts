@@ -203,6 +203,17 @@ export function migrations(dialect: Dialect): Migration[] {
       ],
     },
     {
+      version: 6,
+      name: "rate_counters",
+      statements: [
+        `CREATE TABLE IF NOT EXISTS {rate_counters} (
+           key ${T} PRIMARY KEY,
+           window_start ${T} NOT NULL,
+           count INTEGER NOT NULL
+         )`,
+      ],
+    },
+    {
       version: 7,
       name: "audit_events",
       statements: [

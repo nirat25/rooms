@@ -11,6 +11,7 @@ const ENV: { name: string; required: string; does: string }[] = [
   { name: "NEXTAUTH_SECRET", required: "No", does: "Signs logins. Made on first start." },
   { name: "ROOMS_ALLOWED_EMAILS", required: "No", does: "Comma list. Only these can sign up without an invite link." },
   { name: "ROOMS_ADMIN_EMAILS", required: "No", does: "Comma list. These accounts can make sign-up invite-only and make password reset links." },
+  { name: "ROOMS_RATE_LIMITS", required: "No", does: "Limits on sign-in, sign-up, password reset and MCP. Set off to turn them off." },
   { name: "CRON_SECRET", required: "For the daily note", does: "Your scheduler sends it to /api/cron/daily." },
   { name: "LLM_PROVIDER", required: "No", does: "anthropic or openai." },
   { name: "ANTHROPIC_API_KEY", required: "No", does: "Model key for anthropic." },

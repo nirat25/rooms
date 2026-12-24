@@ -411,4 +411,26 @@ export class MemoryStore implements Store {
     const key = JSON.stringify([roomId, readerId]);
     this.readCursors.set(key, Math.max(seq, this.readCursors.get(key) ?? seq));
   }
+
+  // ----- rate limits -----
+  private rateCounters = new Map<string, { windowStart: number; count: number }>();
+  async hitRateLimit(key: string, windowSeconds: number, max: number, now: Date = new Date()) {
+    const at = now.getTime();
+    const windowMs = windowSeconds * 1000;
+    let c = this.rateCounters.get(key);
+    if (!c || c.windowStart <= at - windowMs) this.rateCounters.set(key, (c = { windowStart: at, count: 0 }));
+    c.count += 1;
+    const allowed = c.count <= max;
+    return { allowed, retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((c.windowStart + windowMs - at) / 1000)) };
+  }
+  async pruneRateLimits(before: Date): Promise<number> {
+    let n = 0;
+    for (const [key, c] of this.rateCounters) {
+      if (c.windowStart < before.getTime()) {
+        this.rateCounters.delete(key);
+        n++;
+      }
+    }
+    return n;
+  }
 }

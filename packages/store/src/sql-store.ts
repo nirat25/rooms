@@ -687,6 +687,27 @@ export class SqlStore implements Store {
       [roomId, readerId, seq],
     );
   }
+
+  // ----- rate limits -----
+  /** One statement, so concurrent hits cannot both take the last place. ISO times compare as text. */
+  async hitRateLimit(key: string, windowSeconds: number, max: number, now: Date = new Date()) {
+    const windowMs = windowSeconds * 1000;
+    const cutoff = new Date(now.getTime() - windowMs).toISOString();
+    const row = (await this.one(
+      `INSERT INTO {rate_counters} AS c (key, window_start, count) VALUES (?, ?, 1)
+       ON CONFLICT (key) DO UPDATE SET
+         count = CASE WHEN c.window_start <= ? THEN 1 ELSE c.count + 1 END,
+         window_start = CASE WHEN c.window_start <= ? THEN excluded.window_start ELSE c.window_start END
+       RETURNING window_start, count`,
+      [key, now.toISOString(), cutoff, cutoff],
+    ))!;
+    const allowed = Number(row.count) <= max;
+    const left = Math.ceil((Date.parse(row.window_start as string) + windowMs - now.getTime()) / 1000);
+    return { allowed, retryAfterSeconds: allowed ? 0 : Math.max(1, left) };
+  }
+  async pruneRateLimits(before: Date): Promise<number> {
+    return this.run("DELETE FROM {rate_counters} WHERE window_start < ?", [before.toISOString()]);
+  }
 }
 
 /** Atomic counter: insert at 1 or add 1, and return the new value. Locks the row until the transaction ends. */

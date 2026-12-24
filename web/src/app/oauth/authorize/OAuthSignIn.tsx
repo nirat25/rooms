@@ -4,6 +4,7 @@ import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { GlassButton } from "@/ui";
+import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
 
 /** Sign in inside the OAuth flow, then reload the same authorization request (the URL carries it). */
 export function OAuthSignIn() {
@@ -19,10 +20,10 @@ export function OAuthSignIn() {
         setPending(true);
         setError(null);
         const res = await signIn("credentials", { email: String(fd.get("email")), password: String(fd.get("password")), redirect: false });
-        if (res?.ok) {
+        if (res?.ok && !res.error) {
           window.location.reload();
         } else {
-          setError("Email or password is not correct.");
+          setError(res?.error === TOO_MANY_TRIES ? TOO_MANY_TRIES : "Email or password is not correct.");
           setPending(false);
         }
       }}

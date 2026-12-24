@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { signIn, signOut } from "next-auth/react";
 import { useState } from "react";
+import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
 import { useHydrated } from "@/lib/use-hydrated";
 import { signUpAction } from "@/server/actions";
 import { Field, buttonClass, quietButtonClass } from "./ui";
 
 async function doSignIn(email: string, password: string): Promise<string | null> {
   const res = await signIn("credentials", { email, password, redirect: false });
+  if (res?.error === TOO_MANY_TRIES) return TOO_MANY_TRIES;
   return res?.ok ? null : "Email or password is not correct.";
 }
 
