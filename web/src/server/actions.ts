@@ -438,10 +438,10 @@ export async function completeTaskAction(_prev: FormState, fd: FormData): Promis
   return viewWrite(fd, (w) => view.completeTask(w, text(fd, "item")));
 }
 
-/** `body`, optional `on` (an item id to reply to) and `to` (a person id). */
-export async function postMessageAction(_prev: FormState, fd: FormData): Promise<FormState & { id?: string }> {
+/** `body`, optional `on` (an item id to reply to), `to` (a person id) and `key` (one per send, reused to retry it). */
+export async function postMessageAction(_prev: FormState, fd: FormData): Promise<FormState & { id?: string; at?: string }> {
   return viewWrite(fd, (w) =>
-    view.postMessage(w, { body: String(fd.get("body") ?? ""), ...(text(fd, "on") ? { on: text(fd, "on") } : {}), ...(text(fd, "to") ? { to: text(fd, "to") } : {}) }),
+    view.postMessage(w, { body: String(fd.get("body") ?? ""), ...(text(fd, "on") ? { on: text(fd, "on") } : {}), ...(text(fd, "to") ? { to: text(fd, "to") } : {}), ...(text(fd, "key") ? { key: text(fd, "key") } : {}) }),
   );
 }
 

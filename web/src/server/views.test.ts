@@ -384,7 +384,7 @@ describe("buildMessages and postMessage", () => {
     const { store, s } = await setup();
     const d = await decision(s);
     const dev = await writer(store, s, "dev");
-    expect(await view.postMessage(dev, { body: "  I have a concern  ", on: d, to: s.sam.id })).toEqual({ ok: "Posted.", id: expect.any(String) });
+    expect(await view.postMessage(dev, { body: "  I have a concern  ", on: d, to: s.sam.id })).toEqual({ ok: "Posted.", id: expect.any(String), at: expect.any(String) });
     const msg = (await store.listItems("room_launch")).find((i) => i.kind === "message")!;
     expect(msg).toMatchObject({ body: "I have a concern", parentId: d, to: { personId: s.sam.id }, author: { personId: s.dev.id, agentId: null } });
     expect((await view.postMessage(dev, { body: "   " })).error).toBe("Write something to post.");
@@ -392,6 +392,47 @@ describe("buildMessages and postMessage", () => {
     expect((await view.postMessage(dev, { body: "x", to: s.ana.id })).error).toBe("That person is not in this room.");
     const m = (await buildMessages(store, "acme", "launch", s.sam))!;
     expect(m.entries.at(-1)).toMatchObject({ type: "message", to: "Sam", parent: { ref: "D-1" } });
+  });
+
+  const KEY = "0123456789abcdef0123456789abcdef";
+  const messages = async (store: Store, room = "room_launch") => (await store.listItems(room)).filter((i) => i.kind === "message");
+
+  it("takes one send once: a repeat of its key, also an overlapping one, finds the stored message", async () => {
+    const { store, s } = await setup();
+    const sam = await writer(store, s);
+    const first = await view.postMessage(sam, { body: "Once", key: KEY });
+    expect(first).toEqual({ ok: "Posted.", id: expect.any(String), at: expect.any(String) });
+    expect(await view.postMessage(sam, { body: "Once", key: KEY })).toEqual(first);
+    const [a, b] = await Promise.all([view.postMessage(sam, { body: "Twice at once", key: `${KEY}2` }), view.postMessage(sam, { body: "Twice at once", key: `${KEY}2` })]);
+    expect(a.error).toBeUndefined();
+    expect(b).toEqual(a);
+    expect((await messages(store)).map((m) => m.id).sort()).toEqual([first.id!, a.id!].sort());
+    const events = await store.timeline({ roomId: "room_launch" });
+    expect(events.filter((e) => e.type === "message.created")).toHaveLength(2);
+  });
+
+  it("keeps the same key from another person or room apart", async () => {
+    const { store, s } = await setup();
+    const sam = await writer(store, s);
+    const dev = await writer(store, s, "dev");
+    const ids = [
+      (await view.postMessage(sam, { body: "Mine", key: KEY })).id,
+      (await view.postMessage(dev, { body: "Mine", key: KEY })).id,
+      (await view.postMessage({ ...sam, room: (await store.getRoom("room_site"))! }, { body: "Mine", key: KEY })).id,
+    ];
+    expect(new Set(ids).size).toBe(3);
+    expect(await messages(store)).toHaveLength(2);
+    expect(await messages(store, "room_site")).toHaveLength(1);
+  });
+
+  it("posts every time without a key, or with one that is not well formed", async () => {
+    const { store, s } = await setup();
+    const sam = await writer(store, s);
+    for (const key of [undefined, "short", "x".repeat(65), "not a key, not a key"]) {
+      await view.postMessage(sam, { body: "Again", key });
+      await view.postMessage(sam, { body: "Again", key });
+    }
+    expect(await messages(store)).toHaveLength(8);
   });
 
   it("is null for non-members, and a people-only room never leaks past its members", async () => {

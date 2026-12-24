@@ -395,12 +395,16 @@ test("messages: a sent line rises at once, keeps its text when sending fails, an
   await expect(rows(page).last()).toContainText("Message 120");
 
   // Server actions are held or cut here; everything else passes.
-  let mode: "pass" | "fail" | "hold" = "fail";
+  let mode: "pass" | "fail" | "hold" | "lost" = "fail";
   let release = () => {};
   await page.route("**/*", async (route) => {
     const request = route.request();
     if (request.method() !== "POST" || !request.headers()["next-action"] || mode === "pass") return route.fallback();
     if (mode === "fail") return route.abort();
+    if (mode === "lost") {
+      await route.fetch(); // the server has it; only the reply goes missing
+      return route.abort();
+    }
     await new Promise<void>((go) => (release = go));
     mode = "pass";
     return route.fallback();
@@ -411,7 +415,7 @@ test("messages: a sent line rises at once, keeps its text when sending fails, an
   await box.fill("Ship the pricing page on Friday");
   await box.press("Enter");
   await expect(mine).toHaveAttribute("data-state", "failed");
-  await expect(mine).toContainText("Your text is kept here");
+  await expect(mine).toContainText("No reply from the server. Try again: it will not post twice.");
   await expect(mine).toContainText("Ship the pricing page on Friday");
   await expect(box).toHaveValue("");
   await expect(box).toBeFocused();
@@ -483,4 +487,46 @@ test("messages: a sent line rises at once, keeps its text when sending fails, an
   await expect(line).toHaveCount(1);
   await expect(mine).toHaveCount(0);
   await expect(line).toHaveCount(1);
+
+  // The server stores a line and the reply is lost: trying again does not post it twice.
+  mode = "lost";
+  await box.fill("Ship it on Monday");
+  await box.press("Enter");
+  await expect(mine).toContainText("it will not post twice");
+  mode = "pass";
+  await mine.getByRole("button", { name: "Try again" }).click();
+  await expect(mine).toHaveCount(0);
+  await expect(page.locator(".mv-body", { hasText: "Ship it on Monday" })).toHaveCount(1);
+
+  // A search typed while a send is held stays on screen when the reply lands. Server actions
+  // run one at a time, so its own results arrive after the held post.
+  let answered = 0;
+  page.on("requestfinished", (r) => void (r.method() === "POST" && r.headers()["next-action"] && answered++));
+  const idle = release;
+  mode = "hold";
+  await box.fill("Slow to arrive");
+  await box.press("Enter");
+  await expect.poll(() => release !== idle).toBe(true);
+  mode = "pass";
+  await search.fill("Legal signed");
+  await page.waitForTimeout(500); // past the debounce, so the search is queued before the read after the post
+  // Once the results are up, the live list must not replace them, not even briefly.
+  await page.evaluate(() => {
+    let found = false;
+    new MutationObserver(() => {
+      const n = document.querySelectorAll(".mv-row").length;
+      if (n === 1) found = true;
+      else if (found) document.body.dataset.overwritten = "yes";
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  answered = 0;
+  release();
+  await expect.poll(() => answered).toBeGreaterThanOrEqual(3); // the post, the search, the read after the post
+  await page.waitForTimeout(500);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(search).toHaveValue("Legal signed");
+  await expect(page.locator("body")).not.toHaveAttribute("data-overwritten");
+  await search.fill("");
+  await expect(page.locator(".mv-body", { hasText: "Slow to arrive" })).toHaveCount(1);
+  await expect(mine).toHaveCount(0);
 });

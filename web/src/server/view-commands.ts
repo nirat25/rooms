@@ -2,6 +2,7 @@
 // memory store. `actions.ts` wraps them as server actions (session, 404 on no access, revalidate).
 // Every write goes through core commands, is signed by the person (never an AI), and appends one
 // event to the room's log. Core has the final say on who may do what.
+import { createHash } from "node:crypto";
 import {
   authorizeRoom,
   commands,
@@ -124,22 +125,47 @@ export async function completeTask(w: RoomWrite, itemId: string, now?: () => str
   return r.ok ? { ok: "Marked done." } : fail(r);
 }
 
-/** Post a message. `on` is an item id to reply to or comment on. `to` is a person id (a member of this room). */
-export async function postMessage(w: RoomWrite, input: { body: string; on?: string; to?: string }, now?: () => string): Promise<Outcome & { id?: string }> {
+const SEND_KEY = /^[A-Za-z0-9_-]{16,64}$/;
+
+/**
+ * The item id for a send, from the key its sender made. The room and the person are part of it, so a key can
+ * only ever name your own message in this room. A key that is not well formed is ignored.
+ */
+function sendId(w: RoomWrite, key = ""): string | undefined {
+  if (!SEND_KEY.test(key)) return undefined;
+  return `mes_${createHash("sha256").update(JSON.stringify([w.room.id, w.author.personId, key])).digest("hex").slice(0, 32)}`;
+}
+
+/**
+ * Post a message. `on` is an item id to reply to or comment on. `to` is a person id (a member of this room).
+ * `key` marks one send: a repeat of it finds the stored message and succeeds without writing again.
+ */
+export async function postMessage(
+  w: RoomWrite,
+  input: { body: string; on?: string; to?: string; key?: string },
+  now?: () => string,
+): Promise<Outcome & { id?: string; at?: string }> {
   const body = input.body.trim();
   if (!body) return { error: "Write something to post." };
+  const id = sendId(w, input.key);
+  const posted = (i: { id: string; createdAt: string }) => ({ ok: "Posted.", id: i.id, at: i.createdAt });
+  // The message arrived and only the reply was lost.
+  const before = id ? await w.store.getItem(id) : null;
+  if (before) return posted(before);
   if (input.on) {
     const target = await w.store.getItem(input.on);
     if (!target || target.roomId !== w.room.id) return { error: "That item is not in this room." };
   }
   if (input.to && !(await w.store.isRoomMember(w.room.id, input.to))) return { error: "That person is not in this room." };
-  const r = await commands.postItem(ctxOf(w, now), w.room.id, w.author, {
-    kind: "message",
-    body,
+  const r = await commands.postItem({ ...ctxOf(w, now), ...(id ? { newId: () => id } : {}) }, w.room.id, w.author, {
+    kind: "message", body,
     ...(input.on ? { parentId: input.on } : {}),
     ...(input.to ? { to: { personId: input.to } } : {}),
   });
-  return r.ok ? { ok: "Posted.", id: r.value.item.id } : fail(r);
+  if (r.ok) return posted(r.value.item);
+  // Two posts of one send can overlap: the store takes the first, and the second is that same message.
+  const twin = id && r.code === "exists" ? await w.store.getItem(id) : null;
+  return twin ? posted(twin) : fail(r);
 }
 
 /** A person opens a task. Core validates the lengths. */

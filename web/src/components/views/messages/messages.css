@@ -356,12 +356,6 @@
   white-space: nowrap;
   margin: 0;
 }
-.mv-err {
-  margin: 6px 4px 0;
-  font-size: 14px;
-  color: var(--ink);
-  font-weight: 600;
-}
 .mv-ro {
   position: sticky;
   bottom: 0;

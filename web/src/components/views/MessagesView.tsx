@@ -40,6 +40,12 @@ function merge(older: readonly MessageEntry[], newer: readonly MessageEntry[]): 
   return [...byId.values()].sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1));
 }
 
+/** A newer read of the live list joins what is on screen, so older pages the reader loaded stay. */
+function join(p: Page, next: Page): Page {
+  const keepsOlder = p.entries.length > 0 && next.entries.length > 0 && sortKey(p.entries[0]) < sortKey(next.entries[0]);
+  return { entries: merge(p.entries, next.entries), nextBefore: keepsOlder ? p.nextBefore : next.nextBefore, nextAfter: null, total: next.total, counts: next.counts };
+}
+
 
 /**
  * A day header that is stuck at the top shows only while a message sits under it. When the day's last message has
@@ -134,13 +140,7 @@ function Feed({ data }: { data: MessagesData }) {
   // Newer entries from the page refresh (the room re-reads every few seconds) join the live list.
   if (data !== seenData) {
     setSeenData(data);
-    if (isLive) {
-      setPage((p) => {
-        const entries = merge(p.entries, data.entries);
-        const keepsOlder = p.entries.length > 0 && data.entries.length > 0 && sortKey(p.entries[0]) < sortKey(data.entries[0]);
-        return { entries, nextBefore: keepsOlder ? p.nextBefore : data.nextBefore, nextAfter: null, total: data.total, counts: data.counts };
-      });
-    }
+    if (isLive) setPage((p) => join(p, data));
   }
 
   const boxKey = `${roomKey}|${data.viewer.personId}`;
@@ -152,6 +152,12 @@ function Feed({ data }: { data: MessagesData }) {
   const scroller = useCallback(() => root.current?.closest<HTMLElement>(".rm-scroll") ?? null, []);
 
   useEffect(() => remember(roomKey, { q, filter, jump }), [roomKey, q, filter, jump]);
+
+  // The list asked for and the list shown, for a reply that lands after the reader has moved on.
+  const view = useRef({ asked: key, shown: keyOf(loaded) });
+  useLayoutEffect(() => {
+    view.current = { asked: key, shown: keyOf(loaded) };
+  }, [key, loaded]);
 
   // New search, filter or jump: fetch the first page for it.
   useEffect(() => {
@@ -302,12 +308,20 @@ function Feed({ data }: { data: MessagesData }) {
     setJump(null);
   };
 
-  // Forget a send once its real entry is in the list.
+  // Forget a send once its real entry is in the list, or once the live list holds something newer: then the
+  // entry is on an older page, and its line would otherwise stay at the foot.
   useEffect(() => {
     const listed = new Set(page.entries.map((e) => e.id));
-    const done = (s: Sending) => s.itemId !== undefined && listed.has(s.itemId);
+    const newest = isLive ? page.entries.at(-1)?.at : undefined;
+    const done = (s: Sending) =>
+      (s.itemId !== undefined && listed.has(s.itemId)) || (newest !== undefined && s.storedAt !== undefined && newest > s.storedAt);
     if (outbox.some(done)) setOutbox(boxKey, (l) => l.filter((s) => !done(s)));
-  }, [outbox, page, boxKey]);
+  }, [outbox, page, isLive, boxKey]);
+
+  // A line the server already had when this view opened is the list's to show.
+  useLayoutEffect(() => {
+    setOutbox(boxKey, (l) => l.filter((s) => s.status !== "sent"));
+  }, [boxKey]);
 
   // A line of your own rises at the foot of the list: go to it.
   const mine = useRef(false);
@@ -325,21 +339,24 @@ function Feed({ data }: { data: MessagesData }) {
     fd.set("team", data.team.slug);
     fd.set("room", data.room.slug);
     fd.set("body", item.text);
-    let itemId: string | undefined;
+    fd.set("key", item.key);
     try {
       const r = await postMessageAction({}, fd);
-      if (r.error) return set({ status: "failed", error: r.error });
-      itemId = r.id;
+      if (r.error) return set({ status: "failed", error: r.error, lost: false });
+      set({ status: "sent", itemId: r.id, storedAt: r.at });
     } catch {
-      return set({ status: "failed", error: "Could not reach the server." });
+      return set({ status: "failed", lost: true });
     }
-    set({ status: "sent", itemId });
     const fresh = await fetchMessagesAction(data.team.slug, data.room.slug, {}).catch(() => null);
-    if (fresh) {
+    // A search, filter or date the reader has opened since stays on screen.
+    if (fresh && view.current.asked === keyOf(LIVE)) {
       intent.current = nearBottom.current ? "bottom" : "none";
-      setPage(fresh);
-      gen.current++;
-      setLoaded(LIVE);
+      if (view.current.shown === keyOf(LIVE)) setPage((p) => join(p, fresh));
+      else {
+        gen.current++;
+        setPage(fresh);
+        setLoaded(LIVE);
+      }
     }
     router.refresh();
   };
@@ -347,6 +364,7 @@ function Feed({ data }: { data: MessagesData }) {
   const send = (text: string) => {
     const item: Sending = {
       id: `sending:${++sent}`,
+      key: newKey(),
       text,
       at: new Date().toISOString(),
       status: "sending",
@@ -359,7 +377,7 @@ function Feed({ data }: { data: MessagesData }) {
   };
 
   const retry = (item: Sending) => {
-    setOutbox(boxKey, (l) => l.map((s) => (s.id === item.id ? { ...s, status: "sending", error: undefined } : s)));
+    setOutbox(boxKey, (l) => l.map((s) => (s.id === item.id ? { ...s, status: "sending", error: undefined, lost: false } : s)));
     void deliver(item);
   };
 
@@ -502,18 +520,26 @@ function Feed({ data }: { data: MessagesData }) {
  */
 interface Sending {
   id: string;
+  /** Names this send to the server, so trying it again cannot post it twice. */
+  key: string;
   text: string;
   at: string;
   status: "sending" | "sent" | "failed";
+  /** The server's words when it refused. */
   error?: string;
-  /** The stored item, once the server has answered. */
+  /** No answer came, so the message may or may not be stored. */
+  lost?: boolean;
+  /** The stored item and its time on the server, once it has answered. */
   itemId?: string;
+  storedAt?: string;
 }
 
 const NONE: readonly Sending[] = [];
 const outboxes = new Map<string, readonly Sending[]>();
 const watchers = new Set<() => void>();
 let sent = 0;
+// Not randomUUID: that needs a secure page, and a self-hosted room may be plain http.
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 function setOutbox(key: string, next: (list: readonly Sending[]) => readonly Sending[]) {
   outboxes.set(key, next(outboxes.get(key) ?? NONE));
@@ -616,7 +642,7 @@ function Rows({
                   ) : null}
                 </span>
                 {w && w.status !== "sent" ? (
-                  <span className="mv-state">{w.status === "failed" ? "Not sent" : "Sending"}</span>
+                  <span className="mv-state">{w.status === "failed" ? (w.lost ? "No reply" : "Not sent") : "Sending"}</span>
                 ) : (
                   <time dateTime={e.at}>{timeLabel(e.at)}</time>
                 )}
@@ -650,7 +676,9 @@ function Rows({
               </p>
               {w?.status === "failed" ? (
                 <div className="mv-fail">
-                  <p role="alert">Not sent. {w.error} Your text is kept here.</p>
+                  <p role="alert">
+                    {w.lost ? "No reply from the server. Try again: it will not post twice." : `Not sent. ${w.error} Your text is kept here.`}
+                  </p>
                   <button type="button" className="rc-btn-quiet" onClick={() => onRetry(w)}>
                     Try again
                   </button>
