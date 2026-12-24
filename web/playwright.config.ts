@@ -33,6 +33,8 @@ const E2E_DIR = (process.env.ROOMS_E2E_DIR ||= mkdtempSync(join(tmpdir(), "rooms
 const ONLY = (process.env.PLAYWRIGHT_SERVERS || "").split(",").map((n) => n.trim()).filter(Boolean);
 const wanted = (name: string) => ONLY.length === 0 || ONLY.includes(name);
 
+type Server = Extract<PlaywrightTestConfig["webServer"], { command: string }>;
+
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
@@ -79,7 +81,7 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: PLANS_URL },
     },
   ].filter((p) => wanted(p.name === "chromium" ? "main" : p.name)),
-  webServer: ([
+  webServer: (<Server[]>[
     {
       command: `npm run dev -- --port ${PORT}`,
       url: BASE_URL,
@@ -171,5 +173,5 @@ export default defineConfig({
         ROOMS_SQLITE_PATH: join(E2E_DIR, "plans.db"),
       },
     },
-  ] satisfies Extract<PlaywrightTestConfig["webServer"], unknown[]>).filter((_, i) => wanted(["main", "gated", "landing", "plans"][i])),
+  ]).filter((_, i) => wanted(["main", "gated", "landing", "plans"][i])),
 });
