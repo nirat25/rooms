@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     ".next-*/**",
     "out/**",
+    ".open-next/**",
+    ".wrangler/**",
     "build/**",
     "next-env.d.ts",
     // Vendored liquid-glass kit, copied verbatim (MIT).
