@@ -3,12 +3,12 @@ import { IDLE_AFTER_MS, MAX_DELAY_MS, MIN_DELAY_MS, MIN_GAP_MS, nextDelay, wakeD
 
 const quiet: DelayInput = { lastMs: MIN_DELAY_MS, changed: false, activity: false, hidden: false, quietMs: 0 };
 
-/** Request times of an open, untouched page whose room never changes. */
+/** Request times, over 30 minutes, of an open, untouched page whose room never changes. */
 function untouchedRequests(): number[] {
   const times: number[] = [];
   let at = 0;
   let delay: number | null = MIN_DELAY_MS;
-  while (delay !== null) {
+  while (delay !== null && at < 30 * 60_000) {
     at += delay;
     times.push(at);
     delay = nextDelay({ ...quiet, lastMs: delay, quietMs: at });
@@ -39,8 +39,9 @@ describe("nextDelay", () => {
     expect(nextDelay({ ...quiet, lastMs: 0 })).toBe(MIN_DELAY_MS);
   });
 
-  it("stops once nobody has done anything for a long time", () => {
-    expect(nextDelay({ ...quiet, quietMs: IDLE_AFTER_MS })).toBeNull();
+  it("keeps a visible page current at the slowest step once nobody has touched it for a long time", () => {
+    expect(nextDelay({ ...quiet, quietMs: IDLE_AFTER_MS })).toBe(MAX_DELAY_MS);
+    expect(nextDelay({ ...quiet, quietMs: IDLE_AFTER_MS, changed: true })).toBe(MAX_DELAY_MS);
     expect(nextDelay({ ...quiet, quietMs: IDLE_AFTER_MS, activity: true })).toBe(MIN_DELAY_MS);
   });
 

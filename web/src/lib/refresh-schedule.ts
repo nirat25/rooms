@@ -7,7 +7,8 @@
 export const MIN_DELAY_MS = 5_000;
 /** Slowest polling step. */
 export const MAX_DELAY_MS = 60_000;
-/** Polling stops after this long without user activity, until the next activity. */
+/** After this long without user activity a visible page polls at the slowest step. It never stops:
+ * a room left open on a second screen must stay current. */
 export const IDLE_AFTER_MS = 300_000;
 /** No two requests from one tab start closer together than this. */
 export const MIN_GAP_MS = 2_000;
@@ -34,7 +35,7 @@ export interface DelayInput {
 export function nextDelay({ lastMs, changed, activity, hidden, quietMs }: DelayInput): number | null {
   if (hidden) return null;
   if (activity) return MIN_DELAY_MS;
-  if (quietMs >= IDLE_AFTER_MS) return null;
+  if (quietMs >= IDLE_AFTER_MS) return MAX_DELAY_MS;
   if (changed) return MIN_DELAY_MS;
   const grown = Math.round(lastMs * (lastMs < WARM_BELOW_MS ? WARM_GROWTH : COLD_GROWTH));
   return Math.min(MAX_DELAY_MS, Math.max(MIN_DELAY_MS, grown));
