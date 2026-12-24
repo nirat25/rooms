@@ -6,6 +6,7 @@
 import { after } from "next/server";
 import { itemRef, type DecisionItem, type Event, type Item, type Store, type TaskItem } from "@rooms/core";
 import { requestOrigin } from "@/landing/origin";
+import { hasTeamFeatures } from "./plan";
 
 const hookKey = (roomId: string) => `room_webhook:${roomId}`;
 /** Ids of the rooms with a webhook, so the daily note can find them. */
@@ -43,6 +44,17 @@ export const maskWebhook = (url: string) => ({ host: new URL(url).hostname, last
 
 export async function getRoomWebhook(store: Store, roomId: string): Promise<string | null> {
   return (await store.getSetting(hookKey(roomId))) || null;
+}
+
+/**
+ * The address to post to, or null. With plans on, a hook saved while the team was on the Team plan
+ * stays saved after a downgrade but stops posting.
+ */
+export async function postingWebhook(store: Store, roomId: string): Promise<string | null> {
+  const url = await getRoomWebhook(store, roomId);
+  if (!url) return null;
+  const room = await store.getRoom(roomId);
+  return room && (await hasTeamFeatures(store, room.teamId)) ? url : null;
 }
 
 export async function listWebhookRooms(store: Store): Promise<string[]> {
@@ -125,7 +137,7 @@ async function appOrigin(): Promise<string> {
 
 async function notifyDecision(store: Store, event: Event): Promise<void> {
   try {
-    const url = await getRoomWebhook(store, event.roomId);
+    const url = await postingWebhook(store, event.roomId);
     if (!url) return;
     const room = await linkedRoom(store, event.roomId);
     if (!room) return;

@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { dailyNote, getRoomWebhook, listWebhookRooms, postToWebhook } from "@/server/notify";
+import { dailyNote, listWebhookRooms, postToWebhook, postingWebhook } from "@/server/notify";
 import { getStore } from "@/server/store";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export async function GET(request: Request): Promise<Response> {
   let posted = 0;
   for (const roomId of await listWebhookRooms(store)) {
     try {
-      const url = await getRoomWebhook(store, roomId);
+      const url = await postingWebhook(store, roomId);
       if (!url) continue;
       rooms++;
       const note = await dailyNote(store, roomId, since, origin);

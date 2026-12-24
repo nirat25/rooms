@@ -13,7 +13,8 @@ export type AuditAction =
   | "readlink.revoked"
   | "webhook.set"
   | "webhook.cleared"
-  | "team.exported";
+  | "team.exported"
+  | "plan.set";
 
 export interface AuditLine {
   at: string;
@@ -36,6 +37,7 @@ const SENTENCES: Record<AuditAction, (d: Record<string, string>) => string> = {
   "webhook.set": (d) => `set the chat hook for the room ${d.room ?? ""}`.trimEnd(),
   "webhook.cleared": (d) => `removed the chat hook from the room ${d.room ?? ""}`.trimEnd(),
   "team.exported": () => "downloaded the team's data",
+  "plan.set": (d) => `set the plan to ${d.plan ?? "another plan"}`,
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

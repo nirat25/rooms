@@ -62,6 +62,7 @@ export async function testWebhookAction(team: string, room: string): Promise<Web
   const url = await getRoomWebhook(a.store, a.room.id);
   const linked = await linkedRoom(a.store, a.room.id);
   if (!url || !linked) return { hook: null, error: "Save a webhook address first." };
+  if (!(await hasTeamFeatures(a.store, a.room.teamId))) return { ...stateOf(url), error: "The chat hook is part of the Team plan." };
   const origin = process.env.NEXTAUTH_URL?.replace(/\/+$/, "") || (await requestOrigin());
   const sent = await postToWebhook(url, `Test line from Rooms. ${roomUrl(linked, origin)}`);
   return sent ? { ...stateOf(url), ok: "Test line sent." } : { ...stateOf(url), error: "The chat service did not accept it. Check the address." };
