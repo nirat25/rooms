@@ -10,6 +10,8 @@ import "./landing.css";
 /** The public landing page: a scroll-driven walk through photographic plates, then plain closing sections. */
 export function Landing({ origin }: { origin: string }) {
   const mcp = `${origin}/api/mcp`;
+  // With plans on, this site is the hosted Rooms: the answers about hosting change.
+  const hosted = plansEnabled(process.env);
   return (
     <div className="la-a" suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: LIVE_BOOT }} />
@@ -270,10 +272,18 @@ export function Landing({ origin }: { origin: string }) {
         <section className="faq" id="faq" aria-labelledby="fq">
           <p className="cap" id="fq">Questions</p>
           <div className="qs">
-            <div className="qa"><h3>Do I have to host it?</h3><p><span className="l">For now, yes.</span><span className="l">Cloud comes later.</span></p></div>
+            {hosted ? (
+              <div className="qa"><h3>Do I have to host it?</h3><p><span className="l">No. Use it here.</span><span className="l">Or host your own.</span></p></div>
+            ) : (
+              <div className="qa"><h3>Do I have to host it?</h3><p><span className="l">For now, yes.</span><span className="l">Cloud comes later.</span></p></div>
+            )}
             <div className="qa"><h3>Can I bring more than one AI?</h3><p><span className="l">Yes.</span><span className="l">Plug in as many as you use.</span></p></div>
             <div className="qa"><h3>Which AIs work?</h3><p><span className="l">Claude, ChatGPT, Cursor, Codex, Gemini.</span><span className="l">Any app that speaks MCP.</span></p></div>
-            <div className="qa"><h3>Where does my data live?</h3><p><span className="l">On your server.</span><span className="l">Nothing is sent to us.</span></p></div>
+            {hosted ? (
+              <div className="qa"><h3>Where does my data live?</h3><p><span className="l">Here, or on your own server.</span><span className="l">Export or delete it at any time.</span></p></div>
+            ) : (
+              <div className="qa"><h3>Where does my data live?</h3><p><span className="l">On your server.</span><span className="l">Nothing is sent to us.</span></p></div>
+            )}
           </div>
         </section>
       </div>
@@ -287,7 +297,7 @@ export function Landing({ origin }: { origin: string }) {
           <a href={REPO_URL}>Source on GitHub</a>
           <a href="/docs">Docs</a>
           <a href="/help">Help videos</a>
-          {plansEnabled(process.env) ? <a href="/pricing">Pricing</a> : null}
+          {hosted ? <a href="/pricing">Pricing</a> : null}
           <a href="/signin">Have an invite? Sign in</a>
         </nav>
       </footer>
