@@ -6,6 +6,7 @@ import { canManageTeam, errorText, generateToken, inEmailList, removeTeamMember 
 import { RESET_TTL_MS, passwordProblem, resetKey, resetPersonId } from "@/app/reset/lookup";
 import { requestOrigin } from "@/landing/origin";
 import { loadTeamAccess, requirePerson } from "./access";
+import { aboutPerson, audit } from "./audit";
 import { hashPassword, verifyPassword } from "./auth/password";
 import { getStore } from "./store";
 
@@ -26,6 +27,7 @@ export async function removeTeamMemberAction(_prev: AdminState, fd: FormData): P
   if (!self && !canManageTeam(t.membership, t.team.id)) notFound();
   const result = await removeTeamMember(t.store, { teamId: t.team.id, personId, at: new Date().toISOString() });
   if (!result.ok) return { error: errorText(result) };
+  await audit(t.store, t.team.id, t.person, self ? "member.left" : "member.removed", self ? {} : await aboutPerson(t.store, personId));
   if (self) redirect("/");
   revalidatePath(`/t/${t.team.slug}`);
   return { ok: "Removed." };
@@ -40,6 +42,7 @@ export async function createResetLinkAction(_prev: AdminState, fd: FormData): Pr
   const token = generateToken("rooms_pwr_");
   const record = { personId, expiresAt: new Date(Date.now() + RESET_TTL_MS).toISOString() };
   await t.store.setSetting(await resetKey(token), JSON.stringify(record));
+  await audit(t.store, t.team.id, t.person, "reset.made", await aboutPerson(t.store, personId));
   return { url: `${await requestOrigin()}/reset?token=${token}` };
 }
 

@@ -11,6 +11,7 @@ import type { AuthCode, OAuthClient, OAuthGrant, OAuthToken } from "./oauth";
 import type { Result } from "./result";
 import type {
   Agent,
+  AuditEvent,
   Author,
   Item,
   ItemKind,
@@ -92,6 +93,9 @@ export interface InboxQuery {
 
 export type NumberKind = "task" | "decision";
 
+/** How many admin log lines one read returns: 50 unless asked, never more than 200. */
+export const auditLimit = (limit?: number): number => Math.min(Math.max(Math.trunc(limit ?? 50) || 0, 0), 200);
+
 export interface Store {
   // ----- teams, people, memberships -----
   putTeam(team: Team): Promise<void>;
@@ -99,7 +103,7 @@ export interface Store {
   /**
    * Remove a team and everything that belongs to it: rooms, items, links, events,
    * room members, memberships, agents, OAuth grants with their codes and tokens,
-   * read links, invites and read cursors. People (accounts) stay. A team that does
+   * read links, invites, read cursors and the admin log. People (accounts) stay. A team that does
    * not exist is not an error, so a delete that failed part way can be repeated.
    */
   deleteTeam(teamId: string): Promise<void>;
@@ -166,6 +170,11 @@ export interface Store {
   deleteTeamInvite(teamId: string, email: string): Promise<void>;
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
+
+  // ----- admin log (actions only, never reads) -----
+  appendAudit(event: AuditEvent): Promise<void>;
+  /** A team's events, newest first. Default 50, at most 200. */
+  listAudit(teamId: string, opts?: { limit?: number }): Promise<AuditEvent[]>;
 
   // ----- items, links, events -----
   getItem(id: string): Promise<Item | null>;

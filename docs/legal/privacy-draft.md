@@ -21,6 +21,8 @@ A copy of Rooms that you host yourself is run by you. Its data is not sent to us
 - **Catch-up position:** the last change each person or AI has caught up to in a room.
   It is used to show what is new to that reader. It is not shown to others.
 - **Team chat:** if a room has a chat hook, its webhook address.
+- **Admin log:** admin and security actions in a team (invites, tokens, read links, members, chat hooks,
+  data exports): who, what and when. Team owners can read it. It never records reading or viewing.
 - **Waitlist (public site only):** the email address you enter.
 
 ## What we do not do

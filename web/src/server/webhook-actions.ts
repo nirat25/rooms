@@ -2,6 +2,7 @@
 
 import { canManageTeam, isPeopleOnly } from "@rooms/core";
 import { loadTeamAccess } from "./access";
+import { audit } from "./audit";
 import { getRoomWebhook, linkedRoom, maskWebhook, postToWebhook, roomUrl, setRoomWebhook, validateWebhookUrl } from "./notify";
 import { requestOrigin } from "@/landing/origin";
 
@@ -22,7 +23,7 @@ async function access(teamSlug: string, roomSlug: string) {
   if (!room) return null;
   const member = await t.store.isRoomMember(room.id, t.person.id);
   if (!member && (isPeopleOnly(room) || !canManageTeam(t.membership, t.team.id))) return null;
-  return { store: t.store, room };
+  return { store: t.store, room, person: t.person };
 }
 
 const stateOf = (url: string | null): WebhookState => ({ hook: url ? maskWebhook(url) : null });
@@ -41,6 +42,7 @@ export async function setWebhookAction(team: string, room: string, form: FormDat
   const url = validateWebhookUrl(String(form.get("url") ?? ""));
   if (!url) return { ...current, error: "Use an https incoming webhook address from Slack, Discord, Microsoft Teams or Google Chat." };
   await setRoomWebhook(a.store, a.room.id, url);
+  await audit(a.store, a.room.teamId, a.person, "webhook.set", { room: a.room.name });
   return { ...stateOf(url), ok: "Saved." };
 }
 
@@ -48,6 +50,7 @@ export async function clearWebhookAction(team: string, room: string): Promise<We
   const a = await access(team, room);
   if (!a) return NO_ACCESS;
   await setRoomWebhook(a.store, a.room.id, "");
+  await audit(a.store, a.room.teamId, a.person, "webhook.cleared", { room: a.room.name });
   return { hook: null, ok: "Removed." };
 }
 

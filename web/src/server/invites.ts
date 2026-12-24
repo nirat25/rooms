@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { sha256Hex, type Store, type TeamInvite } from "@rooms/core";
+import { audit } from "./audit";
 
 /** The pending invite whose link secret was presented, if any. */
 export async function matchInvite(invites: TeamInvite[], secret: string): Promise<TeamInvite | undefined> {
@@ -16,6 +17,7 @@ export async function acceptInvite(store: Store, invite: TeamInvite, personId: s
   if (await store.getTeam(invite.teamId)) {
     if (!(await store.getMembership(invite.teamId, personId))) {
       await store.putMembership({ teamId: invite.teamId, personId, role: "member" });
+      await audit(store, invite.teamId, personId, "member.joined");
     }
     for (const roomId of invite.roomIds) {
       const room = await store.getRoom(roomId);

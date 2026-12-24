@@ -202,5 +202,18 @@ export function migrations(dialect: Dialect): Migration[] {
          )`,
       ],
     },
+    {
+      version: 7,
+      name: "audit_events",
+      statements: [
+        `CREATE TABLE IF NOT EXISTS {audit_events} (
+           id ${T} PRIMARY KEY,
+           team_id ${T} NOT NULL,
+           at ${T} NOT NULL,
+           data ${T} NOT NULL
+         )`,
+        `CREATE INDEX IF NOT EXISTS idx_audit_events_team ON {audit_events} (team_id, at)`,
+      ],
+    },
   ];
 }

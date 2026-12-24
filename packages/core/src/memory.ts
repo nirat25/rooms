@@ -18,6 +18,7 @@ import {
   type RoomMember,
   type Team,
   type TeamInvite,
+  type AuditEvent,
 } from "./schemas";
 import { newId } from "./ids";
 import {
@@ -28,6 +29,7 @@ import {
   type NumberKind,
   type Store,
   type TimelineQuery,
+  auditLimit,
 } from "./store";
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -81,6 +83,7 @@ export class MemoryStore implements Store {
     drop(this.oauthGrants, (g) => g.teamId === teamId);
     drop(this.agents, (a) => a.teamId === teamId);
     drop(this.teamInvites, (i) => i.teamId === teamId);
+    drop(this.auditEvents, (e) => e.teamId === teamId);
     drop(this.memberships, (m) => m.teamId === teamId);
     drop(this.rooms, (r) => r.teamId === teamId);
     this.teams.delete(teamId);
@@ -248,6 +251,17 @@ export class MemoryStore implements Store {
   }
   async deleteTeamInvite(teamId: string, email: string) {
     this.teamInvites.delete(`${teamId}|${email.trim().toLowerCase()}`);
+  }
+  private auditEvents = new Map<string, AuditEvent>();
+  async appendAudit(event: AuditEvent) {
+    this.auditEvents.set(event.id, clone(event));
+  }
+  async listAudit(teamId: string, opts: { limit?: number } = {}) {
+    return [...this.auditEvents.values()]
+      .filter((e) => e.teamId === teamId)
+      .sort((a, b) => (a.at > b.at ? -1 : a.at < b.at ? 1 : a.id > b.id ? -1 : a.id < b.id ? 1 : 0))
+      .slice(0, auditLimit(opts.limit))
+      .map(clone);
   }
   async getSetting(key: string) {
     return this.settings.get(key) ?? null;

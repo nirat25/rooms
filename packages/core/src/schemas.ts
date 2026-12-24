@@ -156,6 +156,18 @@ export interface TeamInvite {
   tokenHash: string;
 }
 
+/** One admin or security action in a team. Never a record of reading or viewing. */
+export interface AuditEvent {
+  id: string;
+  teamId: string;
+  at: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  /** Small, readable facts about the action. Never a secret. */
+  detail: Record<string, string>;
+}
+
 /** Whether `email` is in a comma-separated list, ignoring case. An unset or empty list matches nobody. */
 export function inEmailList(list: string | undefined, email: string): boolean {
   const want = email.trim().toLowerCase();

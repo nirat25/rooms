@@ -1,5 +1,6 @@
 import { buildTeamExport, canManageTeam, isPeopleOnly, personIdsIn, type Person } from "@rooms/core";
 import { currentPerson, loadTeamAccess } from "@/server/access";
+import { audit } from "@/server/audit";
 
 const notFound = () => new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
 
@@ -35,6 +36,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tea
   }
 
   const data = buildTeamExport({ team, members, formerMembers, rooms, roomsLeftOut, exportedAt: new Date().toISOString(), exportedBy: person });
+  await audit(store, team.id, person, "team.exported");
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "content-type": "application/json; charset=utf-8",

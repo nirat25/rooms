@@ -11,6 +11,7 @@
  */
 import {
   StoreError,
+  auditLimit,
   err,
   eventKinds,
   inboxFor,
@@ -22,6 +23,7 @@ import {
 } from "@rooms/core";
 import type {
   Agent,
+  AuditEvent,
   AuthCode,
   Commit,
   CommitResult,
@@ -211,7 +213,7 @@ export class SqlStore implements Store {
       for (const row of await q.all("SELECT hash, data FROM {oauth_tokens}", [])) {
         if (grants.has((JSON.parse(row.data as string) as OAuthToken).grantId)) await q.run("DELETE FROM {oauth_tokens} WHERE hash = ?", [row.hash]);
       }
-      for (const table of ["oauth_grants", "agents", "team_invites", "memberships", "rooms"]) {
+      for (const table of ["oauth_grants", "agents", "audit_events", "team_invites", "memberships", "rooms"]) {
         await q.run(`DELETE FROM {${table}} WHERE team_id = ?`, [teamId]);
       }
       await q.run("DELETE FROM {teams} WHERE id = ?", [teamId]);
@@ -422,6 +424,14 @@ export class SqlStore implements Store {
   async countWaitlist(): Promise<number> {
     const row = await this.one("SELECT COUNT(*) AS n FROM {waitlist}", []);
     return Number(row?.n ?? 0);
+  }
+
+  async appendAudit(event: AuditEvent) {
+    await this.run("INSERT INTO {audit_events} (id, team_id, at, data) VALUES (?, ?, ?, ?)", [event.id, event.teamId, event.at, json(event)]);
+  }
+  async listAudit(teamId: string, opts: { limit?: number } = {}) {
+    const rows = await this.all("SELECT data FROM {audit_events} WHERE team_id = ? ORDER BY at DESC, id DESC LIMIT ?", [teamId, auditLimit(opts.limit)]);
+    return parseAll<AuditEvent>(rows);
   }
 
   async putTeamInvite(invite: TeamInvite) {

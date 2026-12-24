@@ -27,6 +27,7 @@ import { requestOrigin } from "@/landing/origin";
 import { ROOM_ICON_KEYS, ROOM_PLATES } from "@/ui/room-identity";
 import { hashPassword } from "./auth/password";
 import * as view from "./view-commands";
+import { audit } from "./audit";
 import { acceptInvite, matchInvite } from "./invites";
 import { loadRoomAccess, loadTeamAccess, requirePerson } from "./access";
 import { assignIdentities, inCreationOrder } from "./hallway-build";
@@ -195,6 +196,7 @@ export async function addTeamMemberAction(_prev: AddPeopleState, fd: FormData): 
         tokenHash: await sha256Hex(secret),
       });
       invites.push({ email, url: `${origin}/invite?token=${secret}` });
+      await audit(t.store, t.team.id, t.person, "invite.made", { email });
     }
   }
 
@@ -221,6 +223,7 @@ export async function cancelTeamInviteAction(fd: FormData): Promise<void> {
   const email = text(fd, "email").toLowerCase();
   if (!email) return;
   await t.store.deleteTeamInvite(t.team.id, email);
+  await audit(t.store, t.team.id, t.person, "invite.cancelled", { email });
   revalidatePath(`/t/${t.team.slug}`);
 }
 
@@ -346,6 +349,7 @@ export async function createTokenAction(_prev: FormState, fd: FormData): Promise
   if (label.length > 100) return { error: "The label is too long (max 100 characters)." };
   const { agent, token } = await createAgent({ personId: t.person.id, teamId: t.team.id, vendor, machine, label });
   await t.store.putAgent(agent);
+  await audit(t.store, t.team.id, t.person, "token.created", { label });
   revalidatePath(`/t/${t.team.slug}/tokens`);
   return { ok: "Token created.", token: { value: token, vendor, machine, url: mcpUrl(process.env.NEXTAUTH_URL) } };
 }
@@ -357,6 +361,7 @@ export async function revokeTokenAction(fd: FormData): Promise<void> {
   if (!agent || agent.teamId !== t.team.id) notFound();
   if (!canMintAgentToken({ personId: t.person.id, membership: t.membership }, agent.personId, t.team.id)) notFound();
   await t.store.putAgent(revokeAgent(agent, new Date().toISOString()));
+  await audit(t.store, t.team.id, t.person, "token.revoked", { label: agent.label });
   revalidatePath(`/t/${t.team.slug}/tokens`);
 }
 
@@ -369,6 +374,7 @@ export async function createReadLinkAction(_prev: FormState, fd: FormData): Prom
   const issued = await issueReadLink(r.store, { type: "person", personId: r.person.id }, r.room.id, new Date().toISOString());
   if (!issued.ok) return { error: "A people-only room has no read link." };
   await r.store.putReadLink(issued.value.readLink);
+  await audit(r.store, r.team.id, r.person, "readlink.created", { room: r.room.name });
   revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
   const base = (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
   return { ok: "Read link created.", readLinkUrl: `${base}/r/${issued.value.token}` };
@@ -380,6 +386,7 @@ export async function revokeReadLinkAction(fd: FormData): Promise<void> {
   const link = (await r.store.listReadLinks(r.room.id)).find((l) => l.id === text(fd, "linkId"));
   if (!link) notFound();
   await r.store.putReadLink(revokeReadLink(link, new Date().toISOString()));
+  await audit(r.store, r.team.id, r.person, "readlink.revoked", { room: r.room.name });
   revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
 }
 

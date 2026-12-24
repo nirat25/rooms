@@ -880,6 +880,30 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
       });
     });
 
+    describe("admin log", () => {
+      it("is newest first, per team, limited, and leaves with the team", async () => {
+        const { store, s } = await fresh();
+        const event = (n: number, teamId: string) => ({
+          id: `aud_${teamId}_${String(n).padStart(3, "0")}`,
+          teamId,
+          at: new Date(Date.UTC(2026, 11, 8, 10, 0, n)).toISOString(),
+          actorId: s.sam.id,
+          actorName: s.sam.name,
+          action: "invite.made",
+          detail: { email: `p${n}@x.test` },
+        });
+        expect(await store.listAudit(s.team.id)).toEqual([]);
+        for (let n = 0; n < 205; n++) await store.appendAudit(event(n, s.team.id));
+        await store.appendAudit(event(1, s.otherTeam.id));
+        expect((await store.listAudit(s.team.id, { limit: 2 }))).toEqual([event(204, s.team.id), event(203, s.team.id)]);
+        expect(await store.listAudit(s.team.id)).toHaveLength(50);
+        expect(await store.listAudit(s.team.id, { limit: 999 })).toHaveLength(200);
+        await store.deleteTeam(s.team.id);
+        expect(await store.listAudit(s.team.id)).toEqual([]);
+        expect(await store.listAudit(s.otherTeam.id)).toEqual([event(1, s.otherTeam.id)]);
+      });
+    });
+
     describe("deleting a team", () => {
       const T = "2026-12-08T10:00:00.000Z";
 
