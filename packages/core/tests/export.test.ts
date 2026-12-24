@@ -46,6 +46,10 @@ describe("buildTeamExport", () => {
     expect(data.format).toBe("rooms-export");
     expect(data.version).toBe(1);
     expect(data.members.map((m) => m.email).sort()).toEqual(["ana@acme.test", "dev@acme.test", "sam@acme.test"]);
+    // Items name people by id: the file must let a reader join the two.
+    expect(data.members.map((m) => m.id)).toContain(s.sam.id);
+    expect(data.roomsLeftOut).toBe(0);
+    expect(data.formerMembers).toEqual([]);
     expect(text).toContain("Ship the export");
     const secrets = [
       passwordHash, webhook, readToken, readLink.tokenHash, inviteHash, codeHash, oauthHash,

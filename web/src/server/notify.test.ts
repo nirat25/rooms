@@ -68,7 +68,7 @@ describe("postToWebhook", () => {
   it("shapes the body, and logs the host but never the address", async () => {
     await postToWebhook("https://discord.com/api/webhooks/1/abc", "hi");
     expect(sent()).toEqual([{ content: "hi", allowed_mentions: { parse: [] } }]);
-    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("manual");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     fetchMock.mockResolvedValueOnce(new Response("no", { status: 404 }));
     expect(await postToWebhook(HOOK, "hi")).toBe(false);

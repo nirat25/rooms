@@ -2,7 +2,7 @@
  * DECISIONS.md: a room's decisions as plain Markdown, to keep next to the code.
  * Pure and deterministic: the caller supplies the items, the names and the time.
  */
-import type { Author, DecisionItem, Item, Link } from "./schemas";
+import type { Author, DecisionItem, Item, Link, MessageItem } from "./schemas";
 
 export interface DecisionsMarkdownInput {
   roomName: string;
@@ -16,8 +16,21 @@ export interface DecisionsMarkdownInput {
   generatedAt: string;
 }
 
-const oneLine = (s: string): string => s.replace(/\s+/g, " ").trim();
+// One line, and "<" escaped: a title must not open an HTML comment or tag that hides the rest of the file.
+const oneLine = (s: string): string => s.replace(/\s+/g, " ").trim().replace(/</g, "\\<");
 const day = (iso: string): string => iso.slice(0, 10);
+
+/**
+ * True for the reason a person gave when recording an outcome: their own comment on the decision,
+ * written as they decided. An AI's decision carries its reason in the option summary instead.
+ */
+export function isDecisionReason(d: DecisionItem, decider: Author | null | undefined, m: MessageItem): boolean {
+  return (
+    !!decider && !decider.agentId && !m.author.agentId && m.author.personId === decider.personId &&
+    m.parentId === d.id && !!d.decidedAt && m.createdAt >= d.decidedAt &&
+    Date.parse(m.createdAt) - Date.parse(d.decidedAt) < 10_000
+  );
+}
 
 export function renderDecisionsMarkdown(input: DecisionsMarkdownInput): string {
   const { items, links = [], personName } = input;
@@ -39,7 +52,10 @@ export function renderDecisionsMarkdown(input: DecisionsMarkdownInput): string {
     if (d.decidedAt) out.push(`- When: ${day(d.decidedAt)}`);
     const by = input.decidedBy?.(d.id);
     if (by) out.push(`- By: ${oneLine(personName(by.personId))}`);
-    if (chosen) out.push(`- Why: ${oneLine(chosen.summary)}`);
+    const reason = items.find((i): i is MessageItem => i.kind === "message" && isDecisionReason(d, by, i));
+    // An option made by a person has its title as its summary: that is not a reason.
+    const why = reason?.body ?? (chosen && oneLine(chosen.summary) !== oneLine(chosen.title) ? chosen.summary : "");
+    if (why) out.push(`- Why: ${oneLine(why)}`);
     for (const l of links) {
       if (l.toId !== d.id || (l.kind !== "supports" && l.kind !== "contradicts")) continue;
       const e = byId.get(l.fromId);

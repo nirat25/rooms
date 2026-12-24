@@ -5,7 +5,7 @@
  * names that look odd are JSON-quoted too. Every text result starts with the
  * core notice that quoted text is data.
  */
-import { BRIEF_NOTICE, DEFAULT_STALE_CLAIM_MS, isStaleClaim, itemRef } from "@rooms/core";
+import { BRIEF_NOTICE, DEFAULT_STALE_CLAIM_MS, isStaleClaim, itemRef, personIdsIn } from "@rooms/core";
 import type { Agent, Author, Item, Person, Store } from "@rooms/core";
 
 export const NOTICE = BRIEF_NOTICE;
@@ -59,7 +59,14 @@ export class Directory {
     const memberships = await store.listMemberships({ teamId });
     const people = (await Promise.all(memberships.map((m) => store.getPerson(m.personId)))).filter((p): p is Person => !!p);
     const agents = await store.listAgents({ teamId });
-    return new Directory(people, agents, items);
+    const dir = new Directory(people, agents, items);
+    // Someone who has left the team keeps their name on the work they wrote. They are not listed as a member.
+    for (const id of personIdsIn(items)) {
+      if (dir.people.has(id)) continue;
+      const p = await store.getPerson(id);
+      if (p) dir.people.set(id, p);
+    }
+    return dir;
   }
 
   person(id: string): Person | undefined {

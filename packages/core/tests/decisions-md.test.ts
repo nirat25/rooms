@@ -62,4 +62,23 @@ describe("renderDecisionsMarkdown", () => {
     expect(md).toContain("## Open\n\n- D-3 Question 3 (reopened): Usage / Flat (cut)\n");
     expect(render(items, [link])).toBe(md);
   });
+
+  it("prints the reason a person gave, not the option's own title", () => {
+    const made = [
+      { id: "a", title: "Postgres", summary: "Postgres" },
+      { id: "b", title: "SQLite", summary: "SQLite" },
+    ];
+    const d = decision(1, { status: "decided", chosenOptionId: "a", decidedAt: at("05"), options: made });
+    const reason: Item = { ...base, id: "m1", kind: "message", parentId: "d1", body: "We need\nrow locks.", createdAt: at("05") };
+    const later: Item = { ...base, id: "m2", kind: "message", parentId: "d1", body: "Any news?", createdAt: at("06") };
+    expect(render([d, later, reason])).toContain("- By: Sam\n- Why: We need row locks.\n");
+    // No reason given and nothing but the title to go on: no "Why" line.
+    expect(render([d, later])).not.toContain("- Why:");
+  });
+
+  it("does not let a title open a comment or a tag", () => {
+    const md = render([decision(1, { title: "Ship <!-- now" }), decision(2, {})]);
+    expect(md).toContain("- D-1 Ship \\<!-- now");
+    expect(md).toContain("- D-2 Question 2");
+  });
 });

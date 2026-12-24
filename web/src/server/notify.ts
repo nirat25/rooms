@@ -69,7 +69,7 @@ export async function postToWebhook(url: string, text: string): Promise<boolean>
   try {
     const res = await fetch(target, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(5000),
       headers: { "content-type": "application/json" },
       // Discord pings @everyone from plain text unless mentions are switched off.

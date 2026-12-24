@@ -21,6 +21,8 @@ import {
   type Store,
   type TaskItem,
   type Team,
+  personIdsIn,
+  isDecisionReason,
 } from "@rooms/core";
 import { VENDOR_LABELS } from "../lib/mcp-config";
 import { initialsOf } from "./hallway-build";
@@ -102,6 +104,12 @@ async function openRoom(store: Store, teamSlug: string, roomSlug: string, viewer
   const agents = new Map((await store.listAgents({ teamId: team.id })).map((a) => [a.id, a]));
   const items = await store.listItems(room.id);
   const links = await store.listLinks(room.id);
+  // Someone who has left the team keeps their name on the work they wrote.
+  for (const id of personIdsIn(items)) {
+    if (people.has(id)) continue;
+    const p = await store.getPerson(id);
+    if (p) people.set(id, p);
+  }
 
   const person = (id: string): Actor => {
     const p = people.get(id);
@@ -243,9 +251,7 @@ function decisionCard(c: RoomContext, d: DecisionItem): DecisionCard {
   const waitingOnYou = group === "open" ? !d.agreement.some((a) => a.personId === c.viewer.id) : group === "reopen" ? !!reopen?.waitingOnYou : false;
   const status = reopening ? "rethink proposed" : d.status;
   // A person recording an outcome writes the reason right after deciding, so it is their first words from then on.
-  const isReason = (m: MessageItem) =>
-    !!decider && !decider.agentId && !m.author.agentId && m.author.personId === decider.personId &&
-    !!d.decidedAt && m.createdAt >= d.decidedAt && Date.parse(m.createdAt) - Date.parse(d.decidedAt) < 10_000;
+  const isReason = (m: MessageItem) => isDecisionReason(d, decider, m);
   return {
     id: d.id,
     ref: itemRef(d),
@@ -298,6 +304,11 @@ async function buildDecisionsFromCtx(c: RoomContext): Promise<DecisionsData> {
     for (const e of await allEvents(store, c.room.id, ["decision"])) {
       if (e.type !== "decision.decided") continue;
       for (const it of e.payload.items) if (it.kind === "decision") c.deciders.set(it.id, e.author);
+    }
+    for (const by of c.deciders.values()) {
+      if (c.people.has(by.personId)) continue;
+      const p = await store.getPerson(by.personId);
+      if (p) c.people.set(by.personId, p);
     }
   }
   const cards = c.items.filter((i): i is DecisionItem => i.kind === "decision").map((d) => decisionCard(c, d));
