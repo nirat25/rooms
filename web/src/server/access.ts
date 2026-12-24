@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authorizeRoom, type Membership, type Person, type Room, type Store, type Team } from "@rooms/core";
-import { sessionEnded } from "./account";
+import { isDeletedAccount, sessionEnded } from "./account";
 import { authOptions } from "./auth/options";
 import { getStore } from "./store";
 
@@ -14,7 +14,8 @@ export async function currentPerson(): Promise<Person | null> {
   if (!session?.personId) return null;
   const store = await getStore();
   if (await sessionEnded(store, session.personId, session.signedInAt)) return null;
-  return (await store.getPerson(session.personId)) ?? null;
+  const person = await store.getPerson(session.personId);
+  return person && !isDeletedAccount(person) ? person : null;
 }
 
 export async function requirePerson(): Promise<Person> {

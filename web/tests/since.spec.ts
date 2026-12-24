@@ -67,7 +67,7 @@ test("since you were last here: private, stays until Seen, never past the newest
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: `${shots}/strip-1440.png` });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(strip(page).getByRole("button", { name: "Seen" })).toBeInViewport();
+  await expect(strip(page).getByRole("button", { name: "Mark as seen" })).toBeInViewport();
   await page.screenshot({ path: `${shots}/strip-390.png` });
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -78,7 +78,7 @@ test("since you were last here: private, stays until Seen, never past the newest
   // A tampered seq is held to the newest change.
   const newest = await newestSeq();
   await strip(page).locator('input[name="seq"]').evaluate((el: HTMLInputElement) => (el.value = "999999"));
-  await strip(page).getByRole("button", { name: "Seen" }).click();
+  await strip(page).getByRole("button", { name: "Mark as seen" }).click();
   await expect(strip(page)).toHaveCount(0);
   await expect.poll(cursorOfA).toBe(newest);
   await page.reload();

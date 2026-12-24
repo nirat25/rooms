@@ -23,6 +23,8 @@ export interface AuditLine {
   detail: Record<string, string>;
 }
 
+const room = (d: Record<string, string>): string => (d.room ? `the room ${d.room}` : "a room");
+
 const SENTENCES: Record<AuditAction, (d: Record<string, string>) => string> = {
   "invite.made": (d) => `made an invite link for ${d.email ?? "someone"}`,
   "invite.cancelled": (d) => `cancelled the invite for ${d.email ?? "someone"}`,
@@ -32,10 +34,10 @@ const SENTENCES: Record<AuditAction, (d: Record<string, string>) => string> = {
   "reset.made": (d) => `made a password reset link for ${d.person ?? "a member"}`,
   "token.created": (d) => `created the agent token ${d.label ?? ""}`.trimEnd(),
   "token.revoked": (d) => `revoked the agent token ${d.label ?? ""}`.trimEnd(),
-  "readlink.created": (d) => `created a read link for the room ${d.room ?? ""}`.trimEnd(),
-  "readlink.revoked": (d) => `revoked a read link for the room ${d.room ?? ""}`.trimEnd(),
-  "webhook.set": (d) => `set the chat hook for the room ${d.room ?? ""}`.trimEnd(),
-  "webhook.cleared": (d) => `removed the chat hook from the room ${d.room ?? ""}`.trimEnd(),
+  "readlink.created": (d) => `created a read link for ${room(d)}`,
+  "readlink.revoked": (d) => `revoked a read link for ${room(d)}`,
+  "webhook.set": (d) => `set the chat hook for ${room(d)}`,
+  "webhook.cleared": (d) => `removed the chat hook from ${room(d)}`,
   "team.exported": () => "downloaded the team's data",
   "plan.set": (d) => `set the plan to ${d.plan ?? "another plan"}`,
 };

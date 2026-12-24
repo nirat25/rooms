@@ -297,6 +297,9 @@ function sinceLastVisit(
   };
   const named = (i: Extract<Item, { kind: "task" | "decision" }>) => `${itemRef(i)} ${q(i.title, 60)}`;
 
+  /** Ends the line, unless the quoted words already end the sentence. */
+  const stop = (line: string): string => (/[.!?…]"$/.test(line) ? line : `${line}.`);
+
   // One map per importance group, keyed by subject so a later event replaces an earlier one.
   const groups = Array.from({ length: 4 }, () => new Map<string, { seq: number; line: string }>());
   const put = (group: number, key: string, seq: number, line: string) => groups[group]!.set(key, { seq, line });
@@ -331,12 +334,12 @@ function sinceLastVisit(
     }
     if (item?.kind === "message" && e.type === "message.created" && forMe.has(item.id)) {
       const on = numbered(item.parentId);
-      put(2, item.id, e.seq, `${who} sent you a message${on ? ` on ${on}` : ""}: ${q(item.body, 80)}.`);
+      put(2, item.id, e.seq, stop(`${who} sent you a message${on ? ` on ${on}` : ""}: ${q(item.body, 80)}`));
       continue;
     }
     if (item?.kind === "evidence" && e.type === "evidence.created") {
       const on = e.payload.links.map((l) => numbered(l.fromId === item.id ? l.toId : l.fromId)).find(Boolean);
-      put(3, item.id, e.seq, `${who} added a ${item.subtype}${on ? ` on ${on}` : ""}: ${q(item.body, 80)}.`);
+      put(3, item.id, e.seq, stop(`${who} added a ${item.subtype}${on ? ` on ${on}` : ""}: ${q(item.body, 80)}`));
     }
   }
 

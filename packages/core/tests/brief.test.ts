@@ -79,7 +79,7 @@ describe("since you were last here", () => {
       lines: [
         'Dev decided D-1 "Pricing": "Annual".',
         'Dev marked T-1 "Pricing page" as blocked by T-2.',
-        'Dev sent you a message: "Ship it?".',
+        'Dev sent you a message: "Ship it?"',
         'Dev added a risk: "SLA ends in March".',
         "And 1 other change.",
       ],

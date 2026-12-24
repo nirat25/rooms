@@ -28,9 +28,9 @@ import { requestOrigin } from "@/landing/origin";
 import { ROOM_ICON_KEYS, ROOM_PLATES } from "@/ui/room-identity";
 import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
 import { hashPassword } from "./auth/password";
-import { clientAddress, limit } from "./rate-limit";
+import { limitByAddress } from "./rate-limit";
 import * as view from "./view-commands";
-import { audit } from "./audit";
+import { aboutRoom, audit } from "./audit";
 import { acceptInvite, matchInvite } from "./invites";
 import { inviteLimitProblem, joinLimitProblem, roomLimitProblem } from "./plan-limits";
 import { loadRoomAccess, loadTeamAccess, requirePerson } from "./access";
@@ -91,7 +91,7 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
   if (password.length > 512) return { error: "That password is too long (max 512 characters)." };
   const person = validatePerson({ id: newId("per"), email, name });
   if (!person.ok) return { error: errorText(person).replace(/^person\./, "") };
-  if (!(await limit("signUp", clientAddress(await headers()))).allowed) return { error: TOO_MANY_TRIES };
+  if (!(await limitByAddress("signUp", await headers()))) return { error: TOO_MANY_TRIES };
   const store = await getStore();
   // An invite counts only with its link secret AND the email it was made for.
   const pendingInvites = await store.listTeamInvites({ email });
@@ -385,7 +385,7 @@ export async function createReadLinkAction(_prev: FormState, fd: FormData): Prom
   const issued = await issueReadLink(r.store, { type: "person", personId: r.person.id }, r.room.id, new Date().toISOString());
   if (!issued.ok) return { error: "A people-only room has no read link." };
   await r.store.putReadLink(issued.value.readLink);
-  await audit(r.store, r.team.id, r.person, "readlink.created", { room: r.room.name });
+  await audit(r.store, r.team.id, r.person, "readlink.created", aboutRoom(r.room.id));
   revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
   const base = (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
   return { ok: "Read link created.", readLinkUrl: `${base}/r/${issued.value.token}` };
@@ -397,7 +397,7 @@ export async function revokeReadLinkAction(fd: FormData): Promise<void> {
   const link = (await r.store.listReadLinks(r.room.id)).find((l) => l.id === text(fd, "linkId"));
   if (!link) notFound();
   await r.store.putReadLink(revokeReadLink(link, new Date().toISOString()));
-  await audit(r.store, r.team.id, r.person, "readlink.revoked", { room: r.room.name });
+  await audit(r.store, r.team.id, r.person, "readlink.revoked", aboutRoom(r.room.id));
   revalidatePath(`/t/${r.team.slug}/r/${r.room.slug}`);
 }
 

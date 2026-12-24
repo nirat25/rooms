@@ -1,5 +1,6 @@
 /** Account lifecycle: ended sessions, a leaver's read links, account deletion. Server only. */
-import { removeTeamMember, revokeAgent, revokeReadLink, type Person, type Store, type Team } from "@rooms/core";
+import { DELETED_ACTOR, removeTeamMember, revokeAgent, revokeReadLink, type Person, type Store, type Team } from "@rooms/core";
+import { audit } from "./audit";
 import { setRoomWebhook } from "./notify";
 import { clearTeamPlan } from "./plan";
 
@@ -60,6 +61,7 @@ export async function deleteAccount(store: Store, person: Person, at = new Date(
     await revokeReadLinksBy(store, team.id, person.id, iso);
     const left = await removeTeamMember(store, { teamId: team.id, personId: person.id, at: iso });
     if (!left.ok) return `Could not leave ${team.name}. Try again.`;
+    await audit(store, team.id, { id: person.id, name: DELETED_ACTOR }, "member.left");
   }
   // Also connections of teams left earlier; their names for this person's machines go too.
   for (const agent of await store.listAgents({ personId: person.id })) {
@@ -71,8 +73,11 @@ export async function deleteAccount(store: Store, person: Person, at = new Date(
   for (const invite of await store.listTeamInvites({ email: person.email })) {
     await store.deleteTeamInvite(invite.teamId, invite.email);
   }
-  await store.putPerson({ id: person.id, name: "Deleted account", email: `deleted-${person.id}${DELETED_DOMAIN}` });
+  // Their name and email leave every team's admin log while the email is still known.
+  await store.scrubAudit(person.id, person.email);
+  // From here the account is dead even if a later write fails: a deleted account has no session and no sign-in.
+  await store.putPerson({ id: person.id, name: DELETED_ACTOR, email: `deleted-${person.id}${DELETED_DOMAIN}` });
   await store.setPasswordHash(person.id, ""); // an empty hash never signs in
-  await endSessions(store, person.id, at);
+  await endSessions(store, person.id); // now, not `at`: a sign-in made during the delete ends too
   return null;
 }

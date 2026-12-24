@@ -902,6 +902,28 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect(await store.listAudit(s.team.id)).toEqual([]);
         expect(await store.listAudit(s.otherTeam.id)).toEqual([event(1, s.otherTeam.id)]);
       });
+
+      it("takes a deleted person's name and email out of every team's log", async () => {
+        const { store, s } = await fresh();
+        const row = (id: string, teamId: string, actorId: string, detail: Record<string, string>) => ({
+          id,
+          teamId,
+          at: "2026-12-08T10:00:00.000Z",
+          actorId,
+          actorName: actorId === s.sam.id ? s.sam.name : "Other",
+          action: "invite.made",
+          detail,
+        });
+        await store.appendAudit(row("aud_1", s.team.id, s.sam.id, { email: "kept@x.test" }));
+        await store.appendAudit(row("aud_2", s.otherTeam.id, "per_other", { email: "Sam@X.test", personId: s.sam.id }));
+        await store.appendAudit(row("aud_3", s.team.id, "per_other", { email: "kept@x.test" }));
+        await store.scrubAudit(s.sam.id, "sam@x.test");
+        const [a3, a1] = (await store.listAudit(s.team.id)).sort((a, b) => (a.id < b.id ? 1 : -1));
+        expect(a1).toMatchObject({ actorId: s.sam.id, actorName: "Deleted account", detail: { email: "kept@x.test" } });
+        expect(a3).toEqual(row("aud_3", s.team.id, "per_other", { email: "kept@x.test" }));
+        expect((await store.listAudit(s.otherTeam.id))[0]).toMatchObject({ actorName: "Other", detail: { personId: s.sam.id } });
+        expect((await store.listAudit(s.otherTeam.id))[0]!.detail.email).toBeUndefined();
+      });
     });
 
     describe("deleting a team", () => {

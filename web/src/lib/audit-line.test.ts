@@ -9,6 +9,8 @@ describe("admin log lines", () => {
       ["invite.made", { email: "alex@example.com" }, "made an invite link for alex@example.com"],
       ["invite.cancelled", { email: "alex@example.com" }, "cancelled the invite for alex@example.com"],
       ["member.joined", {}, "joined the team"],
+      ["readlink.created", {}, "created a read link for a room"],
+      ["webhook.set", {}, "set the chat hook for a room"],
       ["member.removed", { person: "Alex (alex@example.com)" }, "removed Alex (alex@example.com) from the team"],
       ["member.left", {}, "left the team"],
       ["reset.made", { person: "Alex" }, "made a password reset link for Alex"],

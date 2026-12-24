@@ -233,9 +233,10 @@ export function Hallway({
 
       <GlassPopover open={teamOpen} onClose={() => setTeamOpen(false)} anchorRef={teamAnchor} placement="bottom" label="Team" width={400}>
         <FocusTrap>
-          <div className="rs-sheet">
+          <div className="rs-team">
+           <div className="rs-sheet">
             <h2>
-              {hall.team.name} <span className="rs-n">{members.length}</span>
+              {hall.team.name} <span className="rs-n">{members.length === 1 ? "1 person" : `${members.length} people`}</span>
             </h2>
             <ul className="rs-members">
               {members.map((m) => (
@@ -327,6 +328,7 @@ export function Hallway({
             </p>
             <ChangePassword />
             <DeleteAccount />
+           </div>
             <div className="rs-signout">
               <SignOutButton />
             </div>

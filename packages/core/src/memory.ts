@@ -30,6 +30,7 @@ import {
   type Store,
   type TimelineQuery,
   auditLimit,
+  scrubAuditEvent,
 } from "./store";
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -255,6 +256,9 @@ export class MemoryStore implements Store {
   private auditEvents = new Map<string, AuditEvent>();
   async appendAudit(event: AuditEvent) {
     this.auditEvents.set(event.id, clone(event));
+  }
+  async scrubAudit(personId: string, email: string) {
+    for (const [id, e] of this.auditEvents) this.auditEvents.set(id, clone(scrubAuditEvent(e, personId, email)));
   }
   async listAudit(teamId: string, opts: { limit?: number } = {}) {
     return [...this.auditEvents.values()]

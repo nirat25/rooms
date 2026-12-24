@@ -29,13 +29,8 @@ export async function audit(
   }
 }
 
-/** The detail naming the person an action was about. Never throws, like `audit`. */
-export async function aboutPerson(store: Store, personId: string): Promise<Record<string, string>> {
-  try {
-    const p = await store.getPerson(personId);
-    return p ? { person: `${p.name} (${p.email})` } : {};
-  } catch (e) {
-    console.error("admin log: could not read the person", e);
-    return {};
-  }
-}
+/** The detail naming the person an action was about. The id only: the log's reader resolves the name. */
+export const aboutPerson = (personId: string): Record<string, string> => ({ personId });
+
+/** The detail naming a room. The id only: its name is shown just to owners who are in the room. */
+export const aboutRoom = (roomId: string): Record<string, string> => ({ roomId });

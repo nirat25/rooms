@@ -90,6 +90,24 @@ describe("delete account", () => {
   });
 });
 
+describe("delete account and the admin log", () => {
+  it("leaves no name or email of the person, and says they left", async () => {
+    const { store, team, ana } = await world();
+    await team("tem_shared", { per_a: "member", per_b: "owner" });
+    const line = (id: string, actorId: string, actorName: string, detail: Record<string, string>) =>
+      store.appendAudit({ id, teamId: "tem_shared", at: AT, actorId, actorName, action: "invite.made", detail });
+    await line("aud_1", "per_b", "Ben", { email: "ana@example.com" });
+    await line("aud_2", "per_a", "Ana", { email: "kept@example.com" });
+
+    expect(await deleteAccount(store, ana)).toBeNull();
+
+    const log = await store.listAudit("tem_shared");
+    expect(JSON.stringify(log)).not.toMatch(/Ana|ana@example\.com/);
+    expect(log.find((e) => e.id === "aud_2")).toMatchObject({ actorName: "Deleted account", detail: { email: "kept@example.com" } });
+    expect(log.some((e) => e.action === "member.left" && e.actorId === "per_a")).toBe(true);
+  });
+});
+
 describe("a session refresh", () => {
   it("does not revive a token made before the password change", async () => {
     const { store } = await world();

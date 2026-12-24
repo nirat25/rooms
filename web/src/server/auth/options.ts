@@ -2,6 +2,7 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { TOO_MANY_TRIES } from "@/lib/rate-limit-message";
 import { clientAddress, limit } from "../rate-limit";
+import { isDeletedAccount } from "../account";
 import { getStore } from "../store";
 import { verifyPassword } from "./password";
 
@@ -18,15 +19,18 @@ export const authOptions: NextAuthOptions = {
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
         // Address first: someone already stopped there must not use up the email's tries.
-        // With no proxy in front there is no address: everyone would share one count, so only the email counts.
+        // The strict count is per email and address, so a stranger cannot lock an account from elsewhere.
+        // With no known address everyone would share one count, so only the email counts.
         const address = clientAddress(req?.headers);
         const allowed =
-          (address === "unknown" || (await limit("signInAddress", address)).allowed) && (await limit("signInEmail", email)).allowed;
+          (address === "unknown" || (await limit("signInAddress", address)).allowed) &&
+          (await limit("signInPair", `${email}|${address}`)).allowed &&
+          (await limit("signInEmail", email)).allowed;
         if (!allowed) throw new Error(TOO_MANY_TRIES);
         const signedInAt = Date.now(); // before the hash is read: a change made meanwhile ends this session
         const store = await getStore();
         const person = await store.getPersonByEmail(email);
-        if (!person) return null;
+        if (!person || isDeletedAccount(person)) return null;
         const hash = await store.getPasswordHash(person.id);
         if (!hash || !verifyPassword(password, hash)) return null;
         return { id: person.id, name: person.name, email: person.email, signedInAt };

@@ -11,7 +11,7 @@ import { loadTeamAccess, requirePerson } from "./access";
 import { endSessions, isDeletedAccount, revokeReadLinksBy } from "./account";
 import { aboutPerson, audit } from "./audit";
 import { hashPassword, verifyPassword } from "./auth/password";
-import { clientAddress, limit } from "./rate-limit";
+import { limitByAddress } from "./rate-limit";
 import { getStore } from "./store";
 
 export type AdminState = { ok?: string; error?: string; url?: string };
@@ -30,9 +30,13 @@ export async function removeTeamMemberAction(_prev: AdminState, fd: FormData): P
   const self = personId === t.person.id;
   if (!self && !canManageTeam(t.membership, t.team.id)) notFound();
   const result = await removeTeamMember(t.store, { teamId: t.team.id, personId, at: new Date().toISOString() });
-  if (!result.ok) return { error: errorText(result) };
+  if (!result.ok) {
+    // A second try after a failure below: the person is already out, their read links may not be.
+    if (result.code === "not_found" && !self) await revokeReadLinksBy(t.store, t.team.id, personId, new Date().toISOString());
+    return { error: errorText(result) };
+  }
   await revokeReadLinksBy(t.store, t.team.id, personId, new Date().toISOString());
-  await audit(t.store, t.team.id, t.person, self ? "member.left" : "member.removed", self ? {} : await aboutPerson(t.store, personId));
+  await audit(t.store, t.team.id, t.person, self ? "member.left" : "member.removed", self ? {} : aboutPerson(personId));
   if (self) redirect("/");
   revalidatePath(`/t/${t.team.slug}`);
   return { ok: "Removed." };
@@ -47,7 +51,7 @@ export async function createResetLinkAction(_prev: AdminState, fd: FormData): Pr
   const token = generateToken("rooms_pwr_");
   const record = { personId, expiresAt: new Date(Date.now() + RESET_TTL_MS).toISOString() };
   await t.store.setSetting(await resetKey(token), JSON.stringify(record));
-  await audit(t.store, t.team.id, t.person, "reset.made", await aboutPerson(t.store, personId));
+  await audit(t.store, t.team.id, t.person, "reset.made", aboutPerson(personId));
   return { url: `${await requestOrigin()}/reset?token=${token}` };
 }
 
@@ -56,7 +60,7 @@ export async function resetPasswordAction(fd: FormData): Promise<AdminState> {
   const password = secret(fd, "password");
   const problem = passwordProblem(password) ?? (password !== secret(fd, "confirm") ? "The two passwords are not the same." : null);
   if (problem) return { error: problem };
-  if (!(await limit("resetPassword", clientAddress(await headers()))).allowed) return { error: TOO_MANY_TRIES };
+  if (!(await limitByAddress("resetPassword", await headers()))) return { error: TOO_MANY_TRIES };
   const store = await getStore();
   const personId = await resetPersonId(store, token);
   const person = personId ? await store.getPerson(personId) : null;

@@ -94,6 +94,19 @@ export interface InboxQuery {
 export type NumberKind = "task" | "decision";
 
 /** How many admin log lines one read returns: 50 unless asked, never more than 200. */
+/**
+ * One admin log line with a deleted person taken out: their name as the actor, and any detail that
+ * holds their email. Ids stay. Returns the same object when nothing had to change.
+ */
+export function scrubAuditEvent(e: AuditEvent, personId: string, email: string): AuditEvent {
+  const mail = email.trim().toLowerCase();
+  const detail = Object.fromEntries(Object.entries(e.detail).filter(([, v]) => !mail || !v.toLowerCase().includes(mail)));
+  const named = e.actorId === personId && e.actorName !== DELETED_ACTOR;
+  if (!named && Object.keys(detail).length === Object.keys(e.detail).length) return e;
+  return { ...e, actorName: e.actorId === personId ? DELETED_ACTOR : e.actorName, detail };
+}
+export const DELETED_ACTOR = "Deleted account";
+
 export const auditLimit = (limit?: number): number => Math.min(Math.max(Math.trunc(limit ?? 50) || 0, 0), 200);
 
 export interface Store {
@@ -175,6 +188,8 @@ export interface Store {
   appendAudit(event: AuditEvent): Promise<void>;
   /** A team's events, newest first. Default 50, at most 200. */
   listAudit(teamId: string, opts?: { limit?: number }): Promise<AuditEvent[]>;
+  /** Takes a deleted person's name and email out of every team's log (see `scrubAuditEvent`). */
+  scrubAudit(personId: string, email: string): Promise<void>;
 
   // ----- items, links, events -----
   getItem(id: string): Promise<Item | null>;

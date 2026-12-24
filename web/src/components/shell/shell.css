@@ -672,8 +672,33 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+/* The team menu: the sheet scrolls, Sign out stays whole below it. */
+.rs-team {
+  display: flex;
+  flex-direction: column;
+  max-height: min(76vh, 640px);
+}
+.rs-team > .rs-sheet {
+  max-height: none;
+  min-height: 0;
+  gap: 14px;
+  padding-bottom: 12px;
+}
+/* Every block of the menu starts on one left edge. */
+.rs-team > .rs-sheet > section,
+.rs-team > .rs-sheet > details,
+.rs-team > .rs-sheet > p:not(.rs-links1),
+.rs-team > .rs-sheet > form:not(.rs-form) {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.rs-team > .rs-sheet > section .rs-links1 {
+  padding: 0;
+}
 .rs-signout {
-  padding: 0 6px 4px;
+  flex: none;
+  padding: 10px 6px 4px;
+  border-top: 1px solid var(--line);
 }
 
 /* ---------- Room shell ---------- */

@@ -2,7 +2,6 @@
 
 import "./since.css";
 import { useEffect, useRef } from "react";
-import { quietButtonClass } from "@/components/ui";
 import { markSinceSeenAction, startSinceAction } from "@/server/since-actions";
 
 export interface SinceData {
@@ -14,6 +13,8 @@ export interface SinceData {
 }
 
 const MAX_LINES = 5;
+/** "D-1" and "T-1" are for the AIs' brief. A person reads the title. */
+const plain = (line: string): string => line.replace(/ [DT]-\d+ (?=")/, " ");
 /** The brief's closing count line, for example "And 3 other changes." */
 const COUNT_LINE = /^(And )?(at least )?\d+ (other )?changes?\.$/;
 
@@ -47,15 +48,15 @@ export function SinceStrip({ team, room, since }: { team: string; room: string; 
           <input type="hidden" name="team" value={team} />
           <input type="hidden" name="room" value={room} />
           <input type="hidden" name="seq" value={seq} />
-          <button type="submit" className={quietButtonClass}>
-            Seen
+          <button type="submit" className="since-seen">
+            Mark as seen
           </button>
         </form>
       </div>
       <div className="since-body">
         <ul>
           {shown.map((line, i) => (
-            <li key={i}>{line}</li>
+            <li key={i}>{plain(line)}</li>
           ))}
         </ul>
         {more > 0 ? (

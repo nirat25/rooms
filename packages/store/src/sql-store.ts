@@ -12,6 +12,7 @@
 import {
   StoreError,
   auditLimit,
+  scrubAuditEvent,
   err,
   eventKinds,
   inboxFor,
@@ -428,6 +429,18 @@ export class SqlStore implements Store {
 
   async appendAudit(event: AuditEvent) {
     await this.run("INSERT INTO {audit_events} (id, team_id, at, data) VALUES (?, ?, ?, ?)", [event.id, event.teamId, event.at, json(event)]);
+  }
+  async scrubAudit(personId: string, email: string) {
+    // LIKE only narrows the rows; `scrubAuditEvent` decides.
+    const like = (s: string) => `%${s.replace(/[\\%_]/g, "\\$&")}%`;
+    const rows = await this.all("SELECT data FROM {audit_events} WHERE data LIKE ? ESCAPE '\\' OR LOWER(data) LIKE ? ESCAPE '\\'", [
+      like(personId),
+      like(email.trim().toLowerCase()),
+    ]);
+    for (const before of parseAll<AuditEvent>(rows)) {
+      const after = scrubAuditEvent(before, personId, email);
+      if (after !== before) await this.run("UPDATE {audit_events} SET data = ? WHERE id = ?", [json(after), before.id]);
+    }
   }
   async listAudit(teamId: string, opts: { limit?: number } = {}) {
     const rows = await this.all("SELECT data FROM {audit_events} WHERE team_id = ? ORDER BY at DESC, id DESC LIMIT ?", [teamId, auditLimit(opts.limit)]);
