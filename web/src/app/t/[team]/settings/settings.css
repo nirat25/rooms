@@ -25,7 +25,7 @@
 }
 .st-sec h2 {
   margin: 0;
-  font-size: var(--t-panel);
+  font-size: 18px;
   font-weight: 600;
 }
 .st-sec p {
@@ -131,5 +131,25 @@
 @keyframes st-fade {
   from {
     opacity: 0;
+  }
+}
+
+/* The panel title and the content share one left edge. */
+.st-root .rm-phead {
+  padding-inline: 24px;
+}
+/* Deleting comes last, and its opener reads as danger before it is pressed. */
+.st-root section[aria-label="Team data"] .rc-confirm > .rc-btn-quiet,
+.st-root section[aria-label="Your account"] > .rc-confirm > .rc-btn-quiet {
+  color: var(--attn);
+}
+@media (max-width: 639px) {
+  .st-root .rm-phead {
+    padding-inline: 16px;
+  }
+  /* The panel ends under its content, so it is a whole sheet, not one pinned to the bottom. */
+  .st-root .rs-stage .rm-frame {
+    border-bottom: 1px solid var(--line);
+    border-radius: 20px;
   }
 }

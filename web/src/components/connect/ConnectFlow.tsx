@@ -3,7 +3,7 @@
 import "../shell/shell.css";
 import "./connect.css";
 import Link from "next/link";
-import { Fragment, useActionState, useEffect, useRef, useState } from "react";
+import { Fragment, useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, CopyButton, Panel, SubmitButton } from "@/ui";
 import type { FormState } from "@/server/actions";
 import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/status";
@@ -276,13 +276,18 @@ export function ConnectFlow({
     };
   }, [connected, team, openedAt, checkAction]);
 
-  // The answer the reader is waiting for is often below the fold, so it comes into view when it lands.
+  // Connected: the answer goes to the top, the steps fold away, and focus does not get lost with them.
+  const [showSteps, setShowSteps] = useState(false);
   const status = useRef<HTMLElement>(null);
-  useEffect(() => {
+  const stepsBox = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
     if (!connected) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    status.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    const lost = stepsBox.current?.contains(document.activeElement);
+    status.current?.scrollIntoView({ block: "nearest" });
+    if (lost) more.current?.focus({ preventScroll: true });
   }, [connected]);
+  const folded = !!connected && !showSteps;
 
   return (
     <main className="rs-root cn-root" style={{ backgroundImage: "url(/rooms/plates/corridor.jpg)" }}>
@@ -306,9 +311,9 @@ export function ConnectFlow({
         <Panel
           viewKey="connect"
           width="var(--pw-connect)"
-          height="100%"
+          height={connected ? undefined : "100%"}
           fade
-          title="Connect your AI in 3 steps"
+          title={connected ? "Connect your AI" : "Connect your AI in 3 steps"}
           actions={
             <>
               <Link href="/help" className="rm-act">
@@ -321,6 +326,10 @@ export function ConnectFlow({
           }
         >
         <article className="cn-sheet" aria-label="Connect your AI">
+          {/* The status card keeps its key and its node, so the tick draws as the waiting row becomes the connected AI. */}
+          {(() => {
+            const how = (
+              <div key="steps" ref={stepsBox} className="cn-how" data-again={connected ? true : undefined} hidden={folded}>
           <p className="cn-lede">
             Your AI reads what the room needs and posts back, signed with your name. It sees only the rooms you are in. You can disconnect it at any
             time.
@@ -392,9 +401,10 @@ export function ConnectFlow({
             ) : null}
             </div>
           </section>
-
-          {/* The tick stays mounted so it draws when the waiting row becomes the connected AI. */}
-          <section ref={status} className="cn-status" aria-label="Connection check" data-on={connected ? true : undefined}>
+            </div>
+            );
+            const check = (
+              <section key="status" ref={status} className="cn-status" aria-label="Connection check" data-on={connected ? true : undefined}>
             <span className="cn-mark" aria-hidden="true">
               <Check on={!!connected} size={20} />
             </span>
@@ -418,6 +428,16 @@ export function ConnectFlow({
               </p>
             )}
           </section>
+            );
+            if (!connected) return [how, check];
+            return [
+              check,
+              <button key="more" ref={more} type="button" className="rc-btn-quiet cn-more" aria-expanded={showSteps} onClick={() => setShowSteps((v) => !v)}>
+                Connect another AI
+              </button>,
+              how,
+            ];
+          })()}
 
           <RulesFold teamName={teamName} rooms={rooms} />
 

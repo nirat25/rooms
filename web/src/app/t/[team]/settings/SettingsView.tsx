@@ -47,18 +47,18 @@ export function SettingsView(props: {
         </div>
       </header>
       <div className="rs-stage">
-        <Panel viewKey="settings" width="min(720px, calc(100vw - 24px))" height="100%" fade title="Team settings">
+        <Panel viewKey="settings" width="min(720px, calc(100vw - 24px))" fade title="Team settings">
           <div className="st-sheet">
-            {props.join ? <JoinSection team={team} {...props.join} /> : null}
-            {props.plan ? <TeamPlan team={team} usage={props.plan.usage} canChange={props.plan.canChange} /> : null}
-            {isOwner ? <AdminLog team={team} /> : null}
-            {isOwner ? <TeamData team={team} teamName={teamName} /> : null}
             <section className="st-sec" aria-label="Your account">
               <h2>Your account</h2>
               <ChangePassword />
               <PersonAdmin team={team} teamName={teamName} personId={props.meId} name={props.meName} self canRemove={props.canLeave} canReset={false} />
               <DeleteAccount />
             </section>
+            {props.join ? <JoinSection team={team} {...props.join} /> : null}
+            {props.plan ? <TeamPlan team={team} usage={props.plan.usage} canChange={props.plan.canChange} /> : null}
+            {isOwner ? <TeamData team={team} teamName={teamName} /> : null}
+            {isOwner ? <AdminLog team={team} /> : null}
           </div>
         </Panel>
       </div>

@@ -2,7 +2,7 @@
 
 import "./team-menu.css";
 import Link from "next/link";
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { CopyButton, Disc, initialsOf, personTone, SubmitButton } from "@/ui";
 import { Messages } from "@/components/ActionForm";
 import { SignOutButton } from "@/components/AuthForms";
@@ -45,6 +45,9 @@ export function TeamMenu(props: {
 }) {
   const { team, isOwner, members, pendingInvites } = props;
   const [openRow, setOpenRow] = useState<string | null>(null);
+  // Addresses whose link is on screen now: they are not listed a second time below.
+  const [made, setMade] = useState<string[]>([]);
+  const waiting = pendingInvites.filter((p) => !made.includes(p.email.toLowerCase()));
   return (
     <div className="tm">
       <h2 className="tm-title">
@@ -86,13 +89,13 @@ export function TeamMenu(props: {
             );
           })}
         </ul>
-        {isOwner ? <InviteForm team={team.slug} rooms={props.teamRooms} action={props.addAction} /> : null}
-        {isOwner && pendingInvites.length ? (
+        {isOwner ? <InviteForm team={team.slug} rooms={props.teamRooms} action={props.addAction} onMade={setMade} /> : null}
+        {isOwner && waiting.length ? (
           <section className="tm-pending">
             <h3>Invited, not joined yet</h3>
             <p className="tm-sub">Lost a link? Add the email again for a new one.</p>
             <ul>
-              {pendingInvites.map((p) => (
+              {waiting.map((p) => (
                 <li key={p.email}>
                   <span className="tm-who">
                     <span className="tm-email">{p.email}</span>
@@ -127,13 +130,40 @@ export function TeamMenu(props: {
   );
 }
 
-function InviteForm({ team, rooms, action }: { team: string; rooms: TeamRoomOption[]; action: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState> }) {
+function InviteForm({
+  team,
+  rooms,
+  action,
+  onMade,
+}: {
+  team: string;
+  rooms: TeamRoomOption[];
+  action: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState>;
+  onMade: (emails: string[]) => void;
+}) {
   const form = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(async (prev: AddPeopleState, fd: FormData) => {
     const next = await action(prev, fd);
     if (next.ok) form.current?.reset();
+    onMade(next.invites?.map((v) => v.email.toLowerCase()) ?? []);
     return next;
   }, {} as AddPeopleState);
+  // The link rows below already say a link was made, so that sentence is for screen readers only.
+  const onlyMade = !!state.invites?.length && /^(Link made for|\d+ links? made)/.test(state.ok ?? "");
+
+  // Bring the new link into the menu, starting on a whole row.
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = result.current;
+    const body = el?.closest(".tm-body");
+    if (!el || !body) return;
+    const base = body.getBoundingClientRect().top - body.scrollTop;
+    const need = el.getBoundingClientRect().bottom - base - body.clientHeight;
+    if (need <= body.scrollTop) return;
+    const tops = [...body.querySelectorAll(".tm-people > li, .tm-invite > *")].map((n) => n.getBoundingClientRect().top - base);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    body.scrollTo({ top: tops.find((t) => t >= need) ?? need, behavior: still ? "auto" : "smooth" });
+  }, [state.invites]);
   return (
     <form
       ref={form}
@@ -165,9 +195,15 @@ function InviteForm({ team, rooms, action }: { team: string; rooms: TeamRoomOpti
           ))}
         </fieldset>
       ) : null}
-      <Messages state={state} />
+      {onlyMade ? (
+        <p role="status" className="sr-only">
+          {state.ok}
+        </p>
+      ) : (
+        <Messages state={state} />
+      )}
       {state.invites?.length ? (
-        <div className="tm-result">
+        <div ref={result} className="tm-result">
           <p className="tm-sub">{state.invites.length === 1 ? "The link is" : "Each link is"} shown only once.</p>
           {state.invites.map((v) => (
             <div key={v.email} className="tm-made">

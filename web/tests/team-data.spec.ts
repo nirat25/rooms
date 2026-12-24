@@ -13,6 +13,7 @@ async function account(browser: Browser, name: string, email: string): Promise<P
 
 async function createToken(page: Page, team: string): Promise<string> {
   await page.goto(`/t/${team}/tokens`);
+  await page.getByText("For developers").click();
   await page.getByLabel("Vendor").selectOption("claude-code");
   await page.getByLabel("Machine").fill("olive-mbp");
   await page.getByRole("button", { name: "Create token" }).click();
@@ -71,12 +72,19 @@ test("an owner exports the team and deletes it; a member can do neither", async 
   await mate.goto(`/t/${team}`);
   const mateMenu = await openTeamSettings(mate);
   await expect(mateMenu.getByText("Team data")).toHaveCount(0);
+  // A short page is a short panel.
+  const height = async (sel: string) => (await mate.locator(sel).boundingBox())!.height;
+  await mate.setViewportSize({ width: 1440, height: 900 });
+  expect(await height(".st-root .rm-frame")).toBeLessThan((await height(".st-root .rs-stage")) - 40);
   await expect(mateMenu.getByRole("button", { name: "Delete this team" })).toHaveCount(0);
   expect((await mate.request.get(`/t/${team}/export.json`)).status()).toBe(404);
 
   // A wrong name keeps the team. Start again from a fresh page.
   await owner.goto(`/t/${team}`);
   await openTeamSettings(owner);
+  // Your account first, the admin log last.
+  const order = await owner.locator(".st-sheet > section").evaluateAll((all) => all.map((s) => s.getAttribute("aria-label")));
+  expect(order.filter((l) => l !== "People may join" && l !== "Plan")).toEqual(["Your account", "Team data", "Admin log"]);
   await settings.getByRole("button", { name: "Delete this team" }).click();
   await expect(settings).toContainText(`This removes every room, task and decision of ${teamName}. It cannot be undone.`);
   await settings.getByRole("textbox", { name: /to confirm/ }).fill(teamName.toLowerCase());

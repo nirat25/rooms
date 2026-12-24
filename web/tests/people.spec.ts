@@ -15,7 +15,9 @@ async function addByEmail(menu: Locator, email: string, room?: string) {
 /** Adds an email that is not in the team and returns the invite link shown for it. */
 async function invite(menu: Locator, email: string, room?: string): Promise<string> {
   await addByEmail(menu, email, room);
-  await expect(menu.getByText(`Link made for ${email}. Send it to them.`)).toBeVisible();
+  // The new link row is the one visible answer; the sentence is kept for screen readers.
+  await expect(menu.getByRole("status").filter({ hasText: `Link made for ${email}. Send it to them.` })).toBeAttached();
+  await expect(menu.getByText(email, { exact: true })).toHaveCount(1);
   const link = (await menu.getByTestId("invite-link").textContent()) ?? "";
   expect(link).toMatch(/\/invite\?token=[A-Za-z0-9_-]{43}$/);
   return link;
@@ -51,6 +53,10 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   const sam = await samCtx.newPage();
   await signUp(sam, "Sam Owner", samEmail);
   const team = await createTeam(sam, teamName);
+
+  // With no rooms, the one "New room" button sits in the empty card; createRoom opens it from there.
+  await expect(sam.locator(".hw-empty").getByRole("button", { name: "New room" })).toBeVisible();
+  await expect(sam.getByRole("button", { name: "New room" })).toHaveCount(1);
 
   // Create a room.
   await createRoom(sam, roomName);
@@ -131,14 +137,17 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   await expect(priyaMenu.getByLabel(/Email/)).toHaveValue("priya at example");
   await expect(priyaMenu.getByRole("checkbox", { name: roomName })).toBeChecked();
   const oldLink = await invite(priyaMenu, priyaEmail, roomName);
-  await expect(priyaMenu.getByText("Invited, not joined yet")).toBeVisible();
+  // While the link is on screen the address is not listed a second time.
+  await expect(priyaMenu.getByText("Invited, not joined yet")).toHaveCount(0);
   // Inviting again makes a new link and keeps the room picked the first time.
   await sam.reload();
   await expect(sam.getByTestId("invite-link")).toHaveCount(0);
   const again1 = await openTeamMenu(sam);
+  await expect(again1.getByText("Invited, not joined yet")).toBeVisible();
   const link = await invite(again1, priyaEmail);
   expect(link).not.toBe(oldLink);
-  await expect(again1.getByText(`Rooms: ${roomName}`)).toBeVisible();
+  await sam.reload();
+  await expect((await openTeamMenu(sam)).getByText(`Rooms: ${roomName}`)).toBeVisible();
 
   // A replaced link, or the current link with another email, is refused and makes no account.
   const priyaCtx = await browser.newContext();
@@ -197,6 +206,7 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   // Agent token: shown once.
   // The dev server may reload open pages while it first builds this route, which aborts the visit.
   await expect(async () => void (await sam.goto(`/t/${team}/tokens`))).toPass();
+  await sam.getByText("For developers").click();
   await sam.getByLabel("Vendor").selectOption("cursor");
   await sam.getByLabel("Machine").fill("sam-mbp");
   await sam.getByLabel("Label (optional)").fill("Sam's Cursor");
@@ -212,7 +222,7 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   await sam.reload();
   await expect(sam.getByTestId("token-value")).toHaveCount(0);
   await expect(sam.locator("body")).not.toContainText(token);
-  await expect(sam.getByText("Sam's Cursor")).toBeVisible();
+  await expect(sam.getByText("Sam's Cursor", { exact: true }).first()).toBeVisible();
   await expect(sam.getByText(/Cursor on sam-mbp · created/)).toBeVisible();
 
   // Alex cannot see Sam's token; revoke it.

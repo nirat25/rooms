@@ -106,6 +106,7 @@ test("the Connected check turns on when an AI appears", async ({ browser }) => {
   const { ctx, page, team } = await setup(browser);
   await page.goto(`/t/${team}/connect`);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.getByTestId("connected")).toHaveCount(0);
   await expect(page.getByText("This page watches for your AI")).toBeVisible();
 
@@ -127,7 +128,14 @@ test("the Connected check turns on when an AI appears", async ({ browser }) => {
   await expect(ok).toHaveCSS("animation-name", "cn-fade");
   await expect(ok).toContainText("can now read and post in your rooms");
   await expect(ok).toContainText("What is waiting for me in Rooms?");
+  // The answer is the first thing on screen; the steps are folded behind one button.
+  await expect(status).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("address")).toBeHidden();
   await shots(page, "connected");
+  const more = page.getByRole("button", { name: "Connect another AI" });
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("address")).toBeVisible();
   await ctx.close();
 });
 

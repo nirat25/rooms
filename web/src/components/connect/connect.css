@@ -224,3 +224,11 @@
     display: inline;
   }
 }
+
+/* Connected: the steps are one press away. */
+.cn-root .cn-more {
+  margin-bottom: 8px;
+}
+.cn-how[data-again] {
+  animation: cn-fade var(--dur-open) var(--ease);
+}

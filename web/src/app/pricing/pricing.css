@@ -1,4 +1,4 @@
-/* Pricing: the Help frame and tokens (help.css). Two plain columns, stacked on a phone. */
+/* Pricing: the sign-in photo and sheet (auth.css). Two plain columns, stacked on a phone. */
 
 .price-plans {
   display: grid;
@@ -14,7 +14,7 @@
   border-radius: 14px;
   background: var(--sheet-card);
 }
-.help-sheet .price-plans h2 {
+.la-a .auth .box .price-plans h2 {
   margin: 0;
   font-size: 16px;
   color: var(--muted);
@@ -55,7 +55,7 @@
   border-top: 1px solid var(--line);
   font-size: var(--t-item);
 }
-.price-plans .price-action {
+.la-a .auth .box .price-plans .price-action.price-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,20 +63,11 @@
   margin-top: auto;
   text-decoration: none;
 }
-.price-self {
-  margin: 28px 0 0;
-  padding: 14px 0;
-  border-block: 1px solid var(--line);
-  font-size: var(--t-item);
-  font-weight: 600;
-}
-.price-self a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 @media (max-width: 599px) {
   .price-plans {
     grid-template-columns: 1fr;
   }
 }
+
+.la-a .auth .box:has(.price-plans) { width: min(720px, 100%); }
+.la-a .auth .box h2.price-h { margin: 28px 0 10px; font-size: 18px; font-weight: 600; }
