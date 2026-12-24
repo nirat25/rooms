@@ -639,6 +639,20 @@ export class SqlStore implements Store {
     const all = inboxFor(items, { personId: q.personId, agentIds });
     return q.limit ? all.slice(-q.limit) : all;
   }
+
+  // ----- read cursors (private to each reader) -----
+  async getReadCursor(roomId: string, readerId: string): Promise<number | null> {
+    const row = await this.one("SELECT seq FROM {read_cursors} WHERE room_id = ? AND reader_id = ?", [roomId, readerId]);
+    return row ? Number(row.seq) : null;
+  }
+
+  async setReadCursor(roomId: string, readerId: string, seq: number): Promise<void> {
+    await this.run(
+      `INSERT INTO {read_cursors} AS c (room_id, reader_id, seq) VALUES (?, ?, ?)
+       ON CONFLICT (room_id, reader_id) DO UPDATE SET seq = excluded.seq WHERE excluded.seq > c.seq`,
+      [roomId, readerId, seq],
+    );
+  }
 }
 
 /** Atomic counter: insert at 1 or add 1, and return the new value. Locks the row until the transaction ends. */

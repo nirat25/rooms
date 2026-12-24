@@ -853,5 +853,22 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         await store.touchAgent("agt_nope", T);
       });
     });
+
+    describe("read cursors", () => {
+      it("starts at null, never moves backwards, and is separate per reader and per room", async () => {
+        const { store, s } = await fresh();
+        expect(await store.getReadCursor(s.launch.id, s.samAgent.id)).toBeNull();
+        await store.setReadCursor(s.launch.id, s.samAgent.id, 0);
+        expect(await store.getReadCursor(s.launch.id, s.samAgent.id)).toBe(0);
+        await store.setReadCursor(s.launch.id, s.samAgent.id, 7);
+        await store.setReadCursor(s.launch.id, s.samAgent.id, 3);
+        expect(await store.getReadCursor(s.launch.id, s.samAgent.id)).toBe(7);
+        await store.setReadCursor(s.launch.id, s.samAgent.id, 9);
+        expect(await store.getReadCursor(s.launch.id, s.samAgent.id)).toBe(9);
+        expect(await store.getReadCursor(s.launch.id, s.devAgent.id)).toBeNull();
+        expect(await store.getReadCursor(s.launch.id, s.sam.id)).toBeNull();
+        expect(await store.getReadCursor(s.site.id, s.samAgent.id)).toBeNull();
+      });
+    });
   });
 }

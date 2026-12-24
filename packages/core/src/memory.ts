@@ -51,6 +51,7 @@ export class MemoryStore implements Store {
   private links = new Map<string, Link>();
   private events = new Map<string, Event[]>();
   private counters = new Map<string, number>();
+  private readCursors = new Map<string, number>();
 
   // ----- teams, people, memberships -----
   async putTeam(team: Team) {
@@ -361,5 +362,14 @@ export class MemoryStore implements Store {
     const items = await this.listItems(q.roomId);
     const all = inboxFor(items, { personId: q.personId, agentIds });
     return q.limit ? all.slice(-q.limit) : all;
+  }
+
+  // ----- read cursors (private to each reader) -----
+  async getReadCursor(roomId: string, readerId: string): Promise<number | null> {
+    return this.readCursors.get(JSON.stringify([roomId, readerId])) ?? null;
+  }
+  async setReadCursor(roomId: string, readerId: string, seq: number): Promise<void> {
+    const key = JSON.stringify([roomId, readerId]);
+    this.readCursors.set(key, Math.max(seq, this.readCursors.get(key) ?? seq));
   }
 }

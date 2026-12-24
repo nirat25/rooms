@@ -44,6 +44,11 @@ export interface BriefOptions {
   recentEvents?: number;
   /** Max characters of any one body. Default 600. */
   maxBodyChars?: number;
+  /**
+   * The viewer's own read cursor and the events after it (oldest first), loaded
+   * by the caller. `cursorSeq: null` means a first visit.
+   */
+  since?: { cursorSeq: number | null; events: Event[] };
 }
 
 export interface BriefItem {
@@ -67,11 +72,20 @@ export interface BriefItem {
 
 export type SectionName = "focus" | "myTasks" | "messagesForMe" | "openDecisions" | "openTasks" | "recentTimeline";
 
+export interface SinceLastVisit {
+  firstVisit: boolean;
+  /** Changes by other people since the last visit. */
+  total: number;
+  /** At most 10 sentences, most important first. */
+  lines: string[];
+}
+
 export interface Brief {
   room: { id: string; name: string };
   viewer: { personId: string; name: string; agent?: { id: string; label: string; vendor: string; machine: string } };
   generatedAt: string;
   notice: string;
+  sinceLastVisit?: SinceLastVisit;
   focus?: { item: BriefItem; basis: BriefItem[]; impact: BriefItem[]; related: BriefItem[]; thread: BriefItem[] };
   myTasks: BriefItem[];
   messagesForMe: BriefItem[];
@@ -234,6 +248,8 @@ export function buildBrief(
     }
   }
 
+  if (options.since) brief.sinceLastVisit = sinceLastVisit(snap, viewer.personId, myAgentIds, options.since, personName);
+
   // Fit the size budget: drop the least important whole sections first.
   const empty = (name: SectionName): boolean => {
     if (name === "focus") return brief.focus === undefined;
@@ -254,6 +270,87 @@ export function buildBrief(
     markdown = markdown.slice(0, maxChars);
   }
   return { brief, markdown };
+}
+
+// ---------- Since you were last here ----------
+
+const MAX_SINCE_LINES = 10;
+
+function sinceLastVisit(
+  snap: RoomSnapshot,
+  viewerPersonId: string,
+  myAgentIds: string[],
+  since: NonNullable<BriefOptions["since"]>,
+  personName: (id: string) => string,
+): SinceLastVisit {
+  if (since.cursorSeq === null) return { firstVisit: true, total: 0, lines: [] };
+  const events = since.events.filter((e) => e.author.personId !== viewerPersonId);
+
+  const byId = new Map(snap.items.map((i) => [i.id, i]));
+  for (const e of since.events) for (const i of e.payload.items) if (!byId.has(i.id)) byId.set(i.id, i);
+  const forMe = new Set(inboxFor([...byId.values()], { personId: viewerPersonId, agentIds: myAgentIds }).map((m) => m.id));
+
+  /** "T-1" or "D-1"; undefined for items without a number. */
+  const numbered = (id: string | undefined): string | undefined => {
+    const i = id ? byId.get(id) : undefined;
+    return i && (i.kind === "task" || i.kind === "decision") ? itemRef(i) : undefined;
+  };
+  const named = (i: Extract<Item, { kind: "task" | "decision" }>) => `${itemRef(i)} ${q(i.title, 60)}`;
+
+  // One map per importance group, keyed by subject so a later event replaces an earlier one.
+  const groups = Array.from({ length: 4 }, () => new Map<string, { seq: number; line: string }>());
+  const put = (group: number, key: string, seq: number, line: string) => groups[group]!.set(key, { seq, line });
+
+  for (const e of events) {
+    const who = personName(e.author.personId);
+    const item = e.payload.items[0];
+
+    if (item?.kind === "decision" && (e.type === "decision.decided" || e.type === "decision.reopened")) {
+      const chosen = item.options.find((o) => o.id === item.chosenOptionId);
+      const line =
+        e.type === "decision.decided"
+          ? `${who} decided ${named(item)}${chosen ? `: ${q(chosen.title, 60)}` : ""}.`
+          : `${who} reopened ${named(item)}.`;
+      put(0, item.id, e.seq, line);
+      continue;
+    }
+    // "Done" only while it still is; a task reopened later is just another change.
+    if (item?.kind === "task" && e.type === "task.completed" && byId.get(item.id)?.kind === "task") {
+      const now = byId.get(item.id) as Extract<Item, { kind: "task" }>;
+      if (now.status === "done") {
+        put(1, item.id, e.seq, `${who} finished ${named(item)}.`);
+        continue;
+      }
+    }
+    const block = e.payload.links.find((l) => l.kind === "blocks" && byId.get(l.toId)?.kind === "task");
+    if (block) {
+      const task = byId.get(block.toId) as Extract<Item, { kind: "task" }>;
+      const by = numbered(block.fromId);
+      put(1, task.id, e.seq, `${who} marked ${named(task)} as blocked${by ? ` by ${by}` : ""}.`);
+      continue;
+    }
+    if (item?.kind === "message" && e.type === "message.created" && forMe.has(item.id)) {
+      const on = numbered(item.parentId);
+      put(2, item.id, e.seq, `${who} sent you a message${on ? ` on ${on}` : ""}: ${q(item.body, 80)}.`);
+      continue;
+    }
+    if (item?.kind === "evidence" && e.type === "evidence.created") {
+      const on = e.payload.links.map((l) => numbered(l.fromId === item.id ? l.toId : l.fromId)).find(Boolean);
+      put(3, item.id, e.seq, `${who} added a ${item.subtype}${on ? ` on ${on}` : ""}: ${q(item.body, 80)}.`);
+    }
+  }
+
+  const important = groups.flatMap((g) => [...g.values()].sort((a, b) => b.seq - a.seq));
+  // Events older than the caller's page are missing, so any count is a floor.
+  const cut = since.events.length > 0 && since.events[0]!.seq > since.cursorSeq + 1;
+  const needsCount = cut || events.length > important.length || important.length > MAX_SINCE_LINES;
+  const lines = important.slice(0, needsCount ? MAX_SINCE_LINES - 1 : MAX_SINCE_LINES).map((x) => x.line);
+  const rest = events.length - lines.length;
+  if (rest > 0) {
+    const noun = `${lines.length ? "other " : ""}change${rest === 1 ? "" : "s"}`;
+    lines.push(`${lines.length ? "And " : ""}${cut ? "at least " : ""}${rest} ${noun}.`);
+  }
+  return { firstVisit: false, total: events.length, lines };
 }
 
 // ---------- Markdown rendering ----------
@@ -303,6 +400,12 @@ export function renderBriefMarkdown(b: Brief): string {
   out.push(`Prepared for ${q(b.viewer.name, 80)}${via} at ${b.generatedAt}.`);
   out.push("");
   out.push(`> NOTICE: ${b.notice}`);
+
+  const since = b.sinceLastVisit;
+  if (since && !since.firstVisit) {
+    if (since.total === 0) out.push("", "Nothing changed since you were last here.");
+    else out.push("", "## Since you were last here", ...since.lines.map((l) => `- ${l}`));
+  }
 
   const section = (name: SectionName, body: string[]) => {
     if (body.length === 0) return;

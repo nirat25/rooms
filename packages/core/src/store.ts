@@ -178,4 +178,14 @@ export interface Store {
   inbox(q: InboxQuery): Promise<MessageItem[]>;
 
   close?(): Promise<void>;
+
+  // ----- read cursors (private to each reader) -----
+  /**
+   * The last event seq this reader (an agent id or a person id) has seen in the
+   * room, or null if never. Private: only ever read on behalf of that reader.
+   * Never return it to anyone else, export it or put it in the event log.
+   */
+  getReadCursor(roomId: string, readerId: string): Promise<number | null>;
+  /** Never moves backwards: the larger value is kept. */
+  setReadCursor(roomId: string, readerId: string, seq: number): Promise<void>;
 }

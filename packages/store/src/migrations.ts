@@ -189,5 +189,18 @@ export function migrations(dialect: Dialect): Migration[] {
          )`,
       ],
     },
+    {
+      version: 5,
+      name: "read_cursors",
+      statements: [
+        // One private "last seen" event seq per reader (agent or person) per room.
+        `CREATE TABLE IF NOT EXISTS {read_cursors} (
+           room_id ${T} NOT NULL,
+           reader_id ${T} NOT NULL,
+           seq INTEGER NOT NULL,
+           PRIMARY KEY (room_id, reader_id)
+         )`,
+      ],
+    },
   ];
 }

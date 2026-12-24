@@ -38,6 +38,75 @@ async function world() {
   return { store, s, decision, mine, open };
 }
 
+describe("since you were last here", () => {
+  async function sinceBrief(w: Awaited<ReturnType<typeof world>>, cursorSeq: number | null, personId = w.s.sam.id) {
+    const snap = await snapshot(w.store, w.s);
+    const events = await w.store.timeline({ roomId: w.s.launch.id, afterSeq: cursorSeq ?? 0, limit: 1000 });
+    return buildBrief(snap, { personId, agentId: w.s.samAgent.id }, { since: { cursorSeq, events } });
+  }
+  const last = async (w: Awaited<ReturnType<typeof world>>) => (await w.store.timeline({ roomId: w.s.launch.id, limit: 1, order: "desc" }))[0]!.seq;
+  const ok = <T extends { ok: boolean }>(r: T): T => {
+    expect(r.ok).toBe(true);
+    return r;
+  };
+
+  it("says nothing on a first visit, and one line when nothing changed", async () => {
+    const w = await world();
+    const first = await sinceBrief(w, null);
+    expect(first.brief.sinceLastVisit).toEqual({ firstVisit: true, total: 0, lines: [] });
+    expect(first.markdown).not.toContain("you were last here");
+
+    const same = await sinceBrief(w, await last(w));
+    expect(same.brief.sinceLastVisit).toEqual({ firstVisit: false, total: 0, lines: [] });
+    expect(same.markdown).toContain("Nothing changed since you were last here.");
+  });
+
+  it("orders decisions, finished or blocked tasks, messages, evidence, then counts the rest, without my own changes", async () => {
+    const w = await world();
+    const { s, decision, mine, open } = w;
+    const cursor = await last(w);
+    ok(await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "evidence", subtype: "risk", body: "SLA ends in March" }));
+    ok(await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "message", body: "Ship it?", to: { personId: s.sam.id } }));
+    ok(await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "task", title: "Another" }));
+    ok(await commands.linkItems(s.ctx, s.launch.id, s.devAuthor, open.id, mine.id, "blocks"));
+    ok(await commands.decide(s.ctx, decision.id, s.devAuthor, "o2"));
+    ok(await commands.postItem(s.ctx, s.launch.id, s.samAuthor, { kind: "task", title: "My own" }));
+
+    const { brief, markdown } = await sinceBrief(w, cursor);
+    expect(brief.sinceLastVisit).toEqual({
+      firstVisit: false,
+      total: 5,
+      lines: [
+        'Dev decided D-1 "Pricing": "Annual".',
+        'Dev marked T-1 "Pricing page" as blocked by T-2.',
+        'Dev sent you a message: "Ship it?".',
+        'Dev added a risk: "SLA ends in March".',
+        "And 1 other change.",
+      ],
+    });
+    expect(markdown.indexOf("## Since you were last here")).toBeLessThan(markdown.indexOf("## Open"));
+  });
+
+  it("keeps at most 10 lines and says when older changes were not loaded", async () => {
+    const w = await world();
+    const { s, store } = w;
+    const cursor = await last(w);
+    for (let n = 0; n < 14; n++) ok(await commands.postItem(s.ctx, s.launch.id, s.devAuthor, { kind: "evidence", subtype: "claim", body: `claim ${n}` }));
+    const lines = (await sinceBrief(w, cursor)).brief.sinceLastVisit!.lines;
+    expect(lines).toHaveLength(10);
+    expect(lines[0]).toContain("claim 13");
+    expect(lines[9]).toBe("And 5 other changes.");
+
+    const newest = (await store.timeline({ roomId: s.launch.id, afterSeq: cursor, limit: 3, order: "desc" })).reverse();
+    const cut = buildBrief(await snapshot(store, s), { personId: s.sam.id }, { since: { cursorSeq: cursor, events: newest } });
+    expect(cut.brief.sinceLastVisit!.lines).toHaveLength(3);
+    const many = buildBrief(await snapshot(store, s), { personId: s.sam.id }, {
+      since: { cursorSeq: cursor, events: (await store.timeline({ roomId: s.launch.id, afterSeq: cursor, limit: 12, order: "desc" })).reverse() },
+    });
+    expect(many.brief.sinceLastVisit!.lines[9]).toBe("And at least 3 other changes.");
+  });
+});
+
 describe("brief content", () => {
   it("lists open decisions with options, my claimed tasks, open tasks, messages for me and recent activity", async () => {
     const { store, s } = await world();
