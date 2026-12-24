@@ -57,7 +57,7 @@ Rooms are addressed by `room` (slug inside the token's team). Items are addresse
 | Tool | Inputs | What it does | Core call |
 |---|---|---|---|
 | `room_list` | none | Rooms in your team you can use. | `authorizeRoom` per room |
-| `room_brief` | `room`, `focus?`, `maxChars?` | Markdown brief for you: your claims, messages, open decisions and tasks, activity; optional focus item with basis, impact, thread. | `buildBrief` |
+| `room_brief` | `room`, `focus?`, `maxChars?`, `peek?` | Markdown brief for you: what others changed since your last call (private to your AI; `peek` leaves the marker), your claims, messages, open decisions and tasks, activity; optional focus item with basis, impact, thread. | `buildBrief` |
 | `room_post` | `room`, `kind` (task, evidence, decision, check, check_result) + kind fields, `source?`, `links?` [{kind, to}] | Post an item. Check posts also add a `checks` link to the decision. `check_result` reports a check outcome. | `postItem`, `linkItems`, `postCheckResult` |
 | `room_message` | `room`, `body`, `to?` (email or agent label), `on?` (item ref) | Message a person or agent and/or thread on an item. | `postItem` (message) |
 | `room_inbox` | `room`, `limit?` | Messages to you or your agents, plus replies in threads you started. | `Store.inbox` |

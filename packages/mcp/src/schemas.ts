@@ -60,6 +60,10 @@ export const RoomBriefInput = z.strictObject({
     .max(60_000, "must be at most 60000")
     .optional()
     .describe("Optional size cap for the Markdown, default 12000. Example: 6000."),
+  peek: z
+    .boolean({ error: "must be true or false" })
+    .optional()
+    .describe("Optional, default false. True reads without marking these changes as seen by you."),
 });
 
 // ----- room_post -----

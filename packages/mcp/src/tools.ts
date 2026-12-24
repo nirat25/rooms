@@ -149,19 +149,34 @@ export const TOOLS: ToolDef[] = [
     name: "room_brief",
     title: "Read the room brief",
     description:
-      "Read a Markdown brief of a room: your claimed tasks, messages for you, open decisions, open tasks and recent activity. Call this at the start of work and after a long pause. Pass `focus` to add the basis, impact and thread of one item. Example: {room: 'launch', focus: 'D-1'}.",
+      "Read a Markdown brief of a room: your claimed tasks, messages for you, open decisions, open tasks and recent activity. It opens with what others changed since your last call (`peek: true` leaves that marker in place). Call this at the start of work and after a long pause. Pass `focus` to add the basis, impact and thread of one item. Example: {room: 'launch', focus: 'D-1'}.",
     input: S.RoomBriefInput,
     output: S.RoomBriefOutput,
     readOnly: true,
     async run(ctx, a: z.output<typeof S.RoomBriefInput>) {
       const l = await load(ctx, a.room, "read");
       const focus = a.focus ? resolveItem(l.items, a.focus, "focus") : undefined;
-      const [links, events] = await Promise.all([ctx.store.listLinks(l.room.id), ctx.store.timeline({ roomId: l.room.id, limit: 10, order: "desc" })]);
+      // The read cursor belongs to this AI alone: it is never put in a result.
+      const readerId = ctx.agent.id;
+      const cursorSeq = await ctx.store.getReadCursor(l.room.id, readerId);
+      const [links, events, unseen] = await Promise.all([
+        ctx.store.listLinks(l.room.id),
+        ctx.store.timeline({ roomId: l.room.id, limit: 10, order: "desc" }),
+        // Newest first so that a long absence still shows the latest changes.
+        cursorSeq === null ? [] : ctx.store.timeline({ roomId: l.room.id, afterSeq: cursorSeq, limit: 200, order: "desc" }),
+      ]);
+      const latestSeq = unseen[0]?.seq ?? cursorSeq ?? events[0]?.seq ?? 0;
       const { brief, markdown } = buildBrief(
         { room: l.room, items: l.items, links, people: l.dir.peopleList, agents: l.dir.agentList, events },
         { personId: l.personId, agentId: l.author.agentId },
-        { now: ctx.now(), ...(a.maxChars ? { maxChars: a.maxChars } : {}), ...(focus ? { focusItemId: focus.id } : {}) },
+        {
+          now: ctx.now(),
+          since: { cursorSeq, events: [...unseen].reverse() },
+          ...(a.maxChars ? { maxChars: a.maxChars } : {}),
+          ...(focus ? { focusItemId: focus.id } : {}),
+        },
       );
+      if (!a.peek) await ctx.store.setReadCursor(l.room.id, readerId, latestSeq);
       return { text: markdown, data: { room: { slug: l.room.slug, name: l.room.name }, markdown, omitted: brief.omitted } };
     },
   }),

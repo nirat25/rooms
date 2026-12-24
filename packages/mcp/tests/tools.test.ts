@@ -340,3 +340,40 @@ describe("invalid input through the handler", () => {
     expect(textOf(await call(h, sam(h), "room_brief", { room: "nope" }))).toMatch(/^not_found: No room "nope" in your team\. Call room_list/);
   });
 });
+
+describe("room_brief: since you were last here", () => {
+  const brief = async (h: Harness, token: string, extra: Record<string, unknown> = {}) =>
+    textOf(await call(h, token, "room_brief", { room: "launch", ...extra }));
+
+  it("shows what others changed since this AI's previous call, and peek leaves the marker", async () => {
+    const h = await setup();
+    await seedRoom(h);
+    expect(await brief(h, dev(h))).not.toContain("you were last here");
+    expect(await brief(h, dev(h))).toContain("Nothing changed since you were last here.");
+
+    await call(h, sam(h), "room_post", { room: "launch", kind: "evidence", subtype: "risk", body: "SLA ends in March" });
+    for (const peek of [true, true, false]) {
+      const text = await brief(h, dev(h), { peek });
+      expect(text).toContain("## Since you were last here");
+      expect(text).toContain('Sam added a risk: "SLA ends in March".');
+    }
+    expect(await brief(h, dev(h))).toContain("Nothing changed since you were last here.");
+  });
+
+  it("keeps each AI's cursor private: another AI's brief neither shows nor moves it", async () => {
+    const h = await setup();
+    await seedRoom(h);
+    await brief(h, dev(h));
+    const devCursor = await h.store.getReadCursor(h.launch.id, h.devAgent.id);
+    const eventsBefore = (await h.store.timeline({ roomId: h.launch.id })).length;
+    await call(h, sam(h), "room_post", { room: "launch", kind: "task", title: "Later task" });
+
+    const r = await call(h, sam(h), "room_brief", { room: "launch" });
+    expect(textOf(r)).not.toContain("you were last here"); // Sam's own first visit
+    expect(JSON.stringify(r.structuredContent)).not.toMatch(/cursor|seen by|read by/i);
+    expect(await h.store.getReadCursor(h.launch.id, h.devAgent.id)).toBe(devCursor);
+    // Reading writes nothing to the shared log.
+    expect((await h.store.timeline({ roomId: h.launch.id })).length).toBe(eventsBefore + 1);
+    expect(await brief(h, dev(h))).toContain("## Since you were last here");
+  });
+});
