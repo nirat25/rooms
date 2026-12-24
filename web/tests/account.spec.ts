@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, signUp, uid } from "./helpers";
+import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
 
 const NEW_PASSWORD = "another-horse-battery";
 
@@ -23,7 +23,7 @@ test("a password change signs out every browser", async ({ browser }) => {
   const here = await newPage(browser);
   await signIn(here, email, PASSWORD);
   await expect(here.locator(".hw-root[data-ready]")).toBeVisible();
-  const menu = await openTeamMenu(here);
+  const menu = await openTeamSettings(here);
   await menu.getByRole("button", { name: "Change password" }).click();
   await menu.getByLabel("Current password").fill(PASSWORD);
   await menu.getByLabel("New password").fill(NEW_PASSWORD);
@@ -67,7 +67,7 @@ test("a deleted account cannot sign in, and its work stays without the name", as
   await expect(row.locator(".tk-meta")).toContainText("Dee");
 
   await dee.goto(`/t/${team}`);
-  const own = await openTeamMenu(dee);
+  const own = await openTeamSettings(dee);
   await own.getByRole("button", { name: "Delete account" }).click();
   await own.getByLabel("Your email").fill("someone-else@example.com");
   await own.getByLabel("Password to confirm").fill(PASSWORD);

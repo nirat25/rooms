@@ -2,141 +2,134 @@
 
 import { signOut } from "next-auth/react";
 import { useActionState, useState } from "react";
-import { useHydrated } from "@/lib/use-hydrated";
+import { ConfirmStep, CopyButton, SubmitButton } from "@/ui";
 import { changePasswordAction, createResetLinkAction, removeTeamMemberAction } from "@/server/team-admin-actions";
-import { Field, buttonClass, quietButtonClass } from "./ui";
+import { useHydrated } from "@/lib/use-hydrated";
 
-const errorClass = "w-full text-sm font-medium text-red-700 dark:text-red-300";
-
-/** The controls beside one person in the team list: reset link (site admin), remove or leave. */
-export function PersonAdmin({
-  team,
-  teamName,
-  personId,
-  name,
-  self,
-  canRemove,
-  canReset,
-}: {
-  team: string;
-  teamName: string;
-  personId: string;
-  name: string;
-  self: boolean;
-  canRemove: boolean;
-  canReset: boolean;
-}) {
-  const [confirming, setConfirming] = useState(false);
-  const [removal, remove, removing] = useActionState(removeTeamMemberAction, {});
-  const [reset, makeLink, making] = useActionState(createResetLinkAction, {});
-  const ids = (
+/** What can be done to one person: reset link, remove from the team, or leave it. */
+export function PersonAdmin({ team, teamName, personId, name, self, canRemove, canReset }: { team: string; teamName: string; personId: string; name: string; self: boolean; canRemove: boolean; canReset: boolean }) {
+  const [removal, removeAction, removing] = useActionState(removeTeamMemberAction, {});
+  const [reset, resetAction, resetting] = useActionState(createResetLinkAction, {});
+  const hydrated = useHydrated();
+  if (!canRemove && !canReset) return null;
+  const hidden = (
     <>
       <input type="hidden" name="team" value={team} />
       <input type="hidden" name="personId" value={personId} />
     </>
   );
   return (
-    <>
-      <span className="ml-auto flex gap-2">
-        {canReset && !self ? (
-          <form action={makeLink}>
-            {ids}
-            <button type="submit" disabled={making} className={quietButtonClass} aria-label={`Reset password for ${name}`}>
+    <div className="pa">
+      <div className="pa-acts">
+        {canReset ? (
+          <form action={resetAction}>
+            {hidden}
+            <SubmitButton tone="quiet" pending={resetting} disabled={!hydrated} aria-label={`Reset password for ${name}`}>
               Reset password
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
-        {canRemove && !confirming ? (
-          <button
-            type="button"
-            className={quietButtonClass}
-            aria-label={self ? "Leave team" : `Remove ${name} from team`}
-            onClick={() => setConfirming(true)}
+        {canRemove ? (
+          <ConfirmStep
+            disabled={!hydrated}
+            label={
+              self ? (
+                "Leave team"
+              ) : (
+                <>
+                  Remove<span className="sr-only"> {name}</span> from team
+                </>
+              )
+            }
+            title={self ? `Leave ${teamName}?` : `Remove ${name} from ${teamName}?`}
+            detail={`${self ? "You lose access to it." : "They lose access to it."} Messages and tasks stay.`}
+            confirmLabel={self ? `Yes, leave ${teamName}` : `Yes, remove ${name}`}
+            pending={removing}
+            action={removeAction}
           >
-            {self ? "Leave team" : "Remove from team"}
-          </button>
+            {hidden}
+          </ConfirmStep>
         ) : null}
-      </span>
-      {canRemove && confirming ? (
-        <form action={remove} className="flex w-full flex-wrap items-center gap-2 text-sm">
-          {ids}
-          <p className="w-full">
-            {self ? `Leave ${teamName}? You lose access to it.` : `Remove ${name} from ${teamName}? They lose access to it.`} Messages and tasks stay.
-          </p>
-          <button type="submit" disabled={removing} className={quietButtonClass}>
-            {self ? `Yes, leave ${teamName}` : `Yes, remove ${name}`}
-          </button>
-          <button type="button" className={quietButtonClass} onClick={() => setConfirming(false)}>
-            Cancel
-          </button>
-        </form>
-      ) : null}
+      </div>
       {removal.error ? (
-        <p role="alert" className={errorClass}>
+        <p className="rc-error" role="alert">
           {removal.error}
         </p>
       ) : null}
-      {reset.url ? (
-        <p className="w-full text-sm">
-          Copy this link now and send it to {name}. It works once, for one hour.
-          <code className="block select-all break-all" data-testid="reset-link">
-            {reset.url}
-          </code>
+      {reset.error ? (
+        <p className="rc-error" role="alert">
+          {reset.error}
         </p>
       ) : null}
-    </>
+      {reset.url ? (
+        <div className="pa-link">
+          <p>Copy this link now and send it to {name}. It works once, for one hour.</p>
+          <code data-testid="reset-link">{reset.url}</code>
+          <CopyButton text={reset.url} label="Copy link" />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 export function ChangePassword() {
-  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<{ error?: string }>({});
   const [pending, setPending] = useState(false);
-  if (!open) {
-    return (
-      <p>
-        <button type="button" className={quietButtonClass} onClick={() => setOpen(true)}>
-          Change password
-        </button>
-      </p>
-    );
+  const [error, setError] = useState("");
+  const hydrated = useHydrated();
+
+  async function save(fd: FormData) {
+    setPending(true);
+    setError("");
+    try {
+      const result = await changePasswordAction(fd);
+      if (result.ok) await signOut({ callbackUrl: "/signin?changed=1" });
+      else setError(result.error ?? "Something went wrong. Try again.");
+    } catch {
+      setError("Something went wrong. Try again.");
+    } finally {
+      setPending(false);
+    }
   }
+
   return (
-    <form
-      method="post"
-      className="space-y-3"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.currentTarget);
-        setPending(true);
-        setState({});
-        try {
-          const result = await changePasswordAction(fd);
-          setState(result);
-          // The change ended every session, this one included.
-          if (result.ok) return await signOut({ callbackUrl: "/signin?changed=1" });
-        } catch {
-          setState({ error: "Something went wrong. Try again." });
-        }
-        setPending(false);
-      }}
-    >
-      <Field label="Current password" name="current" type="password" autoComplete="current-password" />
-      <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={12} hint="At least 12 characters." />
-      {state.error ? (
-        <p role="alert" className={errorClass}>
-          {state.error}
-        </p>
+    <div>
+      <button type="button" className="rc-btn-quiet" disabled={!hydrated} aria-expanded={open} onClick={() => setOpen(!open)}>
+        Change password
+      </button>
+      {open ? (
+        <form
+          method="post"
+          className="st-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save(new FormData(e.currentTarget));
+          }}
+        >
+          <label className="rc-label" htmlFor="current">
+            Current password
+          </label>
+          <input id="current" name="current" type="password" autoComplete="current-password" required className="rc-input" autoFocus />
+          <label className="rc-label" htmlFor="password">
+            New password
+          </label>
+          <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required className="rc-input" aria-describedby="password-hint" />
+          <p className="st-note" id="password-hint">
+            At least 12 characters.
+          </p>
+          {error ? (
+            <p className="rc-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="st-acts">
+            <SubmitButton pending={pending}>Save new password</SubmitButton>
+            <button type="button" className="rc-btn-quiet" onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
       ) : null}
-      <span className="flex gap-2">
-        <button type="submit" disabled={pending || !hydrated} className={buttonClass}>
-          Save new password
-        </button>
-        <button type="button" className={quietButtonClass} onClick={() => (setOpen(false), setState({}))}>
-          Cancel
-        </button>
-      </span>
-    </form>
+    </div>
   );
 }

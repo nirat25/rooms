@@ -55,6 +55,14 @@ export async function openPeople(page: Page) {
   return dialog;
 }
 
+/** The Team settings page of the team in view (the address is under /t/<team>). */
+export async function openTeamSettings(page: Page) {
+  const team = new URL(page.url()).pathname.split("/")[2]!;
+  await page.goto(`/t/${team}/settings`);
+  await page.locator(".st-root[data-ready]").waitFor();
+  return page.locator(".st-sheet");
+}
+
 export async function openTeamMenu(page: Page) {
   await expect(page.locator(".hw-root[data-ready]")).toBeVisible();
   await page.getByRole("button", { name: "Team", exact: true }).click();

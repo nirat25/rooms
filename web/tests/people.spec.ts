@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { PASSWORD, createRoom, createTeam, openPeople, openTeamMenu, signUp, uid } from "./helpers";
+import { PASSWORD, createRoom, createTeam, openPeople, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
+import { e2eStore } from "./seed-team";
 
 // Keep in step with playwright.config.ts. Sign-up is single-use, so only one test signs this up.
 const SITE_ADMIN = "site-admin@example.com";
@@ -282,12 +283,15 @@ test("only a site admin can switch invite-only sign-up", async ({ browser }) => 
   await createTeam(bob, `Bob ${id}`);
 
   const menu = await openTeamMenu(admin);
-  const box = menu.getByLabel(/Invite-only sign-up/);
+  const settingsPage = await adminCtx.newPage();
+  await settingsPage.goto(`/t/${team}`);
+  const settings = await openTeamSettings(settingsPage);
+  const box = settings.getByLabel(/Invite-only sign-up/);
   try {
-    const sent = admin.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]);
+    const sent = settingsPage.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]);
     await box.check();
     const req = await sent;
-    await expect(menu.getByText("Sign-up is now invite-only.")).toBeVisible();
+    await expect(settings.getByText("Sign-up is now invite-only.")).toBeVisible();
 
     const strangerCtx = await browser.newContext();
     const stranger = await strangerCtx.newPage();
@@ -301,7 +305,7 @@ test("only a site admin can switch invite-only sign-up", async ({ browser }) => 
     await strangerCtx.close();
 
     await box.uncheck();
-    await expect(menu.getByText("Sign-up is open.")).toBeVisible();
+    await expect(settings.getByText("Sign-up is open.")).toBeVisible();
 
     // Replay the admin's "switch it on" request with someone else's session: nothing changes.
     const headers = await req.allHeaders();
@@ -309,20 +313,17 @@ test("only a site admin can switch invite-only sign-up", async ({ browser }) => 
     for (const key of Object.keys(headers)) if (key.startsWith(":")) delete headers[key];
     const replay = (page: Page) => page.request.post(req.url(), { headers, data: req.postDataBuffer()!, maxRedirects: 0 });
     expect((await replay(bob)).status()).toBe(404);
-    await admin.reload();
-    await openTeamMenu(admin);
+    await settingsPage.reload();
     await expect(box).not.toBeChecked();
     // Control: the same request with the admin's session does switch it on.
     expect((await replay(admin)).ok()).toBe(true);
-    await admin.reload();
-    await openTeamMenu(admin);
+    await settingsPage.reload();
     await expect(box).toBeChecked();
   } finally {
-    await admin.goto(`/t/${team}`);
-    await openTeamMenu(admin);
+    await settingsPage.reload();
     if (await box.isChecked()) {
       await box.uncheck();
-      await expect(menu.getByText("Sign-up is open.")).toBeVisible();
+      await expect(settings.getByText("Sign-up is open.")).toBeVisible();
     }
     await adminCtx.close();
     await bobCtx.close();
@@ -372,4 +373,36 @@ test("an owner cannot add people to a room they are not in", async ({ browser })
   await aCtx.close();
   await bCtx.close();
   await cCtx.close();
+});
+
+test("six people fit the team menu on a laptop; settings reads as one page", async ({ page, browser }) => {
+  const store = await e2eStore();
+  test.skip(!store, "seeds the SQLite e2e store directly");
+  if (!store) return;
+  const id = uid();
+  await signUp(page, "Morgan Laptop", `menu-a-${id}@example.com`);
+  const slug = await createTeam(page, `Menu ${id}`);
+  const team = (await store.getTeamBySlug(slug))!;
+  const other = await (await browser.newContext()).newPage();
+  for (const [i, name] of ["Priya Raman", "Jonas Berg", "Alexandria Featherstonehaugh-Vantongeren", "Sam Ito", "Lee Okafor"].entries()) {
+    const email = `menu-${i}-${id}@example.com`;
+    await signUp(other, name, email);
+    const person = (await store.getPersonByEmail(email))!;
+    await store.putMembership({ teamId: team.id, personId: person.id, role: "member" });
+    await other.context().clearCookies();
+  }
+  await other.context().close();
+  const out = "test-results/polish-b";
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`/t/${slug}`);
+    const menu = await openTeamMenu(page);
+    await expect(menu.getByRole("link", { name: "Team settings" })).toBeVisible();
+    if (w === 1440) await expect(menu.getByRole("link", { name: "Help" })).toBeInViewport();
+    await page.screenshot({ path: `${out}/menu-${w}.png` });
+    await menu.getByRole("button", { name: "Options for Priya Raman" }).click();
+    await page.screenshot({ path: `${out}/menu-options-${w}.png` });
+    await openTeamSettings(page);
+    await page.screenshot({ path: `${out}/settings-${w}.png`, fullPage: true });
+  }
 });

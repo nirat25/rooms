@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { addTeammate, createTeam, go, openTeamMenu, signUp, uid } from "./helpers";
+import { addTeammate, createTeam, go, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
 
 // The admin log: a team owner reads who did which admin action. A member never sees it.
 
@@ -10,9 +10,8 @@ async function account(browser: Browser, name: string, email: string): Promise<P
   return page;
 }
 
-async function openLog(menu: Locator): Promise<Locator> {
-  await menu.getByText("Admin log", { exact: true }).click();
-  const lines = menu.getByRole("list", { name: "Admin log lines" });
+async function openLog(settings: Locator): Promise<Locator> {
+  const lines = settings.getByRole("list", { name: "Admin log lines" });
   await expect(lines).toBeVisible();
   return lines;
 }
@@ -37,7 +36,7 @@ test("an owner reads the admin log; a member does not see it", async ({ browser 
   const menu = await openTeamMenu(owner);
   await addTeammate(menu, mateEmail, mate);
 
-  const lines = await openLog(menu);
+  const lines = await openLog(await openTeamSettings(owner));
   await expect(lines.getByText(`Sam Owner made an invite link for ${mateEmail}`)).toBeVisible();
   await expect(lines.getByText("Sam Owner created the agent token claude-code on sam-mbp")).toBeVisible();
   await expect(lines.getByText("Alex Mate joined the team")).toBeVisible();
@@ -54,4 +53,7 @@ test("an owner reads the admin log; a member does not see it", async ({ browser 
   const theirs = await openTeamMenu(mate);
   await expect(theirs.getByText("Sam Owner", { exact: true })).toBeVisible();
   await expect(theirs.getByText("Admin log")).toHaveCount(0);
+  const settings = await openTeamSettings(mate);
+  await expect(settings.getByRole("region", { name: "Your account" })).toBeVisible();
+  await expect(settings.getByText("Admin log")).toHaveCount(0);
 });

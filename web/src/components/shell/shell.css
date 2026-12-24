@@ -447,20 +447,6 @@
   border-radius: 999px;
   background: rgba(40, 32, 20, 0.08);
 }
-.hw-submit {
-  height: 40px;
-  border: 0;
-  border-radius: 20px;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-  background: var(--ink);
-  color: #fbf7ee;
-}
-.hw-submit:disabled {
-  opacity: 0.6;
-}
-
 @media (max-width: 639px) {
   .hw-top {
     position: relative;

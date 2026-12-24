@@ -2,62 +2,58 @@
 
 import { signOut } from "next-auth/react";
 import { useState } from "react";
-import { useHydrated } from "@/lib/use-hydrated";
+import { ConfirmStep } from "@/ui";
 import { deleteAccountAction } from "@/server/account-actions";
-import { Field, buttonClass, quietButtonClass } from "./ui";
+import { useHydrated } from "@/lib/use-hydrated";
 
+/** Delete your own account: your email and password, in a second step. */
 export function DeleteAccount() {
-  const hydrated = useHydrated();
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [current, setCurrent] = useState("");
   const [pending, setPending] = useState(false);
-  if (!open) {
-    return (
-      <p>
-        <button type="button" className={quietButtonClass} onClick={() => setOpen(true)}>
-          Delete account
-        </button>
-      </p>
-    );
+  const [error, setError] = useState("");
+  const hydrated = useHydrated();
+
+  async function remove() {
+    const fd = new FormData();
+    fd.set("email", email);
+    fd.set("current", current);
+    setPending(true);
+    setError("");
+    try {
+      const result = await deleteAccountAction(fd);
+      if (result.ok) await signOut({ callbackUrl: "/" });
+      else setError(result.error ?? "Something went wrong. Try again.");
+    } catch {
+      setError("Something went wrong. Try again.");
+    } finally {
+      setPending(false);
+    }
   }
+
   return (
-    <form
-      method="post"
-      aria-label="Delete account"
-      className="space-y-3"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.currentTarget);
-        setPending(true);
-        setError(null);
-        try {
-          const result = await deleteAccountAction(fd);
-          if (result.ok) return await signOut({ callbackUrl: "/" });
-          setError(result.error ?? null);
-        } catch {
-          setError("Something went wrong. Try again.");
-        }
-        setPending(false);
-      }}
+    <ConfirmStep
+      disabled={!hydrated}
+      label="Delete account"
+      title="Delete your account?"
+      detail="This deletes your account and any team where you are the only member; what you wrote in other teams stays there, without your name."
+      confirmLabel="Delete my account"
+      pending={pending}
+      onConfirm={() => void remove()}
     >
-      <p className="text-sm">
-        This deletes your account and any team where you are the only member; what you wrote in other teams stays there, without your name.
-      </p>
-      <Field label="Your email" name="email" type="email" autoComplete="off" />
-      <Field label="Password to confirm" name="current" type="password" autoComplete="current-password" />
+      <label className="rc-label" htmlFor="da-email">
+        Your email
+      </label>
+      <input id="da-email" name="email" type="email" autoComplete="username" required className="rc-input" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <label className="rc-label" htmlFor="da-current">
+        Password to confirm
+      </label>
+      <input id="da-current" name="current" type="password" autoComplete="current-password" required className="rc-input" value={current} onChange={(e) => setCurrent(e.target.value)} />
       {error ? (
-        <p role="alert" className="w-full text-sm font-medium text-red-700 dark:text-red-300">
+        <p className="rc-error" role="alert">
           {error}
         </p>
       ) : null}
-      <span className="flex gap-2">
-        <button type="submit" disabled={pending || !hydrated} className={buttonClass}>
-          Delete my account
-        </button>
-        <button type="button" className={quietButtonClass} onClick={() => (setOpen(false), setError(null))}>
-          Cancel
-        </button>
-      </span>
-    </form>
+    </ConfirmStep>
   );
 }

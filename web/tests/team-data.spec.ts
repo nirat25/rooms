@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
-import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, signUp, uid } from "./helpers";
+import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
 
 // "Your data is yours": an owner downloads the team, and an owner deletes it.
 
@@ -52,9 +52,11 @@ test("an owner exports the team and deletes it; a member can do neither", async 
   const menu = await openTeamMenu(owner);
   await addTeammate(menu, mateEmail, mate);
 
+  const settings = await openTeamSettings(owner);
+
   // The owner's download holds the work and none of the secrets.
   const downloading = owner.waitForEvent("download");
-  await menu.getByRole("link", { name: "Download everything (JSON)" }).click();
+  await settings.getByRole("link", { name: "Download everything (JSON)" }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toBe(`${team}-export.json`);
   const text = await readFile(await download.path(), "utf8");
@@ -67,24 +69,24 @@ test("an owner exports the team and deletes it; a member can do neither", async 
 
   // A plain member sees no block and gets no file.
   await mate.goto(`/t/${team}`);
-  const mateMenu = await openTeamMenu(mate);
+  const mateMenu = await openTeamSettings(mate);
   await expect(mateMenu.getByText("Team data")).toHaveCount(0);
   await expect(mateMenu.getByRole("button", { name: "Delete this team" })).toHaveCount(0);
   expect((await mate.request.get(`/t/${team}/export.json`)).status()).toBe(404);
 
-  // A wrong name keeps the team. Following the download link closed the menu, so open it again.
+  // A wrong name keeps the team. Start again from a fresh page.
   await owner.goto(`/t/${team}`);
-  await openTeamMenu(owner);
-  await menu.getByRole("button", { name: "Delete this team" }).click();
-  await expect(menu).toContainText(`This removes every room, task and decision of ${teamName}. It cannot be undone.`);
-  await menu.getByRole("textbox", { name: /to confirm/ }).fill(teamName.toLowerCase());
-  await menu.getByRole("button", { name: `Yes, delete ${teamName}` }).click();
-  await expect(menu.getByRole("alert")).toContainText("Type the team name exactly");
+  await openTeamSettings(owner);
+  await settings.getByRole("button", { name: "Delete this team" }).click();
+  await expect(settings).toContainText(`This removes every room, task and decision of ${teamName}. It cannot be undone.`);
+  await settings.getByRole("textbox", { name: /to confirm/ }).fill(teamName.toLowerCase());
+  await settings.getByRole("button", { name: `Yes, delete ${teamName}` }).click();
+  await expect(settings.getByRole("alert")).toContainText("Type the team name exactly");
   expect((await owner.request.get(`/t/${team}/export.json`)).status()).toBe(200);
 
   // The right name deletes it, for everyone.
-  await menu.getByRole("textbox", { name: /to confirm/ }).fill(teamName);
-  await menu.getByRole("button", { name: `Yes, delete ${teamName}` }).click();
+  await settings.getByRole("textbox", { name: /to confirm/ }).fill(teamName);
+  await settings.getByRole("button", { name: `Yes, delete ${teamName}` }).click();
   await expect(owner.getByRole("heading", { name: "Create your team" })).toBeVisible();
   expect((await owner.request.get(`/t/${team}/export.json`)).status()).toBe(404);
   await owner.goto(`/t/${team}`);

@@ -1,0 +1,202 @@
+/* The team menu: people, one invite field, links. Short enough not to scroll on a laptop. */
+.tm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(84vh, 720px);
+  padding: 4px 6px 0;
+  font-size: 15px;
+}
+.tm-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.tm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tm ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tm-row,
+.tm-made,
+.tm-pending li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.tm-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.tm-name,
+.tm-sub,
+.tm-email,
+.tm-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-name {
+  font-weight: 600;
+}
+.tm-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.tm-pending p {
+  white-space: normal;
+}
+.tm-url {
+  color: var(--muted);
+  font-size: 14px;
+}
+.tm-more {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 90ms;
+}
+.tm-more:active {
+  transform: scale(0.94);
+}
+.tm-more[aria-expanded="true"] {
+  background: rgba(40, 32, 20, 0.08);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .tm-more:hover,
+  .tm-link:hover {
+    background: rgba(40, 32, 20, 0.08);
+  }
+}
+.tm-more:focus-visible,
+.tm-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.tm-acts {
+  padding: 4px 0 8px 42px;
+  animation: tm-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tm-invite,
+.tm-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tm-invite-row {
+  display: flex;
+  gap: 8px;
+}
+.tm-invite-row .rc-input {
+  flex: 1;
+  min-width: 0;
+}
+.tm-invite-row button {
+  flex: none;
+}
+.tm-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tm-picks legend {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.tm-picks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  cursor: pointer;
+}
+.tm-pending h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tm-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  flex: none;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.tm-link {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+@keyframes tm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-acts {
+    animation-name: tm-fade;
+  }
+}
+@keyframes tm-fade {
+  from {
+    opacity: 0;
+  }
+}
+.pa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pa-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pa-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.pa-link p {
+  margin: 0;
+}

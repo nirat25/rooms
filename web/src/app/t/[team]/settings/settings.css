@@ -1,0 +1,135 @@
+/* Team settings: the same solid sheet as Connect your AI. One left edge, sections split by one line. */
+.st-crumb-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+.st-crumb-link:hover {
+  color: var(--ink);
+}
+.st-sheet {
+  padding: 4px 24px 32px;
+  font-size: 16px;
+}
+.st-sec,
+.st-sheet section.st-sec {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+.st-sheet > .st-sec:first-child {
+  border-top: 0;
+  padding-top: 8px;
+}
+.st-sec h2 {
+  margin: 0;
+  font-size: var(--t-panel);
+  font-weight: 600;
+}
+.st-sec p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.st-note {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.st-strong {
+  display: block;
+  font-weight: 600;
+}
+.st-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+.st-toggle .rc-check {
+  flex: none;
+  margin-top: 2px;
+}
+.st-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, 100%);
+  margin-top: 12px;
+  animation: st-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.st-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.st-sheet .rc-confirm {
+  max-width: 100%;
+}
+.st-sheet button[aria-pressed="true"] {
+  font-weight: 700;
+  border-color: var(--ink);
+  opacity: 1;
+}
+.st-log {
+  list-style: none;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+}
+.st-log li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.st-log li + li {
+  border-top: 1px solid var(--line);
+}
+.st-log time {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.st-log b {
+  font-weight: 600;
+}
+.st-loading {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-loading span:not(.sr-only) {
+  height: 24px;
+  border-radius: 10px;
+  background: rgba(40, 32, 20, 0.07);
+}
+@media (max-width: 639px) {
+  .st-sheet {
+    padding: 4px 16px 24px;
+  }
+  .st-log li {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+@keyframes st-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-form {
+    animation-name: st-fade;
+  }
+}
+@keyframes st-fade {
+  from {
+    opacity: 0;
+  }
+}

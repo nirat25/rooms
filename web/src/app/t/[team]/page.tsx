@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { canManageTeam, inEmailList } from "@rooms/core";
-import { Hallway, type PendingInvite, type TeamMember, type TeamRoomOption } from "@/components/shell/Hallway";
+import { Hallway } from "@/components/shell/Hallway";
+import type { PendingInvite, TeamMember, TeamRoomOption } from "@/components/shell/TeamMenu";
 import { createRoomAction, loadHallway, setRoomIdentityAction } from "@/lib/shell-api";
 import { loadTeamAccess } from "@/server/access";
-import { addTeamMemberAction, cancelTeamInviteAction, setInviteOnlyAction } from "@/server/actions";
+import { addTeamMemberAction, cancelTeamInviteAction } from "@/server/actions";
 import { inCreationOrder } from "@/server/hallway-build";
-import { planUsage } from "@/server/plan-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +18,11 @@ export default async function TeamPage({ params }: { params: Promise<{ team: str
   const isOwner = canManageTeam(t.membership, t.team.id);
   const isSiteAdmin = inEmailList(process.env.ROOMS_ADMIN_EMAILS, t.person.email);
 
+  const agents = (await t.store.listAgents({ teamId: t.team.id })).filter((a) => !a.revokedAt);
   const members: TeamMember[] = [];
   for (const m of await t.store.listMemberships({ teamId: t.team.id })) {
     const p = await t.store.getPerson(m.personId);
-    if (p) members.push({ id: p.id, name: p.name, email: p.email, owner: m.role === "owner" });
+    if (p) members.push({ id: p.id, name: p.name, email: p.email, owner: m.role === "owner", ais: agents.filter((a) => a.personId === p.id).map((a) => ({ vendor: a.vendor, machine: a.machine })) });
   }
 
   let teamRooms: TeamRoomOption[] = [];
@@ -40,24 +41,18 @@ export default async function TeamPage({ params }: { params: Promise<{ team: str
       roomNames: inv.roomIds.map((id) => roomNamesById.get(id)).filter((n): n is string => !!n),
     }));
   }
-  const inviteOnly = isSiteAdmin && (await t.store.getSetting("signup_invite_only")) === "1";
-
-  const usage = await planUsage(t.store, t.team.id);
-
   return (
     <Hallway
       hall={hall}
       isOwner={isOwner}
-      plan={usage ? { usage, canChange: isSiteAdmin } : undefined}
+      siteAdmin={isSiteAdmin}
       members={members}
       teamRooms={teamRooms}
       pendingInvites={pendingInvites}
-      inviteOnly={inviteOnly}
       createRoomAction={createRoomAction}
       setIdentityAction={setRoomIdentityAction}
       addTeamMemberAction={addTeamMemberAction}
       cancelInviteAction={cancelTeamInviteAction}
-      setInviteOnlyAction={isSiteAdmin ? setInviteOnlyAction : undefined}
     />
   );
 }

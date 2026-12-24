@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, signUp, uid } from "./helpers";
+import { addTeammate, PASSWORD, createRoom, createTeam, openTeamMenu, openTeamSettings, signUp, uid } from "./helpers";
 
 // The test server sets ROOMS_ADMIN_EMAILS to this address (playwright.config.ts).
 const SITE_ADMIN = "site-admin@example.com";
@@ -34,8 +34,16 @@ test("an owner removes a teammate, who then loses the team", async ({ browser })
   await owner.goto(`/t/${team}`);
   const menu = await openTeamMenu(owner);
   await addTeammate(menu, mateEmail, mate);
+  await expect(menu.getByRole("button", { name: "Options for Olive Owner" })).toHaveCount(0); // nothing to do to yourself
+  await menu.getByRole("button", { name: "Options for Mo Mate" }).click();
   await expect(menu.getByRole("button", { name: /Reset password/ })).toHaveCount(0); // not a site admin
-  await expect(menu.getByRole("button", { name: "Leave team" })).toHaveCount(0); // the last owner
+  await expect(menu.getByRole("button", { name: "Leave team" })).toHaveCount(0);
+  const settings = await openTeamSettings(owner);
+  await expect(settings.getByRole("button", { name: "Change password" })).toBeVisible();
+  await expect(settings.getByRole("button", { name: "Leave team" })).toHaveCount(0); // the last owner
+  await owner.goto(`/t/${team}`);
+  await openTeamMenu(owner);
+  await menu.getByRole("button", { name: "Options for Mo Mate" }).click();
 
   await mate.goto(`/t/${team}`);
   await expect(mate.locator(".hw-root[data-ready]")).toBeVisible();
@@ -72,6 +80,7 @@ test("a site admin's reset link works once; a person changes their own password 
 
   const menu = await openTeamMenu(admin);
   await addTeammate(menu, mateEmail, rae);
+  await menu.getByRole("button", { name: "Options for Rae Reset" }).click();
   await menu.getByRole("button", { name: "Reset password for Rae Reset" }).click();
   const link = (await menu.getByTestId("reset-link").textContent())!.trim();
   expect(link).toContain("/reset?token=");
@@ -93,7 +102,7 @@ test("a site admin's reset link works once; a person changes their own password 
   await signIn(visitor, mateEmail, NEW_PASSWORD);
   await expect(visitor).toHaveURL(/\/t\//);
   await visitor.goto(`/t/${team}`);
-  const own = await openTeamMenu(visitor);
+  const own = await openTeamSettings(visitor);
   await own.getByRole("button", { name: "Change password" }).click();
   await own.getByLabel("Current password").fill(PASSWORD); // the old one
   await own.getByLabel("New password").fill(PASSWORD);
@@ -107,7 +116,7 @@ test("a site admin's reset link works once; a person changes their own password 
   await signIn(visitor, mateEmail, PASSWORD);
   await expect(visitor).toHaveURL(/\/t\//);
   await visitor.goto(`/t/${team}`);
-  const again = await openTeamMenu(visitor);
+  const again = await openTeamSettings(visitor);
   await again.getByRole("button", { name: "Leave team" }).click();
   await again.getByRole("button", { name: `Yes, leave` }).click();
   await expect(visitor).not.toHaveURL(new RegExp(`/t/${team}`));

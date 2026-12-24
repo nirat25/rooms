@@ -3,42 +3,21 @@
 import "./shell.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
-import { DiscStack, GlassButton, GlassPopover, GlassSearch, GlassSwitcher, PopoverSections, RoomIcon, ROOM_ICON_KEYS, ROOM_ICON_LABELS, ROOM_PLATES, StatusMark, suggestRoomIcons } from "@/ui";
-import { Messages } from "@/components/ActionForm";
-import { SignOutButton } from "@/components/AuthForms";
-import { DeleteAccount } from "@/components/DeleteAccount";
-import { ChangePassword, PersonAdmin } from "@/components/PeopleAdmin";
-import { AdminLog } from "@/components/AdminLog";
-import { TeamData } from "@/components/TeamData";
-import { TeamPlan } from "@/components/TeamPlan";
-import { CopyButton } from "@/components/TokenForm";
-import { Field, buttonClass, inputClass, quietButtonClass } from "@/components/ui";
+import { useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { DiscStack, GlassButton, GlassPopover, GlassSearch, GlassSwitcher, PopoverSections, RoomIcon, ROOM_ICON_KEYS, ROOM_ICON_LABELS, ROOM_PLATES, StatusMark, SubmitButton, suggestRoomIcons } from "@/ui";
+import { Field } from "@/components/ui";
 import type { AddPeopleState, FormState } from "@/server/actions";
 import type { Hallway as HallwayData, HallwayRoom } from "@/lib/shell-api";
 import { FocusTrap } from "./focus-trap";
 import { ListGlyph, PeopleGlyph, RingGlyph, SearchIconGlyph } from "./glyphs";
 import { Ring, roomStats, toDisc } from "./Ring";
+import { TeamMenu, type PendingInvite, type TeamMember, type TeamRoomOption } from "./TeamMenu";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 type FormAction = (fd: FormData) => Promise<void>;
 
-export interface TeamMember {
-  id: string;
-  name: string;
-  email: string;
-  owner: boolean;
-}
 
-export interface TeamRoomOption {
-  id: string;
-  name: string;
-}
 
-export interface PendingInvite {
-  email: string;
-  roomNames: string[];
-}
 
 const NARROW = "(max-width: 639px)";
 const subscribeNarrow = (cb: () => void) => {
@@ -57,26 +36,22 @@ export function Hallway({
   members,
   teamRooms = [],
   pendingInvites = [],
-  inviteOnly = false,
+  siteAdmin = false,
   createRoomAction,
   setIdentityAction,
   addTeamMemberAction,
   cancelInviteAction,
-  setInviteOnlyAction,
-  plan,
 }: {
   hall: HallwayData;
   isOwner: boolean;
   members: TeamMember[];
   teamRooms?: TeamRoomOption[];
   pendingInvites?: PendingInvite[];
-  inviteOnly?: boolean;
+  siteAdmin?: boolean;
   createRoomAction: Action;
   setIdentityAction: Action;
   addTeamMemberAction: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState>;
   cancelInviteAction?: FormAction;
-  setInviteOnlyAction?: Action;
-  plan?: Omit<Parameters<typeof TeamPlan>[0], "team">;
 }) {
   const router = useRouter();
   const ready = useHydrated();
@@ -233,106 +208,17 @@ export function Hallway({
 
       <GlassPopover open={teamOpen} onClose={() => setTeamOpen(false)} anchorRef={teamAnchor} placement="bottom" label="Team" width={400}>
         <FocusTrap>
-          <div className="rs-team">
-           <div className="rs-sheet">
-            <h2>
-              {hall.team.name} <span className="rs-n">{members.length === 1 ? "1 person" : `${members.length} people`}</span>
-            </h2>
-            <ul className="rs-members">
-              {members.map((m) => (
-                <li key={m.id} className="flex-wrap">
-                  <span className="rs-mt">
-                    <span className="rs-mn">{m.name}</span>
-                    <span className="rs-ais">
-                      {m.email}
-                      {m.owner ? ", owner" : ""}
-                    </span>
-                  </span>
-                  <PersonAdmin
-                    team={hall.team.slug}
-                    teamName={hall.team.name}
-                    personId={m.id}
-                    name={m.name}
-                    self={m.id === hall.viewer.id}
-                    canRemove={m.id === hall.viewer.id ? !m.owner || members.filter((x) => x.owner).length > 1 : isOwner}
-                    canReset={!!setInviteOnlyAction}
-                  />
-                </li>
-              ))}
-            </ul>
-            {isOwner ? (
-              <>
-                <AddPeopleForm action={addTeamMemberAction}>
-                  <input type="hidden" name="team" value={hall.team.slug} />
-                  <label htmlFor="rs-team-email" className="rs-label">
-                    Email (one or more, comma-separated)
-                  </label>
-                  <input
-                    id="rs-team-email"
-                    name="email"
-                    type="text"
-                    required
-                    autoComplete="off"
-                    placeholder="alex@company.com, maya@company.com"
-                    className={inputClass}
-                  />
-                  {teamRooms.length > 0 ? (
-                    <fieldset className="rs-room-picks">
-                      <legend className="rs-label">Also add to rooms</legend>
-                      {teamRooms.map((r) => (
-                        <label key={r.id} className="rs-room-pick">
-                          <input type="checkbox" name="roomId" value={r.id} />
-                          <span>{r.name}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                  ) : null}
-                </AddPeopleForm>
-                {pendingInvites.length > 0 ? (
-                  <div className="rs-pending">
-                    <p className="rs-label">Invited, not joined yet</p>
-                    <p className="rs-quiet">Lost a link? Add the email again for a new one.</p>
-                    <ul className="rs-links">
-                      {pendingInvites.map((inv) => (
-                        <li key={inv.email}>
-                          <span className="rs-mt">
-                            <span className="rs-mn">{inv.email}</span>
-                            {inv.roomNames.length > 0 ? (
-                              <span className="rs-quiet">Rooms: {inv.roomNames.join(", ")}</span>
-                            ) : null}
-                          </span>
-                          <span className="rs-pending-actions">
-                            {cancelInviteAction ? (
-                              <form action={cancelInviteAction}>
-                                <input type="hidden" name="team" value={hall.team.slug} />
-                                <input type="hidden" name="email" value={inv.email} />
-                                <button type="submit" className={quietButtonClass} aria-label={`Remove invite for ${inv.email}`}>
-                                  Remove
-                                </button>
-                              </form>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-            {setInviteOnlyAction ? <InviteOnlyToggle team={hall.team.slug} value={inviteOnly} action={setInviteOnlyAction} /> : null}
-            {isOwner ? <AdminLog team={hall.team.slug} /> : null}
-            {plan ? <TeamPlan team={hall.team.slug} {...plan} /> : null}
-            {isOwner ? <TeamData team={hall.team.slug} teamName={hall.team.name} /> : null}
-            <p className="rs-links1">
-              <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>. <Link href="/help">Help videos</Link>.
-            </p>
-            <ChangePassword />
-            <DeleteAccount />
-           </div>
-            <div className="rs-signout">
-              <SignOutButton />
-            </div>
-          </div>
+          <TeamMenu
+            team={hall.team}
+            meId={hall.viewer.id}
+            isOwner={isOwner}
+            siteAdmin={siteAdmin}
+            members={members}
+            teamRooms={teamRooms}
+            pendingInvites={pendingInvites}
+            addAction={addTeamMemberAction}
+            cancelAction={cancelInviteAction}
+          />
         </FocusTrap>
       </GlassPopover>
 
@@ -381,9 +267,9 @@ function NewRoomForm({ team, action, onDone }: { team: string; action: Action; o
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className="hw-submit">
-        {pending ? "Working…" : "Create room"}
-      </button>
+      <SubmitButton pending={pending}>
+        Create room
+      </SubmitButton>
     </form>
   );
 }
@@ -436,74 +322,6 @@ function ChangeLook({ team, room, action }: { team: string; room: HallwayRoom; a
           {error}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-/** The add-people form, plus the invite links it returns. They are shown once: only their trace is kept. */
-function AddPeopleForm({ action, children }: { action: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState>; children: ReactNode }) {
-  const [state, formAction, pending] = useActionState(action, {} as AddPeopleState);
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) ref.current?.reset();
-  }, [state]);
-  return (
-    <form ref={ref} action={formAction} className="rs-form">
-      {children}
-      <Messages state={state} />
-      {state.invites?.length ? (
-        <div className="rs-invites">
-          <p className="rs-quiet">Copy each link and send it to that person. It is shown only once.</p>
-          <ul className="rs-links">
-            {state.invites.map((inv) => (
-              <li key={inv.url}>
-                <span className="rs-mt">
-                  <span className="rs-mn">{inv.email}</span>
-                  <code className="rs-invite-url" data-testid="invite-link">
-                    {inv.url}
-                  </code>
-                </span>
-                <CopyButton value={inv.url} label="Copy link" />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      <button type="submit" disabled={pending} className={buttonClass}>
-        {pending ? "Working…" : "Add to team"}
-      </button>
-    </form>
-  );
-}
-
-function InviteOnlyToggle({ team, value, action }: { team: string; value: boolean; action: Action }) {
-  const [state, dispatch] = useActionState(action, {} as FormState);
-  const [pending, start] = useTransition();
-  const [on, setOn] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setOn(value);
-  }
-  const toggle = (next: boolean) => {
-    setOn(next);
-    const fd = new FormData();
-    fd.set("team", team);
-    fd.set("value", next ? "on" : "off");
-    start(async () => {
-      dispatch(fd);
-    });
-  };
-  return (
-    <div className="rs-toggle">
-      <label className="rs-check">
-        <input type="checkbox" checked={on} disabled={pending} onChange={(e) => toggle(e.target.checked)} />
-        <span>
-          <strong>Invite-only sign-up</strong>
-          <span className="rs-quiet">Only invited people can create accounts on this site.</span>
-        </span>
-      </label>
-      <Messages state={state} />
     </div>
   );
 }
