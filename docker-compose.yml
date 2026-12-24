@@ -32,6 +32,9 @@ services:
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-}
       ROOMS_ALLOWED_EMAILS: ${ROOMS_ALLOWED_EMAILS:-}
       ROOMS_ADMIN_EMAILS: ${ROOMS_ADMIN_EMAILS:-}
+      # Optional. The daily chat note: your scheduler calls /api/cron/daily with this as a Bearer token.
+      CRON_SECRET: ${CRON_SECRET:-}
+      ROOMS_WEBHOOK_HOSTS: ${ROOMS_WEBHOOK_HOSTS:-}
       # Optional model keys for AI features. Rooms runs without them.
       LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

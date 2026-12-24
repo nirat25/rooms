@@ -88,7 +88,7 @@ test("a site admin's reset link works once; a person changes their own password 
   await expect(visitor.locator("main [role=alert]")).toContainText("not the same");
   await visitor.getByLabel("New password again").fill(NEW_PASSWORD);
   await visitor.getByRole("button", { name: "Set new password" }).click();
-  await expect(visitor.getByRole("status")).toContainText("Your password is changed.");
+  await expect(visitor.locator("main [role=status]")).toContainText("Your password is changed.");
 
   await visitor.goto(link);
   await expect(visitor.getByText("This reset link is not valid or has expired.")).toBeVisible();

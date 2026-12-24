@@ -64,7 +64,7 @@ Rooms are addressed by `room` (slug inside the token's team). Items are addresse
 | `room_task` | `room`, `task`, `action` (claim, release, done, reopen) | Task lifecycle. A lost claim names the holder (person, agent, machine) and time. | `claimTask`, `releaseTask`, `completeTask`, `reopenTask` |
 | `room_link` | `room`, `from`, `kind`, `to` | Link two items ("from kind to"). | `linkItems` |
 | `room_challenge` | `room`, `target`, `body`, `subtype?` | Post evidence and link it to the target with `contradicts`. | `postItem` + `linkItems` |
-| `room_ask` | `room`, `question` | Ask the injected `ask` function; answer cites item refs (unknown refs are dropped). `not_configured` if `ask` is missing. | `deps.ask` |
+| `room_ask` | `room`, `question` | Ask the injected `ask` function; answer cites item refs (unknown refs are dropped). Not listed when `ask` is missing. | `deps.ask` |
 | `room_decide` | `room`, `decision`, `action` (choose, agree, concern, disagree, cut), `option?`, `note?`, `reason?` | Choose an option, record a stance, or cut an option. Options by id or exact title. | `decide`, `setAgreement`, `cutOption` |
 | `room_reopen` | `room`, `decision`, `reason` | Reopen a decided decision; the reason is posted as a message threaded on it. | `reopenDecision` + `postItem` |
 | `room_show` | `room`, `item` | The item, its thread, direct links, and `impactOf` (impact, basis, related). | `threadOf`, `impactOf` |

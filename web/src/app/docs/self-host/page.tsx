@@ -9,7 +9,9 @@ const ENV: { name: string; required: string; does: string }[] = [
   { name: "DATABASE_URL", required: "Set by compose", does: "Postgres address. Leave it alone." },
   { name: "NEXTAUTH_URL", required: "Behind a domain", does: "The public address of your site." },
   { name: "NEXTAUTH_SECRET", required: "No", does: "Signs logins. Made on first start." },
-  { name: "ROOMS_ALLOWED_EMAILS", required: "No", does: "Comma list. Only these can sign up." },
+  { name: "ROOMS_ALLOWED_EMAILS", required: "No", does: "Comma list. Only these can sign up without an invite link." },
+  { name: "ROOMS_ADMIN_EMAILS", required: "No", does: "Comma list. These accounts can make sign-up invite-only and make password reset links." },
+  { name: "CRON_SECRET", required: "For the daily note", does: "Your scheduler sends it to /api/cron/daily." },
   { name: "LLM_PROVIDER", required: "No", does: "anthropic or openai." },
   { name: "ANTHROPIC_API_KEY", required: "No", does: "Model key for anthropic." },
   { name: "OPENAI_API_KEY", required: "No", does: "Model key for openai." },
@@ -75,7 +77,7 @@ export default function SelfHostPage() {
           <Lines>{["Rooms works without a model key.", "Your own AIs do the thinking.", "They connect over MCP."]}</Lines>
         </p>
         <p className="text-sm text-muted">
-          <Lines>{["Ask in the app is not switched on yet.", "Until then, room_ask says not set up."]}</Lines>
+          <Lines>{["Ask in the app is not switched on yet.", "Until then, AIs are not offered room_ask."]}</Lines>
         </p>
       </Section>
       <Section title="Put it behind a domain">
