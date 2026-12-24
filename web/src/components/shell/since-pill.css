@@ -1,0 +1,150 @@
+/* Catch up: a pill in the top bar. It opens a small solid sheet. It never takes height from the panel. */
+.since-at {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+.since-at[data-leaving] {
+  transform: scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.since-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 90ms ease;
+}
+.since-pill:active {
+  transform: scale(0.97);
+}
+.since-pill:focus-visible,
+.since-sheet a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.since-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.since-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  max-height: min(60vh, 440px);
+  overflow-y: auto;
+  border-radius: inherit;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.since-sheet h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.since-sheet ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.since-sheet li + li {
+  border-top: 1px solid var(--line);
+}
+.since-sheet li > * {
+  display: block;
+  padding: 8px 0;
+}
+.since-sheet a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.since-sheet a:hover {
+  text-decoration-color: currentColor;
+}
+.since-sheet p {
+  margin: 0;
+  color: var(--muted);
+}
+.since-sheet form {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The item a line opened lights once. */
+[data-arrived]:not(tr) {
+  position: relative;
+}
+[data-arrived]:not(tr)::after,
+tr[data-arrived] > td::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: since-lit 1400ms ease-out;
+}
+tr[data-arrived] > td {
+  position: relative;
+}
+@keyframes since-lit {
+  15% {
+    opacity: 0.12;
+  }
+  60% {
+    opacity: 0.08;
+  }
+}
+
+@media (max-width: 1180px) {
+  .since-long {
+    display: none;
+  }
+}
+/* On a phone the pill is one 40px row under the top bar. */
+@media (max-width: 639px) {
+  .rs-top:has(.since-at) {
+    flex-wrap: wrap;
+  }
+  .rs-root:has(.since-at) .rs-stage {
+    top: calc(var(--stage-top) + 48px);
+  }
+  .since-at {
+    order: 3;
+    flex: 1 0 100%;
+    margin-left: 0;
+  }
+  .since-pill {
+    width: 100%;
+    justify-content: center;
+  }
+  .since-long {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .since-pill,
+  .since-pill:active,
+  .since-at[data-leaving] {
+    transform: none;
+  }
+}

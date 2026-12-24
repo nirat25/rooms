@@ -108,6 +108,7 @@ export function RoomShell({
             <RoomsGlyph />
           </button>
         </div>
+        {strip}
         <span ref={peopleAnchor} className="rs-right">
           <button
             type="button"
@@ -129,9 +130,6 @@ export function RoomShell({
       </header>
 
       <div className="rs-stage">
-        <div className="since-slot" data-placement={active.placement} style={{ width: ledger ? "var(--pw-ledger)" : active.width }}>
-          {strip}
-        </div>
         <Panel
           viewKey={ledger ? "ledger" : view}
           width={ledger ? "var(--pw-ledger)" : active.width}

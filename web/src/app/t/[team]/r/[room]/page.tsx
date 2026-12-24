@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { RoomShell } from "@/components/shell/RoomShell";
-import { SinceStrip } from "@/components/shell/SinceStrip";
+import { SincePill } from "@/components/shell/SincePill";
 import { DecisionsView } from "@/components/views/DecisionsView";
 import { MessagesView } from "@/components/views/MessagesView";
 import { TasksView } from "@/components/views/TasksView";
@@ -21,7 +21,7 @@ export default async function RoomPage({ params }: { params: Promise<{ team: str
       <AutoRefresh team={teamSlug} room={roomSlug} initialRev={page.rev} />
       <RoomShell
         shell={page.shell}
-        strip={page.since ? <SinceStrip team={teamSlug} room={roomSlug} since={page.since} /> : null}
+        strip={page.since ? <SincePill team={teamSlug} room={roomSlug} since={page.since} /> : null}
         views={{
           decisions: <DecisionsView data={page.decisions} />,
           tasks: <TasksView data={page.tasks} />,

@@ -1,10 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { commands, type Author } from "@rooms/core";
+import { itemRef, commands, type Author } from "@rooms/core";
 import { createRoom, createTeam, signUp, uid } from "./helpers";
 import { e2eStore } from "./seed-team";
 
-const shots = "test-results/since";
+const shots = "test-results/polish-b";
 
 test("since you were last here: private, stays until Seen, never past the newest change", async ({ page, browser }) => {
   const store = await e2eStore();
@@ -23,11 +23,17 @@ test("since you were last here: private, stays until Seen, never past the newest
   const a = (await store.getPersonByEmail(emailA))!;
   const cursorOfA = () => store.getReadCursor(room.id, a.id);
   const newestSeq = async () => (await store.timeline({ roomId: room.id, order: "desc", limit: 1 }))[0]?.seq ?? 0;
-  const strip = (p: Page) => p.getByRole("region", { name: "Since you were last here" });
+  const pill = (p: Page) => p.getByRole("button", { name: /since you were last here/ });
+  const sheet = (p: Page) => p.getByRole("dialog", { name: "Since you were last here" });
+  const openSheet = async (p: Page) => {
+    await pill(p).click();
+    await expect(sheet(p)).toBeVisible();
+    return sheet(p);
+  };
 
   // First visit: nothing shown, and counting starts.
   await expect.poll(cursorOfA).not.toBeNull();
-  await expect(strip(page)).toHaveCount(0);
+  await expect(pill(page)).toHaveCount(0);
   const start = await cursorOfA();
 
   const contextB = await browser.newContext();
@@ -54,22 +60,53 @@ test("since you were last here: private, stays until Seen, never past the newest
   await post({ kind: "message", body: "Pricing is in, have a look.", to: { personId: a.id } });
 
   await page.goto(path);
-  await expect(strip(page)).toContainText("How do we price?");
-  await expect(strip(page)).toContainText("Write the pricing page");
-  await expect(strip(page)).toContainText("Pricing is in");
+  await openSheet(page);
+  await expect(sheet(page)).toContainText("How do we price?");
+  await expect(sheet(page)).toContainText("Write the pricing page");
+  await expect(sheet(page)).toContainText("Pricing is in");
 
-  // Looking is not reading: a reload keeps the strip and the cursor.
+  // Looking is not reading: a reload keeps the pill and the cursor.
   await page.reload();
-  await expect(strip(page)).toBeVisible();
+  await expect(pill(page)).toBeVisible();
   expect(await cursorOfA()).toBe(start);
 
   mkdirSync(shots, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.screenshot({ path: `${shots}/strip-1440.png` });
+  await page.screenshot({ path: `${shots}/pill-1440.png` });
+  await openSheet(page);
+  await page.screenshot({ path: `${shots}/sheet-1440.png` });
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(strip(page).getByRole("button", { name: "Mark as seen" })).toBeInViewport();
-  await page.screenshot({ path: `${shots}/strip-390.png` });
+  expect((await pill(page).boundingBox())!.height).toBe(40);
+  await page.screenshot({ path: `${shots}/pill-390.png` });
+  await openSheet(page);
+  await expect(sheet(page).getByRole("button", { name: "Mark as seen" })).toBeInViewport();
+  await page.screenshot({ path: `${shots}/sheet-390.png` });
+  await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1440, height: 900 });
+
+  // A line that names an item opens it; it lights one time.
+  await (await openSheet(page)).getByRole("link", { name: /Write the pricing page/ }).first().click();
+  await expect(page).toHaveURL(/view=tasks/);
+  await expect(page.locator(`[data-item-ref="${itemRef(task)}"][data-arrived]`)).toBeInViewport();
+  await page.screenshot({ path: `${shots}/arrived-1440.png` });
+  await expect(page.locator("[data-arrived]")).toHaveCount(0);
+  await (await openSheet(page)).getByRole("link", { name: /How do we price/ }).first().click();
+  await expect(page).toHaveURL(new RegExp(`view=decisions&d=${itemRef(decision)}`));
+  await expect(page.locator(`[data-item-ref="${itemRef(decision)}"][data-arrived]`)).toBeVisible();
+
+  // Reduced motion: the pill only fades as it leaves.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const leaving = await page.locator(".since-at").evaluate((el) => {
+    el.setAttribute("data-leaving", "true");
+    const out = getComputedStyle(el).transform;
+    el.removeAttribute("data-leaving");
+    return out;
+  });
+  expect(leaving).toBe("none");
+  await page.emulateMedia({ reducedMotion: null });
+  await page.goto(path);
 
   // No read receipts: another member's page says nothing about anyone's cursor.
   const html = await (await pageB.request.get(path)).text();
@@ -77,18 +114,21 @@ test("since you were last here: private, stays until Seen, never past the newest
 
   // A tampered seq is held to the newest change.
   const newest = await newestSeq();
-  await strip(page).locator('input[name="seq"]').evaluate((el: HTMLInputElement) => (el.value = "999999"));
-  await strip(page).getByRole("button", { name: "Mark as seen" }).click();
-  await expect(strip(page)).toHaveCount(0);
+  await openSheet(page);
+  await sheet(page).locator('input[name="seq"]').evaluate((el: HTMLInputElement) => (el.value = "999999"));
+  await sheet(page).getByRole("button", { name: "Mark as seen" }).click();
+  await expect(pill(page)).toHaveCount(0);
   await expect.poll(cursorOfA).toBe(newest);
   await page.reload();
   await expect(page.locator(".rs-root[data-ready]")).toBeVisible();
-  await expect(strip(page)).toHaveCount(0);
+  await expect(pill(page)).toHaveCount(0);
 
-  // New changes arrive on the open page; the strip caps at five and counts the rest.
+  // New changes arrive on the open page; the sheet caps at five and counts the rest.
   for (let i = 1; i <= 7; i++) await post({ kind: "message", body: `Follow up ${i}`, to: { personId: a.id } });
-  await expect(strip(page).getByRole("listitem")).toHaveCount(5);
-  await expect(strip(page)).toContainText("and 2 more");
+  await expect(pill(page)).toHaveAccessibleName("7 changes since you were last here");
+  await openSheet(page);
+  await expect(sheet(page).getByRole("listitem")).toHaveCount(5);
+  await expect(sheet(page)).toContainText("and 2 more");
   expect(await cursorOfA()).toBe(newest);
   await contextB.close();
 });
