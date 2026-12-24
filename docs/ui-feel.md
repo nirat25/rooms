@@ -50,9 +50,14 @@ Every action answers within 100 ms, in the place it was pressed.
 
 1. **Decide.** The chosen option's mark draws in, and the others step back to muted.
 2. **Finish a task.** A check draws, the title goes quiet, then the row slides to Done.
-3. **Catch up.** Each line in "Since you were last here" opens its item, which lights once on arrival. "Mark as seen" folds the strip into the panel.
+3. **Catch up.** A pill in the top bar says "6 changes since you were last here". It opens a small sheet; each line opens its item, which lights once on arrival. "Mark as seen" shrinks the pill away. It never takes height from the panel (on a phone it gets one 40px row).
 4. **Send.** The message rises from the composer into the feed.
 5. **An AI connects.** The waiting row becomes the connected AI in place.
+
+## Places
+
+- **Team menu:** people, invite, and links only. It never scrolls on a laptop. Everything else lives on a Team settings page.
+- **Forms:** a new task opens in its lane. A new decision opens in the reading column, with the list still beside it.
 
 ## Never
 
