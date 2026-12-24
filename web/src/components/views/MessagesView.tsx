@@ -61,38 +61,44 @@ function updateDays(sc: HTMLElement) {
     const r = sec.getBoundingClientRect();
     h.toggleAttribute("data-empty", r.top < edge && r.bottom - edge < h.offsetHeight + 6);
   }
+  settleTop(sc, edge);
 }
 
+/** The most of a cut message that may be hidden: about one short message. A longer one stays, under the fade. */
+const SLIVER = 64;
+
 /**
- * Scrolls to the newest message, then makes the first visible message start clean under the header instead of cut
- * through. The few pixels that takes become room under the last message.
+ * At the foot, the message that the header cuts through would rest half shown. A sliver steps aside; a long one
+ * fades out under the day header. Anywhere else the list is left as it is.
  */
-function snapToBottom(sc: HTMLElement) {
-  const feed = sc.querySelector<HTMLElement>(".mv-feed");
-  const head = sc.querySelector<HTMLElement>(".mv-head");
-  if (!feed || !head) return;
-  feed.style.paddingBottom = "";
-  sc.scrollTop = sc.scrollHeight;
-  if (sc.scrollHeight <= sc.clientHeight + 4) return;
-  // A message the header (or the day label stuck under it) cuts through is pushed fully under it, so the first one
-  // that shows starts clean. Pushing can change which day label sticks, so look again, a few times at most.
-  let pad = 0;
-  for (let i = 0; i < 4; i++) {
-    updateDays(sc);
-    const top = head.getBoundingClientRect().bottom;
-    const stuck = [...sc.querySelectorAll<HTMLElement>(".mv-dayh")].find((h) => !h.hasAttribute("data-empty") && Math.abs(h.getBoundingClientRect().top - top) < 2);
-    const edge = top + (stuck?.offsetHeight ?? 0);
-    const cut = [...sc.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => {
+function settleTop(sc: HTMLElement, edge: number) {
+  for (const n of sc.querySelectorAll("[data-cut]")) n.removeAttribute("data-cut");
+  for (const n of sc.querySelectorAll("[data-over]")) n.removeAttribute("data-over");
+  if (sc.scrollTop < 2 || sc.scrollHeight - sc.scrollTop - sc.clientHeight > 2) return;
+  const rows = [...sc.querySelectorAll<HTMLElement>("[data-entry]")];
+  const cutBy = (line: number) =>
+    rows.find((n) => {
       const r = n.getBoundingClientRect();
-      return r.top < edge - 0.5 && r.bottom > edge + 0.5;
+      return r.top < line - 0.5 && r.bottom > line + 0.5;
     });
-    if (!cut) break;
-    const push = Math.ceil(cut.getBoundingClientRect().bottom - edge);
-    if (pad + push > sc.clientHeight / 2) break;
-    pad += push;
-    feed.style.paddingBottom = `${8 + pad}px`;
-    sc.scrollTop = sc.scrollHeight;
+  const stuck = [...sc.querySelectorAll<HTMLElement>(".mv-dayh")].find((h) => !h.hasAttribute("data-empty") && Math.abs(h.getBoundingClientRect().top - edge) < 2);
+  let line = edge + (stuck?.offsetHeight ?? 0);
+  let cut = cutBy(line);
+  // It is the last of its day: the label would stand over nothing, so the label goes and the message shows.
+  if (cut && stuck && rows[rows.indexOf(cut) + 1]?.closest(".mv-day") !== stuck.parentElement && cut.getBoundingClientRect().bottom - line <= SLIVER) {
+    stuck.setAttribute("data-empty", "");
+    line = edge;
+    cut = cutBy(line);
   }
+  if (!cut) return;
+  if (cut.getBoundingClientRect().bottom - line <= SLIVER) cut.setAttribute("data-cut", "");
+  else stuck?.setAttribute("data-over", "");
+}
+
+/** Scrolls to the newest message, which always sits right above the composer. */
+function snapToBottom(sc: HTMLElement) {
+  sc.scrollTop = sc.scrollHeight;
+  updateDays(sc);
 }
 
 export function MessagesView({ data }: { data: MessagesData | null }) {
@@ -246,7 +252,6 @@ function Feed({ data }: { data: MessagesData }) {
       const again = () => {
         if (!sc.isConnected || !nearBottom.current) return;
         snapToBottom(sc);
-        updateDays(sc);
       };
       requestAnimationFrame(() => requestAnimationFrame(again));
       void document.fonts?.ready.then(again);
@@ -295,7 +300,6 @@ function Feed({ data }: { data: MessagesData }) {
     const watcher = new ResizeObserver(() => {
       if (!nearBottom.current) return;
       snapToBottom(sc);
-      updateDays(sc);
     });
     for (const n of root.current?.querySelectorAll(".mv-feed, .mv-composer") ?? []) watcher.observe(n);
     return () => watcher.disconnect();
@@ -330,7 +334,6 @@ function Feed({ data }: { data: MessagesData }) {
     if (!sc || !mine.current) return;
     mine.current = false;
     snapToBottom(sc);
-    updateDays(sc);
   }, [outbox, scroller]);
 
   const deliver = async (item: Sending) => {

@@ -30,6 +30,7 @@ async function cutAtTop(page: Page): Promise<string[]> {
     const out: string[] = [];
     for (const r of document.querySelectorAll<HTMLElement>(".mv-row")) {
       const b = r.getBoundingClientRect();
+      if (r.hasAttribute("data-cut") || stuck?.hasAttribute("data-over")) continue;
       if (b.top < edge - 1 && b.bottom > edge + 1) out.push(`${r.dataset.entry} is cut: top ${Math.round(b.top)}, header ends ${Math.round(edge)}`);
     }
     return out;
@@ -149,6 +150,9 @@ test("messages: 120 across days, search, filters, jump, paging, posting, sticky 
   expect(await page.locator(".mv .lg-search").evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none");
   // The first message that shows is never cut by the header above it.
   expect(await cutAtTop(page)).toEqual([]);
+  // The newest message rests right above the composer, with no empty band under it.
+  const gap = await page.evaluate(() => document.querySelector(".mv-composer")!.getBoundingClientRect().top - [...document.querySelectorAll(".mv-row")].at(-1)!.getBoundingClientRect().bottom);
+  expect(gap).toBeLessThan(24);
   // Reply references name the author and the first words, never an internal id.
   await expect(page.locator(".mv-rp").first()).toContainText("Sam Owner: Pick a plan");
   await expect(page.locator(".mv-rp").filter({ hasText: /\b[DT]-\d+\b/ })).toHaveCount(0);

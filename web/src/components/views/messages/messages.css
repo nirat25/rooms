@@ -62,8 +62,13 @@
   background: linear-gradient(var(--sheet), rgba(248, 245, 239, 0));
   pointer-events: none;
 }
-.mv[data-scrolling] .mv-dayh::after {
+.mv[data-scrolling] .mv-dayh::after,
+.mv-dayh[data-over]::after {
   opacity: 1;
+}
+/* At rest, a message that the header cuts through steps aside; it is back as soon as the reader scrolls. */
+.mv-row[data-cut]:not(:focus-within) {
+  opacity: 0;
 }
 .mv-row {
   display: grid;
@@ -412,4 +417,12 @@
   .mv-out { animation-name: mv-fade; }
   .mv-chip, .mv-more, .mv-post,
   .mv-chip:active, .mv-more:active, .mv-post:not([aria-disabled]):active { transform: none; transition: none; }
+}
+
+/* Narrow: rows start on the same edge as the panel title. */
+@media (max-width: 999px) {
+  .mv-row,
+  .mv-dayh {
+    padding-inline: 16px;
+  }
 }
