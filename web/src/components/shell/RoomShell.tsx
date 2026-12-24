@@ -1,7 +1,7 @@
 "use client";
 
 import "./shell.css";
-import { useActionState, useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useActionState, useCallback, useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Disc, DiscStack, GlassButton, GlassPopover, GlassSwitcher, Panel, RoomIcon, ROOM_PLATES } from "@/ui";
 import { ActionForm, Messages } from "@/components/ActionForm";
@@ -44,9 +44,9 @@ export function RoomShell({
   strip?: ReactNode;
 }) {
   const params = useSearchParams();
-  // The view lives in the URL. Local state makes a click instant; the URL (back, forward, reload) wins when it changes.
+  // The view lives in the URL, which wins when it changes: back, forward, reload, a link.
   const urlView = parseView(params.get("view"));
-  const [view, setViewState] = useState<ViewKey>(urlView);
+  const [settled, setViewState] = useState<ViewKey>(urlView);
   const [seenUrlView, setSeenUrlView] = useState<ViewKey>(urlView);
   if (seenUrlView !== urlView) {
     setSeenUrlView(urlView);
@@ -65,13 +65,20 @@ export function RoomShell({
   const router = useRouter();
   const ready = useSyncExternalStore(noopSub, () => true, () => false);
 
+  // A click shows its view at once and keeps it until the URL has caught up, so with quick clicks the last one wins.
+  const [view, showView] = useOptimistic<ViewKey>(settled);
+  const [moving, startMove] = useTransition();
   const setView = useCallback(
     (next: string) => {
-      setViewState(parseView(next));
-      if (new URL(window.location.href).searchParams.get("view") === next) return;
-      router.push(`${window.location.pathname}?view=${next}`, { scroll: false });
+      // While an earlier click is still on its way, the URL does not yet say where the reader is going.
+      const there = !moving && new URL(window.location.href).searchParams.get("view") === next;
+      startMove(() => {
+        showView(parseView(next));
+        if (there) setViewState(parseView(next));
+        else router.push(`${window.location.pathname}?view=${next}`, { scroll: false });
+      });
     },
-    [router],
+    [router, moving, showView],
   );
 
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];

@@ -126,6 +126,47 @@ test("hallway ring, room shell, views in the URL, people popover, people-only ro
   expect(errors).toEqual([]);
 });
 
+test("quick clicks between views: the last one wins, and back and forward still work", async ({ page }) => {
+  const id = uid();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signUp(page, "Sam Owner", `sam-${id}@example.com`);
+  await createTeam(page, `Team ${id}`);
+  await createRoom(page, `Launch ${id}`);
+  await page.goto(`${new URL(page.url()).pathname}?view=decisions`);
+  await expect(page.locator("main.rs-root")).toHaveAttribute("data-ready", "true");
+  const tab = (name: string) => page.getByRole("radio", { name: new RegExp(`^${name}`) });
+  const shown = page.locator("[data-view-body]:not(.rm-ghost *)"); // not the old one fading out
+  const on = async (key: string, name: string) => {
+    await expect(tab(name)).toBeChecked();
+    await expect(shown).toHaveAttribute("data-view-body", key);
+    await expect(page).toHaveURL(new RegExp(`view=${key}`));
+  };
+  // Every page change takes a while, as on a slow connection.
+  await page.route("**/*", async (route) => {
+    if (route.request().headers()["rsc"]) await new Promise((go) => setTimeout(go, 700));
+    await route.fallback();
+  });
+  // Back to where you started before the first change has landed.
+  await tab("Tasks").click();
+  await expect(shown).toHaveAttribute("data-view-body", "tasks"); // at once, before the reply
+  await tab("Decisions").click();
+  await expect(shown).toHaveAttribute("data-view-body", "decisions");
+  await page.waitForTimeout(2500); // both replies are in
+  await on("decisions", "Decisions");
+  // On to a third view.
+  await tab("Tasks").click();
+  await tab("Messages").click();
+  await page.waitForTimeout(2500);
+  await on("messages", "Messages");
+  // One slow click, then the browser's own buttons.
+  await tab("Tasks").click();
+  await on("tasks", "Tasks");
+  await page.goBack();
+  await on("messages", "Messages");
+  await page.goForward();
+  await on("tasks", "Tasks");
+});
+
 test("reduced motion: the ring changes card without a spin", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const id = uid();
