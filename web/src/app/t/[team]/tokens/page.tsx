@@ -37,7 +37,6 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
         <Panel
           viewKey="tokens"
           width="var(--pw-connect)"
-          height="100%"
           fade
           title="Your connected AIs"
           actions={

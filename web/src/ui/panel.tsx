@@ -172,7 +172,7 @@ class PanelMorph extends Component<ClassProps> {
     const style: CSSProperties = { width, height, minHeight, maxHeight: maxHeight ?? "100%" };
     const hasHeader = title != null || actions != null;
     return (
-      <section ref={this.frame} className={`rm-frame ${className}`} data-view={viewKey} data-placement={placement} style={style}>
+      <section ref={this.frame} className={`rm-frame ${className}`} data-view={viewKey} data-placement={placement} data-fit={height ? undefined : ""} style={style}>
         <div ref={this.body} className="rm-panel-body">
           {hasHeader ? (
             <header className="rm-phead">

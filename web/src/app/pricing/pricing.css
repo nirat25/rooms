@@ -71,3 +71,5 @@
 
 .la-a .auth .box:has(.price-plans) { width: min(720px, 100%); }
 .la-a .auth .box h2.price-h { margin: 28px 0 10px; font-size: 18px; font-weight: 600; }
+/* A plan with no button ends at its last line. */
+.price-plans ul:last-child { margin-bottom: 0; }

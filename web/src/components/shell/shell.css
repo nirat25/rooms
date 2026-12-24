@@ -866,9 +866,13 @@
     clip-path: inset(50%);
   }
   /* Phone: every view is a full-width sheet below the top bar; the photo shows as a strip above it. */
-  .rs-stage .rm-frame {
+  .rs-stage .rm-frame:not([data-fit]) {
     border-radius: 20px 20px 0 0;
     border-bottom: 0;
+  }
+  /* A panel that ends under its content is a whole sheet, not one pinned to the bottom. */
+  .rs-stage .rm-frame[data-fit] {
+    border-radius: 20px;
   }
   .rs-stage .rm-frame[data-placement="end"] {
     margin-right: 0;

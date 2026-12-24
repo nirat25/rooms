@@ -147,9 +147,4 @@
   .st-root .rm-phead {
     padding-inline: 16px;
   }
-  /* The panel ends under its content, so it is a whole sheet, not one pinned to the bottom. */
-  .st-root .rs-stage .rm-frame {
-    border-bottom: 1px solid var(--line);
-    border-radius: 20px;
-  }
 }

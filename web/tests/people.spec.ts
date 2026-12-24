@@ -230,6 +230,7 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   await expect(alex.getByText("Sam's Cursor")).toHaveCount(0);
 
   await sam.getByRole("button", { name: "Disconnect Sam's Cursor" }).click();
+  await sam.getByRole("button", { name: "Disconnect this AI" }).click();
   await expect(sam.getByText(/disconnected/)).toBeVisible();
   await expect(sam.getByRole("button", { name: /Disconnect/ })).toHaveCount(0);
 
