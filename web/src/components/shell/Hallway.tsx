@@ -3,11 +3,11 @@
 import "./shell.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useActionState, useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { DiscStack, GlassButton, GlassPopover, GlassSearch, GlassSwitcher, PopoverSections, RoomIcon, ROOM_ICON_KEYS, ROOM_ICON_LABELS, ROOM_PLATES, StatusMark, suggestRoomIcons } from "@/ui";
-import { ActionForm } from "@/components/ActionForm";
+import { ActionForm, Messages } from "@/components/ActionForm";
 import { SignOutButton } from "@/components/AuthForms";
-import { Field, inputClass } from "@/components/ui";
+import { Field, inputClass, quietButtonClass } from "@/components/ui";
 import type { FormState } from "@/server/actions";
 import type { Hallway as HallwayData, HallwayRoom } from "@/lib/shell-api";
 import { FocusTrap } from "./focus-trap";
@@ -15,12 +15,24 @@ import { ListGlyph, PeopleGlyph, RingGlyph, SearchIconGlyph } from "./glyphs";
 import { Ring, roomStats, toDisc } from "./Ring";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
+type FormAction = (fd: FormData) => Promise<void>;
 
 export interface TeamMember {
   id: string;
   name: string;
   email: string;
   owner: boolean;
+}
+
+export interface TeamRoomOption {
+  id: string;
+  name: string;
+}
+
+export interface PendingInvite {
+  email: string;
+  roomNames: string[];
+  signupUrl: string;
 }
 
 const NARROW = "(max-width: 639px)";
@@ -38,16 +50,26 @@ export function Hallway({
   hall,
   isOwner,
   members,
+  teamRooms = [],
+  pendingInvites = [],
+  inviteOnly = false,
   createRoomAction,
   setIdentityAction,
   addTeamMemberAction,
+  cancelInviteAction,
+  setInviteOnlyAction,
 }: {
   hall: HallwayData;
   isOwner: boolean;
   members: TeamMember[];
+  teamRooms?: TeamRoomOption[];
+  pendingInvites?: PendingInvite[];
+  inviteOnly?: boolean;
   createRoomAction: Action;
   setIdentityAction: Action;
   addTeamMemberAction: Action;
+  cancelInviteAction?: FormAction;
+  setInviteOnlyAction?: Action;
 }) {
   const router = useRouter();
   const ready = useHydrated();
@@ -202,7 +224,7 @@ export function Hallway({
         </FocusTrap>
       </GlassPopover>
 
-      <GlassPopover open={teamOpen} onClose={() => setTeamOpen(false)} anchorRef={teamAnchor} placement="bottom" label="Team" width={380}>
+      <GlassPopover open={teamOpen} onClose={() => setTeamOpen(false)} anchorRef={teamAnchor} placement="bottom" label="Team" width={400}>
         <FocusTrap>
           <div className="rs-sheet">
             <h2>
@@ -222,13 +244,66 @@ export function Hallway({
               ))}
             </ul>
             {isOwner ? (
-              <ActionForm action={addTeamMemberAction} submitLabel="Add to team" className="rs-form">
-                <input type="hidden" name="team" value={hall.team.slug} />
-                <label htmlFor="rs-team-email" className="rs-label">
-                  Email of an existing account
-                </label>
-                <input id="rs-team-email" name="email" type="email" required autoComplete="off" className={inputClass} />
-              </ActionForm>
+              <>
+                <ActionForm action={addTeamMemberAction} submitLabel="Add to team" className="rs-form">
+                  <input type="hidden" name="team" value={hall.team.slug} />
+                  <label htmlFor="rs-team-email" className="rs-label">
+                    Email (one or more, comma-separated)
+                  </label>
+                  <input
+                    id="rs-team-email"
+                    name="email"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    placeholder="alex@company.com, maya@company.com"
+                    className={inputClass}
+                  />
+                  {teamRooms.length > 0 ? (
+                    <fieldset className="rs-room-picks">
+                      <legend className="rs-label">Also add to rooms</legend>
+                      {teamRooms.map((r) => (
+                        <label key={r.id} className="rs-room-pick">
+                          <input type="checkbox" name="roomId" value={r.id} />
+                          <span>{r.name}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  ) : null}
+                </ActionForm>
+                {pendingInvites.length > 0 ? (
+                  <div className="rs-pending">
+                    <p className="rs-label">Pre-added (awaiting sign-up)</p>
+                    <ul className="rs-links">
+                      {pendingInvites.map((inv) => (
+                        <li key={inv.email}>
+                          <span className="rs-mt">
+                            <span className="rs-mn">{inv.email}</span>
+                            {inv.roomNames.length > 0 ? (
+                              <span className="rs-quiet">Rooms: {inv.roomNames.join(", ")}</span>
+                            ) : null}
+                          </span>
+                          <span className="rs-pending-actions">
+                            <CopyInviteLinkButton url={inv.signupUrl} email={inv.email} />
+                            {cancelInviteAction ? (
+                              <form action={cancelInviteAction}>
+                                <input type="hidden" name="team" value={hall.team.slug} />
+                                <input type="hidden" name="email" value={inv.email} />
+                                <button type="submit" className={quietButtonClass} aria-label={`Remove invite for ${inv.email}`}>
+                                  Remove
+                                </button>
+                              </form>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {setInviteOnlyAction ? (
+                  <InviteOnlyToggle team={hall.team.slug} value={inviteOnly} action={setInviteOnlyAction} />
+                ) : null}
+              </>
             ) : null}
             <p className="rs-links1">
               <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>. <Link href="/help">Help videos</Link>.
@@ -340,6 +415,57 @@ function ChangeLook({ team, room, action }: { team: string; room: HallwayRoom; a
           {error}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function CopyInviteLinkButton({ url, email }: { url: string; email: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className={quietButtonClass}
+      aria-label={`Copy sign-up link for ${email}`}
+      onClick={() => {
+        void navigator.clipboard.writeText(url).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        });
+      }}
+    >
+      {copied ? "Copied" : "Copy link"}
+    </button>
+  );
+}
+
+function InviteOnlyToggle({ team, value, action }: { team: string; value: boolean; action: Action }) {
+  const [state, dispatch] = useActionState(action, {} as FormState);
+  const [pending, start] = useTransition();
+  const [on, setOn] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setOn(value);
+  }
+  const toggle = (next: boolean) => {
+    setOn(next);
+    const fd = new FormData();
+    fd.set("team", team);
+    fd.set("value", next ? "on" : "off");
+    start(async () => {
+      dispatch(fd);
+    });
+  };
+  return (
+    <div className="rs-toggle">
+      <label className="rs-check">
+        <input type="checkbox" checked={on} disabled={pending} onChange={(e) => toggle(e.target.checked)} />
+        <span>
+          <strong>Invite-only sign-up</strong>
+          <span className="rs-quiet">Only emails you pre-add can create accounts on this site.</span>
+        </span>
+      </label>
+      <Messages state={state} />
     </div>
   );
 }

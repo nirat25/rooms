@@ -8,6 +8,7 @@ import { GlassButton, Panel } from "@/ui";
 import type { FormState } from "@/server/actions";
 import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/status";
 import { CONNECT_APPS, VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
+import { buildAgentRules } from "@/lib/agent-instructions";
 import { VENDORS, type Vendor } from "@rooms/core";
 import { Explainer } from "./Explainer";
 import { CONNECT_VIDEO } from "@/lib/help-videos";
@@ -137,6 +138,46 @@ function BriefFallback({ team, rooms, action }: { team: string; rooms: RoomChoic
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** Optional Layer 2 playbook to paste into CLAUDE.md, AGENTS.md, .cursorrules, or Project instructions. */
+function RulesFold({ teamName, rooms }: { teamName: string; rooms: RoomChoice[] }) {
+  const [roomSlug, setRoomSlug] = useState(rooms[0]?.slug ?? "");
+  const selected = rooms.find((r) => r.slug === roomSlug);
+  const rules = buildAgentRules({
+    teamName,
+    ...(selected ? { roomSlug: selected.slug, roomName: selected.name } : {}),
+  });
+  return (
+    <details className="cn-fold" data-testid="rules-fold">
+      <summary>Give your AI team rules (optional)</summary>
+      <p className="cn-quiet">
+        Your AI receives these rules automatically when it connects. Copy them into CLAUDE.md, AGENTS.md, .cursorrules, or Claude and ChatGPT Project
+        instructions if you want it to check Rooms proactively in every session.
+      </p>
+      {rooms.length > 0 ? (
+        <div className="cn-form">
+          <label htmlFor="cn-rules-room" className="cn-label">
+            Room focus
+          </label>
+          <select id="cn-rules-room" className="cn-input" value={roomSlug} onChange={(e) => setRoomSlug(e.target.value)}>
+            <option value="">All rooms in {teamName}</option>
+            {rooms.map((r) => (
+              <option key={r.slug} value={r.slug}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      <div className="cn-code-row">
+        <pre className="cn-code" data-testid="agent-rules">
+          {rules}
+        </pre>
+        <CopyButton value={rules} label="Copy AI rules" />
+      </div>
+    </details>
   );
 }
 
@@ -355,6 +396,17 @@ export function ConnectFlow({
               <div role="status" data-testid="connected">
                 <p className="cn-ok">Connected ✓ {connected.who} can now read and post in your rooms.</p>
                 <p className="cn-quiet">Try it: ask your AI &ldquo;What is waiting for me in Rooms?&rdquo;</p>
+                <div className="cn-code-row">
+                  <span className="cn-quiet">Want your AI to check Rooms on its own in every session?</span>
+                  <CopyButton
+                    value={buildAgentRules({
+                      teamName,
+                      ...(rooms[0] ? { roomSlug: rooms[0].slug, roomName: rooms[0].name } : {}),
+                    })}
+                    label="Copy team rules"
+                    idle="Copy team rules for your AI"
+                  />
+                </div>
               </div>
             ) : (
               <p className="cn-quiet" role="status">
@@ -364,6 +416,8 @@ export function ConnectFlow({
           </section>
 
           <Explainer />
+
+          <RulesFold teamName={teamName} rooms={rooms} />
 
           <details className="cn-fold" data-testid="fallbacks">
             <summary>If your app has no connectors</summary>

@@ -172,5 +172,22 @@ export function migrations(dialect: Dialect): Migration[] {
          )`,
       ],
     },
+    {
+      version: 4,
+      name: "invites",
+      statements: [
+        `CREATE TABLE IF NOT EXISTS {team_invites} (
+           team_id ${T} NOT NULL,
+           email ${T} NOT NULL,
+           data ${T} NOT NULL,
+           PRIMARY KEY (team_id, email)
+         )`,
+        `CREATE INDEX IF NOT EXISTS idx_team_invites_email ON {team_invites} (email)`,
+        `CREATE TABLE IF NOT EXISTS {app_settings} (
+           key ${T} PRIMARY KEY,
+           value ${T} NOT NULL
+         )`,
+      ],
+    },
   ];
 }

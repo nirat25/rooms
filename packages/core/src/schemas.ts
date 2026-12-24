@@ -142,6 +142,18 @@ export type RoomMember = z.infer<typeof RoomMemberSchema>;
 export type Agent = z.infer<typeof AgentSchema>;
 export type ReadLink = z.infer<typeof ReadLinkSchema>;
 
+/** Pending team + room invite for an email address awaiting sign-up. */
+export interface TeamInvite {
+  id: string;
+  teamId: string;
+  /** Lowercased email address. */
+  email: string;
+  /** Room ids in `teamId` to add the person to when they sign up. */
+  roomIds: string[];
+  invitedByPersonId: string;
+  createdAt: string;
+}
+
 // ---------- items ----------
 
 export const AuthorSchema = z.strictObject({ personId: id, agentId: id.nullable() });

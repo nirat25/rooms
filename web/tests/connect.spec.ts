@@ -89,6 +89,15 @@ test("main path: copy the address, every app shows 3 steps, no jargon above the 
     return clone.innerText;
   });
   for (const word of ["MCP", "OAuth", "token", "Token", "JSON"]) expect(text, word).not.toContain(word);
+
+  // Team rules fold: room-scoped rules copy cleanly.
+  await page.getByTestId("rules-fold").getByText("Give your AI team rules (optional)").click();
+  const rulesText = (await page.getByTestId("agent-rules").textContent()) ?? "";
+  expect(rulesText).toContain("room_brief");
+  expect(rulesText).toContain("room_task");
+  await page.getByRole("button", { name: "Copy AI rules" }).click();
+  expect(await readClipboard(page)).toBe(rulesText);
+
   await ctx.close();
 });
 

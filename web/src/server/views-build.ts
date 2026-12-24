@@ -283,9 +283,8 @@ async function allEvents(store: Store, roomId: string, kinds: Array<"decision" |
   }
 }
 
-export async function buildDecisions(store: Store, teamSlug: string, roomSlug: string, viewer: Person): Promise<DecisionsData | null> {
-  const c = await openRoom(store, teamSlug, roomSlug, viewer);
-  if (!c) return null;
+async function buildDecisionsFromCtx(c: RoomContext): Promise<DecisionsData> {
+  const { store, viewer } = c;
   const decided = c.items.filter((i): i is DecisionItem => i.kind === "decision" && i.status === "decided");
   if (decided.length > 0) {
     for (const e of await allEvents(store, c.room.id, ["decision"])) {
@@ -344,19 +343,17 @@ export async function buildDecisions(store: Store, teamSlug: string, roomSlug: s
   };
 }
 
+export async function buildDecisions(store: Store, teamSlug: string, roomSlug: string, viewer: Person): Promise<DecisionsData | null> {
+  const c = await openRoom(store, teamSlug, roomSlug, viewer);
+  return c ? buildDecisionsFromCtx(c) : null;
+}
+
 // ---------- tasks ----------
 
 const DAY = 86_400_000;
 
-export async function buildTasks(
-  store: Store,
-  teamSlug: string,
-  roomSlug: string,
-  viewer: Person,
-  now: () => string = () => new Date().toISOString(),
-): Promise<TasksData | null> {
-  const c = await openRoom(store, teamSlug, roomSlug, viewer);
-  if (!c) return null;
+function buildTasksFromCtx(c: RoomContext, now: () => string = () => new Date().toISOString()): TasksData {
+  const { viewer } = c;
   const at = now();
   const nowMs = Date.parse(at);
   const age = (from: string) => Math.max(0, Math.floor((nowMs - Date.parse(from)) / DAY));
@@ -413,6 +410,17 @@ export async function buildTasks(
   };
 }
 
+export async function buildTasks(
+  store: Store,
+  teamSlug: string,
+  roomSlug: string,
+  viewer: Person,
+  now: () => string = () => new Date().toISOString(),
+): Promise<TasksData | null> {
+  const c = await openRoom(store, teamSlug, roomSlug, viewer);
+  return c ? buildTasksFromCtx(c, now) : null;
+}
+
 // ---------- messages ----------
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -467,15 +475,8 @@ interface Row {
 
 const textOf = (parts: BodyPart[]) => parts.map((p) => p.text).join("");
 
-export async function buildMessages(
-  store: Store,
-  teamSlug: string,
-  roomSlug: string,
-  viewer: Person,
-  q: MessagesQuery = {},
-): Promise<MessagesData | null> {
-  const c = await openRoom(store, teamSlug, roomSlug, viewer);
-  if (!c) return null;
+async function buildMessagesFromCtx(c: RoomContext, q: MessagesQuery = {}): Promise<MessagesData> {
+  const { store, viewer } = c;
   const myAgentIds = new Set([...c.agents.values()].filter((a) => a.personId === viewer.id).map((a) => a.id));
 
   const refFor = (id: string): ItemRef | null => {
@@ -601,4 +602,33 @@ export async function buildMessages(
     counts,
     people: c.members.map((m) => ({ personId: m.id, name: m.name })),
   };
+}
+
+export async function buildMessages(
+  store: Store,
+  teamSlug: string,
+  roomSlug: string,
+  viewer: Person,
+  q: MessagesQuery = {},
+): Promise<MessagesData | null> {
+  const c = await openRoom(store, teamSlug, roomSlug, viewer);
+  return c ? buildMessagesFromCtx(c, q) : null;
+}
+
+/** Build all three room views from a single room context load. */
+export async function buildRoomViews(
+  store: Store,
+  teamSlug: string,
+  roomSlug: string,
+  viewer: Person,
+  now: () => string = () => new Date().toISOString(),
+): Promise<{ decisions: DecisionsData; tasks: TasksData; messages: MessagesData } | null> {
+  const c = await openRoom(store, teamSlug, roomSlug, viewer);
+  if (!c) return null;
+  const [decisions, tasks, messages] = await Promise.all([
+    buildDecisionsFromCtx(c),
+    Promise.resolve(buildTasksFromCtx(c, now)),
+    buildMessagesFromCtx(c, {}),
+  ]);
+  return { decisions, tasks, messages };
 }

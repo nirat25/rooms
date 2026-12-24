@@ -40,6 +40,22 @@ const isUnique = (e: unknown): boolean => isStoreError(e, "unique");
 
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 
+function parseEmailList(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const email = part.trim().toLowerCase();
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    out.push(email);
+  }
+  return out;
+}
+
+function isBasicEmail(email: string): boolean {
+  return validatePerson({ id: "per_check", email, name: "Check" }).ok;
+}
+
 /** Emails allowed to sign up. Null means sign-up is open. */
 function allowedEmails(): string[] | null {
   const raw = process.env.ROOMS_ALLOWED_EMAILS;
@@ -57,11 +73,16 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
   if (!email) return { error: "Enter your email address." };
   if (password.length < 12) return { error: "Use a password of at least 12 characters." };
   if (password.length > 512) return { error: "That password is too long (max 512 characters)." };
-  const allowed = allowedEmails();
-  if (allowed && !allowed.includes(email)) return { error: "Sign-up is not open to this email address." };
   const person = validatePerson({ id: newId("per"), email, name });
   if (!person.ok) return { error: errorText(person).replace(/^person\./, "") };
   const store = await getStore();
+  const pendingInvites = await store.listTeamInvites({ email });
+  if (pendingInvites.length === 0) {
+    const allowed = allowedEmails();
+    if (allowed && !allowed.includes(email)) return { error: "Sign-up is not open to this email address." };
+    const inviteOnly = (await store.getSetting("signup_invite_only")) === "1";
+    if (inviteOnly) return { error: "Sign-up is invite-only. Ask a team owner to add your email first." };
+  }
   try {
     await store.putPerson(person.value);
   } catch (e) {
@@ -69,6 +90,20 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
     throw e;
   }
   await store.setPasswordHash(person.value.id, hashPassword(password));
+  for (const inv of pendingInvites) {
+    if (await store.getTeam(inv.teamId)) {
+      if (!(await store.getMembership(inv.teamId, person.value.id))) {
+        await store.putMembership({ teamId: inv.teamId, personId: person.value.id, role: "member" });
+      }
+      for (const roomId of inv.roomIds) {
+        const room = await store.getRoom(roomId);
+        if (room && room.teamId === inv.teamId && !room.archivedAt) {
+          await store.addRoomMember({ roomId: room.id, personId: person.value.id });
+        }
+      }
+    }
+    await store.deleteTeamInvite(inv.teamId, email);
+  }
   return { ok: "Account created." };
 }
 
@@ -101,14 +136,90 @@ export async function addTeamMemberAction(_prev: FormState, fd: FormData): Promi
   const t = await loadTeamAccess(text(fd, "team"));
   if (!t) notFound();
   if (!canManageTeam(t.membership, t.team.id)) return { error: "Only a team owner can add people." };
+  const emails = parseEmailList(text(fd, "email"));
+  if (emails.length === 0) return { error: "Enter at least one email address." };
+  const bad = emails.find((e) => !isBasicEmail(e));
+  if (bad) return { error: `Not a valid email address: ${bad}.` };
+
+  const requestedRooms = [...new Set(fd.getAll("roomId").map((v) => String(v).trim()).filter(Boolean))];
+  const validRoomIds: string[] = [];
+  for (const roomId of requestedRooms) {
+    const room = await t.store.getRoom(roomId);
+    if (room && room.teamId === t.team.id && !room.archivedAt) validRoomIds.push(room.id);
+  }
+
+  const addedExisting: string[] = [];
+  const alreadyMember: string[] = [];
+  const invited: string[] = [];
+  let roomsUpdated = 0;
+
+  for (const email of emails) {
+    const target = await t.store.getPersonByEmail(email);
+    if (target) {
+      const existing = await t.store.getMembership(t.team.id, target.id);
+      if (!existing) {
+        await t.store.putMembership({ teamId: t.team.id, personId: target.id, role: "member" });
+        addedExisting.push(target.name);
+      } else {
+        alreadyMember.push(target.name);
+      }
+      for (const roomId of validRoomIds) {
+        if (!(await t.store.isRoomMember(roomId, target.id))) {
+          await t.store.addRoomMember({ roomId, personId: target.id });
+          roomsUpdated++;
+        }
+      }
+    } else {
+      await t.store.putTeamInvite({
+        id: newId("inv"),
+        teamId: t.team.id,
+        email,
+        roomIds: validRoomIds,
+        invitedByPersonId: t.person.id,
+        createdAt: new Date().toISOString(),
+      });
+      invited.push(email);
+    }
+  }
+
+  revalidatePath(`/t/${t.team.slug}`, "layout");
+
+  if (emails.length === 1 && alreadyMember.length === 1 && roomsUpdated === 0) {
+    return { error: `${alreadyMember[0]} is already in this team.` };
+  }
+  if (emails.length === 1 && addedExisting.length === 1) {
+    return { ok: `${addedExisting[0]} is now in the team.` };
+  }
+  if (emails.length === 1 && invited.length === 1) {
+    return { ok: `Pre-added ${invited[0]}. They will join automatically when they sign up.` };
+  }
+
+  const parts: string[] = [];
+  if (addedExisting.length > 0) parts.push(`${addedExisting.length} added`);
+  if (roomsUpdated > 0 && addedExisting.length === 0) parts.push("rooms updated");
+  if (invited.length > 0) parts.push(`${invited.length} pre-added (awaiting sign-up)`);
+  if (parts.length === 0) return { error: "Everyone listed is already in this team." };
+  return { ok: `${parts.join(", ")}.` };
+}
+
+export async function cancelTeamInviteAction(fd: FormData): Promise<void> {
+  const t = await loadTeamAccess(text(fd, "team"));
+  if (!t) notFound();
+  if (!canManageTeam(t.membership, t.team.id)) notFound();
   const email = text(fd, "email").toLowerCase();
-  if (!email) return { error: "Enter the person's email address." };
-  const target = await t.store.getPersonByEmail(email);
-  if (!target) return { error: "No account uses that email. Ask them to sign up first." };
-  if (await t.store.getMembership(t.team.id, target.id)) return { error: `${target.name} is already in this team.` };
-  await t.store.putMembership({ teamId: t.team.id, personId: target.id, role: "member" });
+  if (!email) return;
+  await t.store.deleteTeamInvite(t.team.id, email);
   revalidatePath(`/t/${t.team.slug}`);
-  return { ok: `${target.name} is now in the team.` };
+}
+
+export async function setInviteOnlyAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const t = await loadTeamAccess(text(fd, "team"));
+  if (!t) notFound();
+  if (!canManageTeam(t.membership, t.team.id)) return { error: "Only a team owner can change this." };
+  const on = text(fd, "value") === "on";
+  await t.store.setSetting("signup_invite_only", on ? "1" : "0");
+  revalidatePath(`/t/${t.team.slug}`);
+  return { ok: on ? "Sign-up is now invite-only." : "Sign-up is open." };
 }
 
 // ---------- rooms ----------

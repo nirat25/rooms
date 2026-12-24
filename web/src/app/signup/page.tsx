@@ -8,7 +8,9 @@ export const metadata = { title: "Rooms: create an account" };
 const safeNext = (v: string | string[] | undefined): string => (typeof v === "string" && /^\/oauth\/authorize\?[^\s]*$/.test(v) ? v : "/");
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const next = safeNext((await searchParams).next);
+  const sp = await searchParams;
+  const next = safeNext(sp.next);
+  const email = typeof sp.email === "string" ? sp.email.trim() : "";
   return (
     <AuthShell
       title="Create an account"
@@ -24,7 +26,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
         </>
       }
     >
-      <SignUpForm next={next} />
+      <SignUpForm next={next} defaultEmail={email} />
     </AuthShell>
   );
 }

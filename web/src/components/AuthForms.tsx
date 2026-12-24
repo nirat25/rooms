@@ -44,7 +44,7 @@ export function SignInForm() {
   );
 }
 
-export function SignUpForm({ next = "/" }: { next?: string }) {
+export function SignUpForm({ next = "/", defaultEmail = "" }: { next?: string; defaultEmail?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   return (
@@ -78,7 +78,7 @@ export function SignUpForm({ next = "/" }: { next?: string }) {
       }}
     >
       <Field label="Name" name="name" autoComplete="name" />
-      <Field label="Email" name="email" type="email" autoComplete="email" />
+      <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={defaultEmail} />
       <Field
         label="Password"
         name="password"

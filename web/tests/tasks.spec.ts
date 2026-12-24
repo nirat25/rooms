@@ -56,7 +56,7 @@ test("tasks: sections, claim, release, done, keyboard, and a claim race", async 
   await expect(alex.getByRole("heading", { name: "Create your team" })).toBeVisible();
   await sam.goto(`/t/${team}`);
   const menu = await openTeamMenu(sam);
-  await menu.getByLabel("Email of an existing account").fill(`alex-${id}@example.com`);
+  await menu.getByLabel(/Email/).fill(`alex-${id}@example.com`);
   await menu.getByRole("button", { name: "Add to team" }).click();
   await expect(sam.getByText("Alex Member is now in the team.")).toBeVisible();
   await sam.goto(`/t/${team}/r/${roomSlug}`);

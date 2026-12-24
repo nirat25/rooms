@@ -16,6 +16,7 @@ export function Field({
   hint,
   required = true,
   minLength,
+  defaultValue,
 }: {
   label: string;
   name: string;
@@ -24,6 +25,7 @@ export function Field({
   hint?: string;
   required?: boolean;
   minLength?: number;
+  defaultValue?: string;
 }) {
   const hintId = hint ? `${name}-hint` : undefined;
   return (
@@ -38,6 +40,7 @@ export function Field({
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}
+        defaultValue={defaultValue}
         aria-describedby={hintId}
         className={inputClass}
       />

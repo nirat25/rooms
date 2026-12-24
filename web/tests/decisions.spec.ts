@@ -60,7 +60,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await expect(dev.getByRole("heading", { name: "Create your team" })).toBeVisible();
   await sam.goto(`/t/${team}`);
   const menu = await openTeamMenu(sam);
-  await menu.getByLabel("Email of an existing account").fill(devEmail);
+  await menu.getByLabel(/Email/).fill(devEmail);
   await menu.getByRole("button", { name: "Add to team" }).click();
   await expect(sam.getByText("Dev Member is now in the team.")).toBeVisible();
   await sam.goto(`/t/${team}/r/${roomSlug}`);

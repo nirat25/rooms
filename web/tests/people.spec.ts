@@ -29,18 +29,53 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   expect((await alex.goto(`/t/${team}`))?.status()).toBe(404);
   expect((await alex.goto(`/t/${team}/r/${roomSlug}`))?.status()).toBe(404);
 
-  // Owner adds Alex to the team, then to the room.
+  // Owner adds Alex to the team, then tests invite-only + pre-adding a teammate with a room assignment.
   await sam.goto(`/t/${team}`);
   const teamMenu = await openTeamMenu(sam);
-  await teamMenu.getByLabel("Email of an existing account").fill(alexEmail);
+  await teamMenu.getByLabel(/Email/).fill(alexEmail);
   await teamMenu.getByRole("button", { name: "Add to team" }).click();
   await expect(sam.getByText("Alex Member is now in the team.")).toBeVisible();
-  await teamMenu.getByLabel("Email of an existing account").fill(`nobody-${id}@example.com`);
-  await teamMenu.getByRole("button", { name: "Add to team" }).click();
-  await expect(teamMenu.locator("[role=alert]")).toContainText("No account uses that email");
+
+  const priyaEmail = `priya-${id}@example.com`;
+  try {
+    await teamMenu.getByLabel(/Invite-only sign-up/).check();
+    await expect(teamMenu.getByText("Sign-up is now invite-only.")).toBeVisible();
+
+    const strangerCtx = await browser.newContext();
+    const stranger = await strangerCtx.newPage();
+    await signUp(stranger, "Stranger", `stranger-${id}@example.com`);
+    await expect(stranger.locator("main [role=alert]")).toContainText("Sign-up is invite-only");
+    await strangerCtx.close();
+
+    // Owner pre-adds Priya (not yet signed up) and picks the room.
+    await teamMenu.getByLabel(/Email/).fill(priyaEmail);
+    await teamMenu.getByRole("checkbox", { name: roomName }).check();
+    await teamMenu.getByRole("button", { name: "Add to team" }).click();
+    await expect(teamMenu.getByText(`Pre-added ${priyaEmail}.`)).toBeVisible();
+    await expect(teamMenu.getByText("Pre-added (awaiting sign-up)")).toBeVisible();
+    await expect(teamMenu.getByText(priyaEmail, { exact: true })).toBeVisible();
+
+    // Priya can sign up even while invite-only is ON, and lands straight in the team & pre-assigned room.
+    const priyaCtx = await browser.newContext();
+    const priya = await priyaCtx.newPage();
+    await signUp(priya, "Priya Preadded", priyaEmail);
+    await expect(priya).toHaveURL(new RegExp(`/t/${team}$`));
+    await priya.goto(`/t/${team}/r/${roomSlug}`);
+    await expect(priya.getByRole("heading", { name: roomName })).toBeVisible();
+    await priyaCtx.close();
+  } finally {
+    await sam.goto(`/t/${team}`);
+    const cleanupMenu = await openTeamMenu(sam);
+    const inviteBox = cleanupMenu.getByLabel(/Invite-only sign-up/);
+    if (await inviteBox.isChecked()) {
+      await inviteBox.uncheck();
+      await expect(cleanupMenu.getByText("Sign-up is open.")).toBeVisible();
+    }
+  }
 
   await sam.goto(`/t/${team}/r/${roomSlug}`);
   const people = await openPeople(sam);
+  await expect(people.getByRole("listitem").filter({ hasText: "Priya Preadded" })).toBeVisible();
   await people.getByLabel("Add a team member to this room").selectOption({ label: "Alex Member" });
   await people.getByRole("button", { name: "Add to room" }).click();
   await expect(people.getByText("Everyone in the team is in this room.")).toBeVisible();

@@ -811,6 +811,35 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
         expect(await store.countWaitlist()).toBe(2);
       });
 
+      it("team invites upsert, list by team or email, and delete; settings round-trip", async () => {
+        const { store, s } = await fresh();
+        expect(await store.getSetting("signup_invite_only")).toBeNull();
+        await store.setSetting("signup_invite_only", "1");
+        expect(await store.getSetting("signup_invite_only")).toBe("1");
+        await store.setSetting("signup_invite_only", "0");
+        expect(await store.getSetting("signup_invite_only")).toBe("0");
+
+        const inv1 = {
+          id: "inv_1",
+          teamId: s.team.id,
+          email: "New.Person@Acme.test",
+          roomIds: [s.launch.id],
+          invitedByPersonId: s.sam.id,
+          createdAt: T,
+        };
+        await store.putTeamInvite(inv1);
+        expect(await store.listTeamInvites({ teamId: s.team.id })).toEqual([{ ...inv1, email: "new.person@acme.test" }]);
+        expect(await store.listTeamInvites({ email: "new.person@acme.test" })).toHaveLength(1);
+        expect(await store.listTeamInvites({ teamId: s.otherTeam.id })).toEqual([]);
+
+        const updated = { ...inv1, roomIds: [s.launch.id, s.site.id] };
+        await store.putTeamInvite(updated);
+        expect((await store.listTeamInvites({ teamId: s.team.id }))[0]!.roomIds).toEqual([s.launch.id, s.site.id]);
+
+        await store.deleteTeamInvite(s.team.id, "NEW.PERSON@ACME.TEST");
+        expect(await store.listTeamInvites({ teamId: s.team.id })).toEqual([]);
+      });
+
       it("touchAgent sets lastUsedAt only, and never un-revokes", async () => {
         const { store, s } = await fresh();
         await store.touchAgent(s.samAgent.id, T);

@@ -17,6 +17,7 @@ import {
   type Room,
   type RoomMember,
   type Team,
+  type TeamInvite,
 } from "./schemas";
 import { newId } from "./ids";
 import {
@@ -204,6 +205,29 @@ export class MemoryStore implements Store {
   }
   async countWaitlist(): Promise<number> {
     return this.waitlist.size;
+  }
+
+  private teamInvites = new Map<string, TeamInvite>();
+  private settings = new Map<string, string>();
+  async putTeamInvite(invite: TeamInvite) {
+    const email = invite.email.trim().toLowerCase();
+    this.teamInvites.set(`${invite.teamId}|${email}`, clone({ ...invite, email }));
+  }
+  async listTeamInvites(q: { teamId?: string; email?: string }) {
+    const email = q.email?.trim().toLowerCase();
+    return [...this.teamInvites.values()]
+      .filter((i) => (!q.teamId || i.teamId === q.teamId) && (!email || i.email === email))
+      .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.email < b.email ? -1 : a.email > b.email ? 1 : 0))
+      .map(clone);
+  }
+  async deleteTeamInvite(teamId: string, email: string) {
+    this.teamInvites.delete(`${teamId}|${email.trim().toLowerCase()}`);
+  }
+  async getSetting(key: string) {
+    return this.settings.get(key) ?? null;
+  }
+  async setSetting(key: string, value: string) {
+    this.settings.set(key, value);
   }
 
   async putReadLink(link: ReadLink) {

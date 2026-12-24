@@ -22,6 +22,7 @@ import type {
   Room,
   RoomMember,
   Team,
+  TeamInvite,
 } from "./schemas";
 
 export type StoreErrorCode = "unique" | "not_found";
@@ -149,6 +150,14 @@ export interface Store {
   /** Store a normalised (trimmed, lowercase) email once. "exists" when already stored. Atomic. */
   addWaitlistEmail(email: string, createdAt: string): Promise<"added" | "exists">;
   countWaitlist(): Promise<number>;
+
+  // ----- team invites and app settings (UI-managed access) -----
+  /** Upsert a pending invite for (teamId, lowercased email). */
+  putTeamInvite(invite: TeamInvite): Promise<void>;
+  listTeamInvites(q: { teamId?: string; email?: string }): Promise<TeamInvite[]>;
+  deleteTeamInvite(teamId: string, email: string): Promise<void>;
+  getSetting(key: string): Promise<string | null>;
+  setSetting(key: string, value: string): Promise<void>;
 
   // ----- items, links, events -----
   getItem(id: string): Promise<Item | null>;

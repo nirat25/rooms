@@ -4,33 +4,26 @@ import { RoomShell } from "@/components/shell/RoomShell";
 import { DecisionsView } from "@/components/views/DecisionsView";
 import { MessagesView } from "@/components/views/MessagesView";
 import { TasksView } from "@/components/views/TasksView";
-import { loadRoomShell, setPeopleOnlyAction } from "@/lib/shell-api";
-import { loadRoomAccess } from "@/server/access";
+import { setPeopleOnlyAction } from "@/lib/shell-api";
 import { addRoomMemberAction, revokeReadLinkAction } from "@/server/actions";
-import { loadDecisions, loadMessages, loadTasks } from "@/server/views";
+import { loadRoomPage } from "@/server/views";
 
 export const dynamic = "force-dynamic";
 
 export default async function RoomPage({ params }: { params: Promise<{ team: string; room: string }> }) {
   const { team: teamSlug, room: roomSlug } = await params;
-  const r = await loadRoomAccess(teamSlug, roomSlug, "read");
-  if (!r) notFound();
-  const shell = await loadRoomShell(teamSlug, roomSlug);
-  if (!shell) notFound();
-  const tasks = await loadTasks(teamSlug, roomSlug);
-  if (!tasks) notFound();
-  const decisions = await loadDecisions(teamSlug, roomSlug);
-  const messages = await loadMessages(teamSlug, roomSlug);
+  const page = await loadRoomPage(teamSlug, roomSlug);
+  if (!page) notFound();
 
   return (
     <>
-      <AutoRefresh />
+      <AutoRefresh team={teamSlug} room={roomSlug} initialRev={page.rev} />
       <RoomShell
-        shell={shell}
+        shell={page.shell}
         views={{
-          decisions: <DecisionsView data={decisions} />,
-          tasks: <TasksView data={tasks} />,
-          messages: <MessagesView data={messages} />,
+          decisions: <DecisionsView data={page.decisions} />,
+          tasks: <TasksView data={page.tasks} />,
+          messages: <MessagesView data={page.messages} />,
         }}
         addMemberAction={addRoomMemberAction}
         peopleOnlyAction={setPeopleOnlyAction}

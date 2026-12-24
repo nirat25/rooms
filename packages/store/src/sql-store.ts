@@ -42,6 +42,7 @@ import type {
   RoomMember,
   Store,
   Team,
+  TeamInvite,
   TimelineQuery,
 } from "@rooms/core";
 import { migrations, type Dialect } from "./migrations";
@@ -397,6 +398,46 @@ export class SqlStore implements Store {
   async countWaitlist(): Promise<number> {
     const row = await this.one("SELECT COUNT(*) AS n FROM {waitlist}", []);
     return Number(row?.n ?? 0);
+  }
+
+  async putTeamInvite(invite: TeamInvite) {
+    const email = invite.email.trim().toLowerCase();
+    const normalized = { ...invite, email };
+    await this.run(
+      `INSERT INTO {team_invites} (team_id, email, data) VALUES (?, ?, ?)
+       ON CONFLICT (team_id, email) DO UPDATE SET data = excluded.data`,
+      [normalized.teamId, email, json(normalized)],
+    );
+  }
+  async listTeamInvites(q: { teamId?: string; email?: string }) {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (q.teamId) {
+      where.push("team_id = ?");
+      params.push(q.teamId);
+    }
+    if (q.email) {
+      where.push("email = ?");
+      params.push(q.email.trim().toLowerCase());
+    }
+    const sql = where.length ? `SELECT data FROM {team_invites} WHERE ${where.join(" AND ")}` : "SELECT data FROM {team_invites}";
+    return parseAll<TeamInvite>(await this.all(sql, params)).sort((a, b) =>
+      a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.email < b.email ? -1 : a.email > b.email ? 1 : 0,
+    );
+  }
+  async deleteTeamInvite(teamId: string, email: string) {
+    await this.run("DELETE FROM {team_invites} WHERE team_id = ? AND email = ?", [teamId, email.trim().toLowerCase()]);
+  }
+  async getSetting(key: string) {
+    const row = await this.one("SELECT value FROM {app_settings} WHERE key = ?", [key]);
+    return typeof row?.value === "string" ? row.value : null;
+  }
+  async setSetting(key: string, value: string) {
+    await this.run(
+      `INSERT INTO {app_settings} (key, value) VALUES (?, ?)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+      [key, value],
+    );
   }
 
   async putReadLink(link: ReadLink) {

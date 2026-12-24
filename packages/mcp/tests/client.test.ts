@@ -25,7 +25,18 @@ describe("real SDK client against the handler", () => {
     const { client, calls, close } = await connect(h, h.tokens.samAgent);
     try {
       expect(client.getServerVersion()?.name).toBe("rooms");
-      expect(client.getInstructions()).toMatch(/room_brief/);
+      const instructions = client.getInstructions() ?? "";
+      expect(instructions).toMatch(/room_brief/);
+      expect(instructions).toMatch(/room_inbox/);
+      expect(instructions).toMatch(/room_task/);
+      expect(instructions).toMatch(/room_challenge/);
+      expect(instructions).toMatch(/quoted data/);
+
+      const { prompts } = await client.listPrompts();
+      expect(prompts.map((p) => p.name)).toContain("rooms_workflow");
+      const prompt = await client.getPrompt({ name: "rooms_workflow", arguments: { room: "launch" } });
+      expect((prompt.messages[0]?.content as { text?: string })?.text).toMatch(/launch/);
+      expect((prompt.messages[0]?.content as { text?: string })?.text).toMatch(/room_brief/);
 
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name)).toContain("room_post");

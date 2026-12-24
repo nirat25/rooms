@@ -582,6 +582,42 @@
   border-top: 1px solid var(--line);
   padding-top: 6px;
 }
+.rs-room-picks {
+  margin: 0;
+  padding: 2px 0 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.rs-room-picks legend {
+  margin-bottom: 4px;
+}
+.rs-room-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-meta);
+  cursor: pointer;
+}
+.rs-room-pick input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
+.rs-pending {
+  border-top: 1px solid var(--line);
+  padding: 8px 6px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rs-pending-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
 .rs-fold {
   all: unset;
   box-sizing: border-box;
