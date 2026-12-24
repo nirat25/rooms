@@ -135,6 +135,7 @@ test("agent over MCP, room page updates by itself, read link, revoke", async ({ 
   // Revoke the agent token: MCP now answers 401.
   await sam.goto(`/t/${team}/tokens`);
   await sam.getByRole("button", { name: "Disconnect Sam's Claude Code" }).click();
+  await sam.getByRole("button", { name: "Disconnect this AI" }).click();
   await expect(sam.getByText(/disconnected/)).toBeVisible();
   const after = await rpc(request, token, "tools/list");
   expect(after.status).toBe(401);
