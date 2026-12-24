@@ -5,7 +5,7 @@ import "@/components/shell/shell.css";
 import "./status.css";
 
 /** Never shows the error itself: server messages are not for people. */
-export default function ErrorScreen({ unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }) {
+export default function ErrorScreen({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <main className="st-root">
       <img className="st-cam" src="/landing/img/corridor.webp" alt="" width="1536" height="1024" />
@@ -19,7 +19,7 @@ export default function ErrorScreen({ unstable_retry }: { error: Error & { diges
         <h1>This page did not load</h1>
         <p>Try again in a moment.</p>
         <div className="st-acts">
-          <button type="button" className="st-btn" onClick={() => unstable_retry()}>
+          <button type="button" className="st-btn" onClick={() => retry()}>
             Try again
           </button>
           <a href="/" className="st-btn quiet">

@@ -9,7 +9,7 @@ import "./status.css";
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 /** Replaces the root layout when that layout fails. Never shows the error itself. */
-export default function GlobalError({ unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }) {
+export default function GlobalError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <html lang="en" className={`${figtree.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
@@ -24,7 +24,7 @@ export default function GlobalError({ unstable_retry }: { error: Error & { diges
             <h1>Something went wrong</h1>
             <p>Rooms did not load. Try again in a moment.</p>
             <div className="st-acts">
-              <button type="button" className="st-btn" onClick={() => unstable_retry()}>
+              <button type="button" className="st-btn" onClick={() => retry()}>
                 Try again
               </button>
               <a href="/" className="st-btn quiet">
