@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryStore, authenticateReadLinkToken, isPeopleOnly } from "@rooms/core";
 import { buildRoomView, renderRoomMarkdown } from "@/lib/room-view";
-import { ensureDemoRoom } from "./demo";
+import { ensureDemoRoom, ensureDemoRoomOnce } from "./demo";
 import { loadRoomSnapshot } from "./room-data";
 
-afterEach(() => vi.unstubAllEnvs());
+const shared = globalThis as typeof globalThis & { __roomsDemo?: Promise<void>; __roomsDemoDone?: boolean };
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  delete shared.__roomsDemo;
+  delete shared.__roomsDemoDone;
+});
 
 describe("demo room", () => {
   it("builds the launch plan room with the decision, evidence, task and a read link", async () => {
@@ -62,5 +70,29 @@ describe("demo room", () => {
     vi.stubEnv("ROOMS_PUBLIC_SITE", "");
     const { loadReadLinkView } = await import("./read-link");
     expect(await loadReadLinkView("demo")).toBeNull();
+  });
+
+  it("retries after a failed run on Node", async () => {
+    vi.stubEnv("ROOMS_PUBLIC_SITE", "1");
+    const store = new MemoryStore();
+    vi.spyOn(store, "putTeam").mockRejectedValueOnce(new Error("db down"));
+    await expect(ensureDemoRoomOnce(store)).rejects.toThrow("db down");
+    await ensureDemoRoomOnce(store);
+    expect(await store.listReadLinks("room_demo")).toHaveLength(1);
+  });
+
+  it("shares no promise between requests on Workers, only a done flag", async () => {
+    vi.stubEnv("ROOMS_PUBLIC_SITE", "1");
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    const store = new MemoryStore();
+    vi.spyOn(store, "putTeam").mockRejectedValueOnce(new Error("db down"));
+    await expect(ensureDemoRoomOnce(store)).rejects.toThrow("db down");
+    const a = ensureDemoRoomOnce(store);
+    const b = ensureDemoRoomOnce(store);
+    expect(a).not.toBe(b);
+    await Promise.all([a, b]);
+    expect(shared.__roomsDemo).toBeUndefined();
+    expect(shared.__roomsDemoDone).toBe(true);
+    expect((await store.listItems("room_demo")).filter((i) => i.kind === "task")).toHaveLength(1);
   });
 });

@@ -14,11 +14,21 @@ export const DEMO_TOKEN = "demo";
 const ROOM_ID = "room_demo";
 const TEAM_ID = "team_demo";
 
-const g = globalThis as typeof globalThis & { __roomsDemo?: Promise<void> };
+const g = globalThis as typeof globalThis & { __roomsDemo?: Promise<void>; __roomsDemoDone?: boolean };
 
-/** Resolve once the demo room exists. Concurrent callers share one run; a failure is never cached. */
+/**
+ * Resolve once the demo room exists; a failure is never cached. On Node, concurrent callers share one run.
+ * On Workers a promise must not cross requests (its I/O belongs to the request that started it), so only
+ * a "done" flag is shared and overlapping first requests each run the idempotent seed.
+ */
 export function ensureDemoRoomOnce(store: Store): Promise<void> {
   if (!isPublicSite()) return Promise.reject(new Error("Demo room is off."));
+  if (globalThis.navigator?.userAgent === "Cloudflare-Workers") {
+    if (g.__roomsDemoDone) return Promise.resolve();
+    return ensureDemoRoom(store).then(() => {
+      g.__roomsDemoDone = true;
+    });
+  }
   if (!g.__roomsDemo) {
     const p = ensureDemoRoom(store).catch((e) => {
       if (g.__roomsDemo === p) delete g.__roomsDemo;
