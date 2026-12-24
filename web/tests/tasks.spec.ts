@@ -151,6 +151,14 @@ async function both(page: Page, name: string) {
 type Watch = { drew: boolean; moved: boolean };
 
 /** Notes whether a finishing row drew its check, and whether anything travelled. */
+/** Where the three headings, and what comes first under each, sit on the board. */
+const tops = (page: Page) =>
+  page.locator(".tk").evaluate((tk) => {
+    const from = tk.getBoundingClientRect().top;
+    const y = (el: Element) => Math.round(el.getBoundingClientRect().top - from);
+    const lanes = [...tk.querySelectorAll(".tk-lane")];
+    return { heads: lanes.map((l) => y(l.querySelector(".tk-sec")!)), firsts: lanes.map((l) => y(l.querySelector(".tk-row, .tk-none")!)) };
+  });
 async function watchFinish(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { watch: Watch; animate?: typeof Element.prototype.animate };
@@ -204,8 +212,15 @@ test("tasks: a person opens a task; blank title and outsiders are refused", asyn
   // Finishing: the check draws on the row, then the row slides to Done.
   const progress = section(sam, "In progress");
   const done = section(sam, "Done");
+  const level = await tops(sam);
+  expect(new Set(level.heads).size).toBe(1);
+  expect(new Set(level.firsts).size).toBe(1);
   await sam.getByRole("button", { name: "Claim: Write the launch note" }).click();
   await expect(progress.getByText("Write the launch note")).toBeVisible();
+  // The confirmation sits on the heading's line, so nothing on the board moves.
+  await expect(sam.locator(".tk .sf-said")).toHaveText("You claimed it.");
+  // (polled: the claimed row is still sliding into its lane)
+  await expect.poll(() => tops(sam)).toEqual(level);
 
   // A refused (here: lost) save puts the row back and says so.
   await sam.route("**/*", (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
@@ -224,8 +239,15 @@ test("tasks: a person opens a task; blank title and outsiders are refused", asyn
   await opener.click();
   await form.getByLabel("Title").fill("Book the room");
   await form.getByRole("button", { name: "Add task" }).click();
+  // On a phone too: the heading and the first row stay where they were.
+  await sam.setViewportSize({ width: 390, height: 844 });
+  await expect(sam.locator(".tk-row", { hasText: "Book the room" })).toBeVisible();
+  const phone = await tops(sam);
   await sam.getByRole("button", { name: "Claim: Book the room" }).click();
   await expect(progress.getByText("Book the room")).toBeVisible();
+  await expect(sam.locator(".tk .sf-said")).toHaveText("You claimed it.");
+  expect((await tops(sam)).heads[0]).toBe(phone.heads[0]);
+  await sam.setViewportSize({ width: 1440, height: 900 });
   await watchFinish(sam);
   await sam.getByRole("button", { name: "Mark done: Book the room" }).click();
   await expect(done.getByText("Book the room")).toBeVisible();

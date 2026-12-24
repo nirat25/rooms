@@ -246,6 +246,10 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await sam.goto(`/t/${team}/r/choose-${id}?view=decisions`);
   await expect(sam.locator(".rs-root[data-ready]")).toBeVisible();
 
+  /** The height of the line holding "New decision", and where an element sits inside the view. */
+  const startLine = () => sam.locator(".dv-new").evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  const topOf = (selector: string, inside: string) => sam.locator(selector).evaluate((el, box) => Math.round(el.getBoundingClientRect().top - el.closest(box)!.getBoundingClientRect().top), inside);
+  const line = await startLine();
   await sam.getByRole("button", { name: "New decision" }).click();
   const form = sam.getByRole("form", { name: "New decision" });
   await expect(form.getByLabel("Question")).toBeFocused();
@@ -266,8 +270,27 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await expect(sam.getByRole("status").filter({ hasText: "Decision opened." })).toBeVisible();
   await expect(sam.getByRole("heading", { name: "Which day do we ship?" })).toBeVisible();
   await expect(sam.getByRole("region", { name: "Notes" })).toContainText("Support is thin on Fridays.");
+  await expect(sam.locator(".dv-new .sf-said")).toHaveText("Decision opened.");
+  expect(await startLine()).toBe(line);
+
+  // Leaving a half-written decision for another one keeps the words; Cancel lets them go.
+  await sam.getByRole("button", { name: "New decision" }).click();
+  await form.getByLabel("Question").fill("Who writes the note?");
+  await form.getByLabel("Option 2").fill("Sam");
+  await sam.locator(".dv-list").getByRole("button", { name: /Which day do we ship/ }).click();
+  await expect(form).toHaveCount(0);
+  await sam.getByRole("button", { name: "New decision" }).click();
+  await expect(form.getByLabel("Question")).toHaveValue("Who writes the note?");
+  await expect(form.getByLabel("Option 2")).toHaveValue("Sam");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
+  await sam.getByRole("button", { name: "New decision" }).click();
+  await expect(form.getByLabel("Question")).toHaveValue("");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
 
   await sam.getByRole("button", { name: "Record the outcome" }).click();
+  await expect(sam.locator(".dv-stands")).toBeHidden();
   const rec = sam.getByRole("form", { name: "Record the outcome" });
   await rec.getByRole("button", { name: "Record the outcome" }).click();
   await expect(rec.getByRole("alert")).toHaveText("Pick one of the options.");
@@ -280,7 +303,14 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await expect(rec.getByLabel("Reason")).toHaveValue("It leaves Friday for fixes.");
   await expect(rec.getByRole("radio", { name: "Thursday" })).toBeChecked();
   await sam.emulateMedia({ reducedMotion: "reduce" });
+  // Recorded on a phone: the confirmation takes a place in the top row, and the title stays put.
+  await sam.setViewportSize({ width: 390, height: 844 });
+  await expect(sam.locator(".dv-bar")).toBeVisible();
+  const title = await topOf(".dv-title", ".dv-page");
   await rec.getByRole("button", { name: "Record the outcome" }).click();
+  await expect(sam.locator(".dv-bar .sf-said")).toHaveText("Outcome recorded.");
+  expect(await topOf(".dv-title", ".dv-page")).toBe(title);
+  await sam.setViewportSize({ width: 1440, height: 900 });
   // The choice is drawn in front of the person and the other steps back; with reduced motion nothing travels.
   const moment = sam.locator(".dv-opts[data-moment]");
   await expect(moment.locator('li[data-chosen] .rc-tick[data-on]:not([data-on="false"])')).toHaveCount(1);
