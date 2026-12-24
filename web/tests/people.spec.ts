@@ -11,25 +11,34 @@ async function addByEmail(menu: Locator, email: string, room?: string) {
   await menu.getByRole("button", { name: "Add to team" }).click();
 }
 
-/** Adds an email with no account and returns the invite link shown for it. */
+/** Adds an email that is not in the team and returns the invite link shown for it. */
 async function invite(menu: Locator, email: string, room?: string): Promise<string> {
   await addByEmail(menu, email, room);
-  await expect(menu.getByText(`Pre-added ${email}.`)).toBeVisible();
+  await expect(menu.getByText(`Link made for ${email}. Send it to them.`)).toBeVisible();
   const link = (await menu.getByTestId("invite-link").textContent()) ?? "";
-  expect(link).toMatch(/\/signup\?invite=[A-Za-z0-9_-]{43}$/);
+  expect(link).toMatch(/\/invite\?token=[A-Za-z0-9_-]{43}$/);
   return link;
 }
 
-/** Fills the sign-up form at an invite link (or any sign-up address). */
+/** Fills the sign-up form. An invite link is opened first and followed to "Create an account". */
 async function signUpAt(page: Page, url: string, name: string, email: string) {
   await page.goto(url);
+  if (url.includes("/invite?")) {
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await expect(page).toHaveURL(/\/signup\?invite=/);
+  }
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
+const REFUSED = "This invite link does not work for the account you are signed in with.";
+const WRONG_EMAIL = "This invite link does not match this email address.";
+
 test("sign-up to team, room, second person, agent token, revoke", async ({ browser }) => {
+  // Four accounts and many first-time page compiles: the default 60 s is too short on a busy machine.
+  test.slow();
   const id = uid();
   const samEmail = `sam-${id}@example.com`;
   const alexEmail = `alex-${id}@example.com`;
@@ -57,17 +66,66 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   expect((await alex.goto(`/t/${team}`))?.status()).toBe(404);
   expect((await alex.goto(`/t/${team}/r/${roomSlug}`))?.status()).toBe(404);
 
-  // Owner adds Alex to the team, then pre-adds a teammate with a room assignment.
+  // Typing the email of an existing account does not put it in the team: it only makes a link.
   await sam.goto(`/t/${team}`);
   const teamMenu = await openTeamMenu(sam);
-  await addByEmail(teamMenu, alexEmail);
-  await expect(sam.getByText(`Alex Member (${alexEmail}) is now in the team.`)).toBeVisible();
+  const alexLink = await invite(teamMenu, alexEmail);
+  await expect(teamMenu.getByText("Alex Member")).toHaveCount(0);
+  expect((await alex.goto(`/t/${team}`))?.status()).toBe(404);
   // A team owner who is not a site admin has no site-wide sign-up switch.
   await expect(teamMenu.getByLabel(/Invite-only sign-up/)).toHaveCount(0);
 
+  // Signing up for an invited address without the link gives an account in no team,
+  // and typing the address again does not add that account.
+  const leeEmail = `lee-${id}@example.com`;
+  await invite(teamMenu, leeEmail);
+  const strangerCtx = await browser.newContext();
+  const stranger = await strangerCtx.newPage();
+  await signUpAt(stranger, "/signup", "Not Lee", leeEmail);
+  await expect(stranger.getByRole("heading", { name: "Create your team" })).toBeVisible();
+  await sam.reload();
+  const leeMenu = await openTeamMenu(sam);
+  await invite(leeMenu, leeEmail);
+  await expect(leeMenu.getByText("Not Lee")).toHaveCount(0);
+  expect((await stranger.goto(`/t/${team}`))?.status()).toBe(404);
+
+  // Another signed-in account with Alex's link is refused and learns no team name.
+  await stranger.goto(alexLink);
+  await expect(stranger.getByText(REFUSED)).toBeVisible();
+  await expect(stranger.locator("body")).not.toContainText(teamName);
+  await expect(stranger.getByRole("button", { name: /^Join/ })).toHaveCount(0);
+  await expect(stranger.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await strangerCtx.close();
+  // The dev server may have reloaded Sam's page while it first built /invite, so open the menu afresh.
+  await sam.reload();
+  const cleanup = await openTeamMenu(sam);
+  await cleanup.getByRole("button", { name: `Remove invite for ${leeEmail}` }).click();
+  await expect(cleanup.getByText(leeEmail, { exact: true })).toHaveCount(0);
+
+  // Alex, signed out, signs in from the link, comes back to it and joins. The link then stops working.
+  const joinCtx = await browser.newContext();
+  const join = await joinCtx.newPage();
+  await join.goto(alexLink);
+  await expect(join.getByRole("heading", { name: "You are invited to a team" })).toBeVisible();
+  await expect(join.locator("body")).not.toContainText(teamName);
+  await join.getByRole("link", { name: "I have an account" }).click();
+  await join.getByLabel("Email").fill(alexEmail);
+  await join.getByLabel("Password").fill(PASSWORD);
+  await join.getByRole("button", { name: "Sign in" }).click();
+  await expect(join.getByRole("heading", { name: `Join ${teamName}?` })).toBeVisible();
+  // Opening the link joined nothing: only the button does.
+  expect((await alex.goto(`/t/${team}`))?.status()).toBe(404);
+  await join.getByRole("button", { name: `Join ${teamName}` }).click();
+  await expect(join).toHaveURL(new RegExp(`/t/${team}$`));
+  await join.goto(alexLink);
+  await expect(join.getByText(REFUSED)).toBeVisible();
+  await joinCtx.close();
+
   const priyaEmail = `priya-${id}@example.com`;
-  const oldLink = await invite(teamMenu, priyaEmail, roomName);
-  await expect(teamMenu.getByText("Pre-added (awaiting sign-up)")).toBeVisible();
+  await sam.reload();
+  const priyaMenu = await openTeamMenu(sam);
+  const oldLink = await invite(priyaMenu, priyaEmail, roomName);
+  await expect(priyaMenu.getByText("Invited, not joined yet")).toBeVisible();
   // Inviting again makes a new link and keeps the room picked the first time.
   await sam.reload();
   await expect(sam.getByTestId("invite-link")).toHaveCount(0);
@@ -76,31 +134,21 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   expect(link).not.toBe(oldLink);
   await expect(again1.getByText(`Rooms: ${roomName}`)).toBeVisible();
 
-  // Knowing the email is not enough, and neither is a replaced link or a link used with another email.
+  // A replaced link, or the current link with another email, is refused and makes no account.
   const priyaCtx = await browser.newContext();
   const priya = await priyaCtx.newPage();
-  for (const url of ["/signup", oldLink]) {
-    await signUpAt(priya, url, "Not Priya", priyaEmail);
-    await expect(priya.locator("main [role=alert]")).toContainText("Open the invite link your team sent you.");
+  await signUpAt(priya, oldLink, "Not Priya", priyaEmail);
+  await expect(priya.locator("main [role=alert]")).toContainText(WRONG_EMAIL);
+  const elseEmail = `else-${id}@example.com`;
+  await signUpAt(priya, link, "Someone Else", elseEmail);
+  await expect(priya.locator("main [role=alert]")).toContainText(WRONG_EMAIL);
+  for (const email of [priyaEmail, elseEmail]) {
+    await priya.goto("/signin");
+    await priya.getByLabel("Email").fill(email);
+    await priya.getByLabel("Password").fill(PASSWORD);
+    await priya.getByRole("button", { name: "Sign in" }).click();
+    await expect(priya.locator("main [role=alert]")).toContainText("not correct");
   }
-  // Refused sign-ups made no account, so no membership; the invite is still pending.
-  await priya.goto("/signin");
-  await priya.getByLabel("Email").fill(priyaEmail);
-  await priya.getByLabel("Password").fill(PASSWORD);
-  await priya.getByRole("button", { name: "Sign in" }).click();
-  await expect(priya.locator("main [role=alert]")).toContainText("not correct");
-  await sam.reload();
-  const pendingMenu = await openTeamMenu(sam);
-  await expect(pendingMenu.getByText(priyaEmail, { exact: true })).toBeVisible();
-  await expect(pendingMenu.getByText("Not Priya")).toHaveCount(0);
-
-  // The link with a different email gives no team.
-  const otherCtx = await browser.newContext();
-  const other = await otherCtx.newPage();
-  await signUpAt(other, link, "Someone Else", `else-${id}@example.com`);
-  await expect(other.getByRole("heading", { name: "Create your team" })).toBeVisible();
-  expect((await other.goto(`/t/${team}`))?.status()).toBe(404);
-  await otherCtx.close();
 
   // The link with the invited email joins the team and the picked room, and uses up the invite.
   await signUpAt(priya, link, "Priya Preadded", priyaEmail);
@@ -111,7 +159,7 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
   await sam.reload();
   const usedMenu = await openTeamMenu(sam);
   await expect(usedMenu.getByText("Priya Preadded")).toBeVisible();
-  await expect(usedMenu.getByText("Pre-added (awaiting sign-up)")).toHaveCount(0);
+  await expect(usedMenu.getByText("Invited, not joined yet")).toHaveCount(0);
 
   await sam.goto(`/t/${team}/r/${roomSlug}`);
   const people = await openPeople(sam);
@@ -130,7 +178,8 @@ test("sign-up to team, room, second person, agent token, revoke", async ({ brows
 
   // Sign-in works for Alex from a fresh context.
   const again = await (await browser.newContext()).newPage();
-  await again.goto("/signin");
+  // A return address on another site is ignored: sign-in goes home.
+  await again.goto("/signin?next=%2F%2Fevil.example%2F");
   await again.getByLabel("Email").fill(alexEmail);
   await again.getByLabel("Password").fill("wrong-password-123");
   await again.getByRole("button", { name: "Sign in" }).click();
@@ -197,7 +246,7 @@ test("a person outside the team gets not found", async ({ browser }) => {
   for (const path of [`/t/${team}`, `/t/${team}/r/secret`, `/t/${team}/tokens`]) {
     const res = await b.goto(path);
     expect(res?.status()).toBe(404);
-    await expect(b.getByText("could not be found")).toBeVisible();
+    await expect(b.getByRole("heading", { name: "Page not found" })).toBeVisible();
   }
   await aCtx.close();
   await bCtx.close();

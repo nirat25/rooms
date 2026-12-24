@@ -24,12 +24,14 @@ test("an invite link works for its own email only, even off the allowed list", a
   await menu.getByLabel(/Email/).fill(email);
   await menu.getByRole("button", { name: "Add to team" }).click();
   const link = (await menu.getByTestId("invite-link").textContent()) ?? "";
-  expect(link).toContain("/signup?invite=");
+  expect(link).toContain("/invite?token=");
 
   const ctx = await browser.newContext();
   const guest = await ctx.newPage();
   const tryAt = async (url: string, as: string) => {
     await guest.goto(url);
+    if (url === link) await guest.getByRole("link", { name: "Create an account" }).click();
+    await expect(guest).toHaveURL(/\/signup/);
     await guest.getByLabel("Name").fill("Outsider");
     await guest.getByLabel("Email").fill(as);
     await guest.getByLabel("Password").fill(PASSWORD);
@@ -40,7 +42,7 @@ test("an invite link works for its own email only, even off the allowed list", a
   // Without the link the invite changes nothing, and the answer does not show that one exists.
   await expect(error).toContainText("Sign-up is not open to this email address.");
   await tryAt(link, `other-${uid()}@example.com`);
-  await expect(error).toContainText("Sign-up is not open to this email address.");
+  await expect(error).toContainText("This invite link does not match this email address.");
   await tryAt(link, email.toUpperCase());
   await expect(guest).toHaveURL(new RegExp(`/t/${team}$`));
   await ctx.close();

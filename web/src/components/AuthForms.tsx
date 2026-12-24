@@ -11,6 +11,17 @@ async function doSignIn(email: string, password: string): Promise<string | null>
   return res?.ok ? null : "Email or password is not correct.";
 }
 
+/**
+ * Where to go after sign-in: `?next=` in the address, if it is a path on this site; anything else goes home.
+ * One leading "/" only, and the parsed address must keep this origin (the parser drops tabs and reads "\\" as "/").
+ */
+function returnAddress(): string {
+  const next = new URLSearchParams(window.location.search).get("next") ?? "";
+  if (!next.startsWith("/") || next.startsWith("//")) return "/";
+  const url = new URL(next, window.location.origin);
+  return url.origin === window.location.origin ? url.href : "/";
+}
+
 export function SignInForm() {
   const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +40,7 @@ export function SignInForm() {
           setError(err);
           setPending(false);
         } else {
-          window.location.assign("/");
+          window.location.assign(returnAddress());
         }
       }}
     >
@@ -105,9 +116,9 @@ export function SignUpForm({ next = "/", defaultEmail = "", invite = "" }: { nex
   );
 }
 
-export function SignOutButton({ className }: { className?: string } = {}) {
+export function SignOutButton({ className, callbackUrl = "/" }: { className?: string; callbackUrl?: string } = {}) {
   return (
-    <button type="button" className={className ?? quietButtonClass} onClick={() => signOut({ callbackUrl: "/" })}>
+    <button type="button" className={className ?? quietButtonClass} onClick={() => signOut({ callbackUrl })}>
       Sign out
     </button>
   );

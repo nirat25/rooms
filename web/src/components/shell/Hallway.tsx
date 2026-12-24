@@ -283,7 +283,7 @@ export function Hallway({
                 </AddPeopleForm>
                 {pendingInvites.length > 0 ? (
                   <div className="rs-pending">
-                    <p className="rs-label">Pre-added (awaiting sign-up)</p>
+                    <p className="rs-label">Invited, not joined yet</p>
                     <p className="rs-quiet">Lost a link? Add the email again for a new one.</p>
                     <ul className="rs-links">
                       {pendingInvites.map((inv) => (

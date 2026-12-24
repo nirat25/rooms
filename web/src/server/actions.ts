@@ -1,6 +1,5 @@
 "use server";
 
-import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -18,7 +17,6 @@ import {
   revokeReadLink,
   setPeopleOnly,
   sha256Hex,
-  type TeamInvite,
   validatePerson,
   validateRoom,
   validateTeam,
@@ -29,6 +27,7 @@ import { requestOrigin } from "@/landing/origin";
 import { ROOM_ICON_KEYS, ROOM_PLATES } from "@/ui/room-identity";
 import { hashPassword } from "./auth/password";
 import * as view from "./view-commands";
+import { acceptInvite, matchInvite } from "./invites";
 import { loadRoomAccess, loadTeamAccess, requirePerson } from "./access";
 import { assignIdentities, inCreationOrder } from "./hallway-build";
 import { getStore } from "./store";
@@ -75,16 +74,6 @@ function allowedEmails(): string[] | null {
  */
 const isSiteAdmin = (email: string): boolean => inEmailList(process.env.ROOMS_ADMIN_EMAILS, email);
 
-/** The pending invite whose link secret was presented, if any. */
-async function matchInvite(invites: TeamInvite[], secret: string): Promise<TeamInvite | undefined> {
-  if (!secret) return undefined;
-  const got = Buffer.from(await sha256Hex(secret));
-  return invites.find((inv) => {
-    const want = Buffer.from(inv.tokenHash ?? "");
-    return want.length === got.length && timingSafeEqual(want, got);
-  });
-}
-
 // ---------- accounts ----------
 
 export async function signUpAction(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -100,7 +89,10 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
   const store = await getStore();
   // An invite counts only with its link secret AND the email it was made for.
   const pendingInvites = await store.listTeamInvites({ email });
-  const invite = await matchInvite(pendingInvites, text(fd, "invite"));
+  const secret = text(fd, "invite");
+  const invite = await matchInvite(pendingInvites, secret);
+  // A link that was sent but does not fit must not turn into an ordinary sign-up.
+  if (secret && !invite) return { error: "This invite link does not match this email address." };
   if (!invite) {
     // Without its link an invite changes nothing: the answer must not show that an address was invited,
     // and inviting an address must not be a way to stop it signing up.
@@ -109,27 +101,16 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
     const inviteOnly = (await store.getSetting("signup_invite_only")) === "1";
     if (inviteOnly) return { error: "Sign-up is invite-only. Ask a team owner to invite you." };
   }
+  // Hashed first: a failure here must not leave an email that is taken but cannot sign in.
+  const passwordHash = hashPassword(password);
   try {
     await store.putPerson(person.value);
   } catch (e) {
     if (isUnique(e)) return { error: "An account with this email already exists. Sign in instead." };
     throw e;
   }
-  await store.setPasswordHash(person.value.id, hashPassword(password));
-  if (invite) {
-    if (await store.getTeam(invite.teamId)) {
-      if (!(await store.getMembership(invite.teamId, person.value.id))) {
-        await store.putMembership({ teamId: invite.teamId, personId: person.value.id, role: "member" });
-      }
-      for (const roomId of invite.roomIds) {
-        const room = await store.getRoom(roomId);
-        if (room && room.teamId === invite.teamId && !room.archivedAt) {
-          await store.addRoomMember({ roomId: room.id, personId: person.value.id });
-        }
-      }
-    }
-    await store.deleteTeamInvite(invite.teamId, email);
-  }
+  await store.setPasswordHash(person.value.id, passwordHash);
+  if (invite) await acceptInvite(store, invite, person.value.id);
   return { ok: "Account created." };
 }
 
@@ -159,7 +140,7 @@ export async function createTeamAction(_prev: FormState, fd: FormData): Promise<
 }
 
 export interface AddPeopleState extends FormState {
-  /** Invite links for people with no account yet. Shown once, only in the response to the create call. */
+  /** Invite links for people not yet in the team. Shown once, only in the response to the create call. */
   invites?: { email: string; url: string }[];
 }
 
@@ -182,31 +163,25 @@ export async function addTeamMemberAction(_prev: AddPeopleState, fd: FormData): 
   }
 
   const origin = await requestOrigin();
-  const addedExisting: string[] = [];
   const alreadyMember: string[] = [];
   const invites: { email: string; url: string }[] = [];
   let roomsUpdated = 0;
 
   for (const email of emails) {
     const target = await t.store.getPersonByEmail(email);
-    if (target) {
-      const label = `${target.name} (${target.email})`;
-      const existing = await t.store.getMembership(t.team.id, target.id);
-      if (!existing) {
-        await t.store.putMembership({ teamId: t.team.id, personId: target.id, role: "member" });
-        addedExisting.push(label);
-      } else {
-        alreadyMember.push(label);
-      }
+    if (target && (await t.store.getMembership(t.team.id, target.id))) {
+      alreadyMember.push(`${target.name} (${target.email})`);
       for (const roomId of validRoomIds) {
         if (!(await t.store.isRoomMember(roomId, target.id))) {
           await t.store.addRoomMember({ roomId, personId: target.id });
           roomsUpdated++;
         }
       }
-      // An invite left over from before they had an account can no longer be used.
+      // An invite left over from before they joined has nothing left to do.
       await t.store.deleteTeamInvite(t.team.id, email);
     } else {
+      // Email addresses are not verified, so typing one never puts an account into the team:
+      // it only makes a link, the same way whether or not an account exists.
       // Inviting again makes a new link (the old one stops working) and keeps the rooms already picked.
       const [earlier] = await t.store.listTeamInvites({ teamId: t.team.id, email });
       const secret = generateToken("");
@@ -219,7 +194,7 @@ export async function addTeamMemberAction(_prev: AddPeopleState, fd: FormData): 
         createdAt: new Date().toISOString(),
         tokenHash: await sha256Hex(secret),
       });
-      invites.push({ email, url: `${origin}/signup?invite=${secret}` });
+      invites.push({ email, url: `${origin}/invite?token=${secret}` });
     }
   }
 
@@ -228,17 +203,13 @@ export async function addTeamMemberAction(_prev: AddPeopleState, fd: FormData): 
   if (emails.length === 1 && alreadyMember.length === 1 && roomsUpdated === 0) {
     return { error: `${alreadyMember[0]} is already in this team.` };
   }
-  if (emails.length === 1 && addedExisting.length === 1) {
-    return { ok: `${addedExisting[0]} is now in the team.` };
-  }
   if (emails.length === 1 && invites.length === 1) {
-    return { ok: `Pre-added ${invites[0].email}. Send them the link below.`, invites };
+    return { ok: `Link made for ${invites[0].email}. Send it to them.`, invites };
   }
 
   const parts: string[] = [];
-  if (addedExisting.length > 0) parts.push(`Added ${addedExisting.join(", ")}`);
-  if (roomsUpdated > 0 && addedExisting.length === 0) parts.push(`Rooms updated for ${alreadyMember.join(", ")}`);
-  if (invites.length > 0) parts.push(`${invites.length} pre-added, send each their link below`);
+  if (roomsUpdated > 0) parts.push(`Rooms updated for ${alreadyMember.join(", ")}`);
+  if (invites.length > 0) parts.push(`${invites.length} ${invites.length === 1 ? "link" : "links"} made, send each person theirs`);
   if (parts.length === 0) return { error: "Everyone listed is already in this team." };
   return { ok: `${parts.join(". ")}.`, invites };
 }
