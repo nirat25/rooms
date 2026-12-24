@@ -18,8 +18,10 @@ export const authOptions: NextAuthOptions = {
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
         // Address first: someone already stopped there must not use up the email's tries.
+        // With no proxy in front there is no address: everyone would share one count, so only the email counts.
+        const address = clientAddress(req?.headers);
         const allowed =
-          (await limit("signInAddress", clientAddress(req?.headers))).allowed && (await limit("signInEmail", email)).allowed;
+          (address === "unknown" || (await limit("signInAddress", address)).allowed) && (await limit("signInEmail", email)).allowed;
         if (!allowed) throw new Error(TOO_MANY_TRIES);
         const signedInAt = Date.now(); // before the hash is read: a change made meanwhile ends this session
         const store = await getStore();
