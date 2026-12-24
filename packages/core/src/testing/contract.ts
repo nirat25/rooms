@@ -12,7 +12,7 @@ import * as decisionsRules from "../decisions";
 import { replay } from "../events";
 import { aiEnabled, authorizeItem, authorizeRoom, isPeopleOnly, issueReadLink, readLinkedItems, setPeopleOnly, visibleRooms, type Principal } from "../permissions";
 import { decisionLog } from "../decision-log";
-import { createReadLink } from "../tokens";
+import { createReadLink, sha256Hex } from "../tokens";
 import type { Author, DecisionItem, Item, Room, TaskItem } from "../schemas";
 import type { Store } from "../store";
 import { StoreError, isStoreError } from "../store";
@@ -826,15 +826,18 @@ export function runStoreContract(name: string, makeStore: () => Store | Promise<
           roomIds: [s.launch.id],
           invitedByPersonId: s.sam.id,
           createdAt: T,
+          tokenHash: await sha256Hex("first-invite-secret"),
         };
         await store.putTeamInvite(inv1);
         expect(await store.listTeamInvites({ teamId: s.team.id })).toEqual([{ ...inv1, email: "new.person@acme.test" }]);
         expect(await store.listTeamInvites({ email: "new.person@acme.test" })).toHaveLength(1);
         expect(await store.listTeamInvites({ teamId: s.otherTeam.id })).toEqual([]);
 
-        const updated = { ...inv1, roomIds: [s.launch.id, s.site.id] };
+        const updated = { ...inv1, roomIds: [s.launch.id, s.site.id], tokenHash: await sha256Hex("second-invite-secret") };
         await store.putTeamInvite(updated);
         expect((await store.listTeamInvites({ teamId: s.team.id }))[0]!.roomIds).toEqual([s.launch.id, s.site.id]);
+        const byEmail = await store.listTeamInvites({ email: "new.person@acme.test" });
+        expect(byEmail.map((i) => i.tokenHash)).toEqual([updated.tokenHash]);
 
         await store.deleteTeamInvite(s.team.id, "NEW.PERSON@ACME.TEST");
         expect(await store.listTeamInvites({ teamId: s.team.id })).toEqual([]);

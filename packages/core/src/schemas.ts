@@ -152,6 +152,14 @@ export interface TeamInvite {
   roomIds: string[];
   invitedByPersonId: string;
   createdAt: string;
+  /** SHA-256 hex of the secret in the invite link. The secret itself is never stored. */
+  tokenHash: string;
+}
+
+/** Whether `email` is in a comma-separated list, ignoring case. An unset or empty list matches nobody. */
+export function inEmailList(list: string | undefined, email: string): boolean {
+  const want = email.trim().toLowerCase();
+  return !!want && (list ?? "").split(",").some((e) => e.trim().toLowerCase() === want);
 }
 
 // ---------- items ----------

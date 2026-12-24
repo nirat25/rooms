@@ -977,3 +977,15 @@
   color: var(--muted);
   font-size: var(--t-item);
 }
+
+/* invite links, shown once after adding people */
+.rs-invites {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rs-invite-url {
+  font-size: var(--t-meta);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

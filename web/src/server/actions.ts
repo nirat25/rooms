@@ -1,5 +1,6 @@
 "use server";
 
+import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -8,18 +9,23 @@ import {
   canMintAgentToken,
   createAgent,
   errorText,
+  generateToken,
+  inEmailList,
   isStoreError,
   issueReadLink,
   newId,
   revokeAgent,
   revokeReadLink,
   setPeopleOnly,
+  sha256Hex,
+  type TeamInvite,
   validatePerson,
   validateRoom,
   validateTeam,
 } from "@rooms/core";
 import { slugify } from "@/lib/slug";
 import { isVendor, mcpUrl } from "@/lib/mcp-config";
+import { requestOrigin } from "@/landing/origin";
 import { ROOM_ICON_KEYS, ROOM_PLATES } from "@/ui/room-identity";
 import { hashPassword } from "./auth/password";
 import * as view from "./view-commands";
@@ -63,6 +69,19 @@ function allowedEmails(): string[] | null {
   return raw.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
+/** Site admins may change site-wide settings. With the env unset there are none. */
+const isSiteAdmin = (email: string): boolean => inEmailList(process.env.ROOMS_ADMIN_EMAILS, email);
+
+/** The pending invite whose link secret was presented, if any. */
+async function matchInvite(invites: TeamInvite[], secret: string): Promise<TeamInvite | undefined> {
+  if (!secret) return undefined;
+  const got = Buffer.from(await sha256Hex(secret));
+  return invites.find((inv) => {
+    const want = Buffer.from(inv.tokenHash ?? "");
+    return want.length === got.length && timingSafeEqual(want, got);
+  });
+}
+
 // ---------- accounts ----------
 
 export async function signUpAction(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -76,12 +95,15 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
   const person = validatePerson({ id: newId("per"), email, name });
   if (!person.ok) return { error: errorText(person).replace(/^person\./, "") };
   const store = await getStore();
+  // An invite counts only with its link secret AND the email it was made for.
   const pendingInvites = await store.listTeamInvites({ email });
-  if (pendingInvites.length === 0) {
+  const invite = await matchInvite(pendingInvites, text(fd, "invite"));
+  if (!invite) {
+    if (pendingInvites.length > 0) return { error: "This email has an invite. Open the invite link your team sent you." };
     const allowed = allowedEmails();
     if (allowed && !allowed.includes(email)) return { error: "Sign-up is not open to this email address." };
     const inviteOnly = (await store.getSetting("signup_invite_only")) === "1";
-    if (inviteOnly) return { error: "Sign-up is invite-only. Ask a team owner to add your email first." };
+    if (inviteOnly && !isSiteAdmin(email)) return { error: "Sign-up is invite-only. Ask a team owner to invite you." };
   }
   try {
     await store.putPerson(person.value);
@@ -90,19 +112,19 @@ export async function signUpAction(_prev: FormState, fd: FormData): Promise<Form
     throw e;
   }
   await store.setPasswordHash(person.value.id, hashPassword(password));
-  for (const inv of pendingInvites) {
-    if (await store.getTeam(inv.teamId)) {
-      if (!(await store.getMembership(inv.teamId, person.value.id))) {
-        await store.putMembership({ teamId: inv.teamId, personId: person.value.id, role: "member" });
+  if (invite) {
+    if (await store.getTeam(invite.teamId)) {
+      if (!(await store.getMembership(invite.teamId, person.value.id))) {
+        await store.putMembership({ teamId: invite.teamId, personId: person.value.id, role: "member" });
       }
-      for (const roomId of inv.roomIds) {
+      for (const roomId of invite.roomIds) {
         const room = await store.getRoom(roomId);
-        if (room && room.teamId === inv.teamId && !room.archivedAt) {
+        if (room && room.teamId === invite.teamId && !room.archivedAt) {
           await store.addRoomMember({ roomId: room.id, personId: person.value.id });
         }
       }
     }
-    await store.deleteTeamInvite(inv.teamId, email);
+    await store.deleteTeamInvite(invite.teamId, email);
   }
   return { ok: "Account created." };
 }
@@ -132,7 +154,12 @@ export async function createTeamAction(_prev: FormState, fd: FormData): Promise<
   return { error: "Could not find a free address for that team name. Try another name." };
 }
 
-export async function addTeamMemberAction(_prev: FormState, fd: FormData): Promise<FormState> {
+export interface AddPeopleState extends FormState {
+  /** Invite links for people with no account yet. Shown once, only in the response to the create call. */
+  invites?: { email: string; url: string }[];
+}
+
+export async function addTeamMemberAction(_prev: AddPeopleState, fd: FormData): Promise<AddPeopleState> {
   const t = await loadTeamAccess(text(fd, "team"));
   if (!t) notFound();
   if (!canManageTeam(t.membership, t.team.id)) return { error: "Only a team owner can add people." };
@@ -145,23 +172,27 @@ export async function addTeamMemberAction(_prev: FormState, fd: FormData): Promi
   const validRoomIds: string[] = [];
   for (const roomId of requestedRooms) {
     const room = await t.store.getRoom(roomId);
-    if (room && room.teamId === t.team.id && !room.archivedAt) validRoomIds.push(room.id);
+    if (!room || room.teamId !== t.team.id || room.archivedAt) continue;
+    // Owners can only add people to rooms they are in themselves.
+    if (await t.store.isRoomMember(room.id, t.person.id)) validRoomIds.push(room.id);
   }
 
+  const origin = await requestOrigin();
   const addedExisting: string[] = [];
   const alreadyMember: string[] = [];
-  const invited: string[] = [];
+  const invites: { email: string; url: string }[] = [];
   let roomsUpdated = 0;
 
   for (const email of emails) {
     const target = await t.store.getPersonByEmail(email);
     if (target) {
+      const label = `${target.name} (${target.email})`;
       const existing = await t.store.getMembership(t.team.id, target.id);
       if (!existing) {
         await t.store.putMembership({ teamId: t.team.id, personId: target.id, role: "member" });
-        addedExisting.push(target.name);
+        addedExisting.push(label);
       } else {
-        alreadyMember.push(target.name);
+        alreadyMember.push(label);
       }
       for (const roomId of validRoomIds) {
         if (!(await t.store.isRoomMember(roomId, target.id))) {
@@ -169,16 +200,22 @@ export async function addTeamMemberAction(_prev: FormState, fd: FormData): Promi
           roomsUpdated++;
         }
       }
+      // An invite left over from before they had an account can no longer be used.
+      await t.store.deleteTeamInvite(t.team.id, email);
     } else {
+      // Inviting again makes a new link (the old one stops working) and keeps the rooms already picked.
+      const [earlier] = await t.store.listTeamInvites({ teamId: t.team.id, email });
+      const secret = generateToken("");
       await t.store.putTeamInvite({
         id: newId("inv"),
         teamId: t.team.id,
         email,
-        roomIds: validRoomIds,
+        roomIds: [...new Set([...(earlier?.roomIds ?? []), ...validRoomIds])],
         invitedByPersonId: t.person.id,
         createdAt: new Date().toISOString(),
+        tokenHash: await sha256Hex(secret),
       });
-      invited.push(email);
+      invites.push({ email, url: `${origin}/signup?invite=${secret}` });
     }
   }
 
@@ -190,16 +227,16 @@ export async function addTeamMemberAction(_prev: FormState, fd: FormData): Promi
   if (emails.length === 1 && addedExisting.length === 1) {
     return { ok: `${addedExisting[0]} is now in the team.` };
   }
-  if (emails.length === 1 && invited.length === 1) {
-    return { ok: `Pre-added ${invited[0]}. They will join automatically when they sign up.` };
+  if (emails.length === 1 && invites.length === 1) {
+    return { ok: `Pre-added ${invites[0].email}. Send them the link below.`, invites };
   }
 
   const parts: string[] = [];
-  if (addedExisting.length > 0) parts.push(`${addedExisting.length} added`);
-  if (roomsUpdated > 0 && addedExisting.length === 0) parts.push("rooms updated");
-  if (invited.length > 0) parts.push(`${invited.length} pre-added (awaiting sign-up)`);
+  if (addedExisting.length > 0) parts.push(`Added ${addedExisting.join(", ")}`);
+  if (roomsUpdated > 0 && addedExisting.length === 0) parts.push(`Rooms updated for ${alreadyMember.join(", ")}`);
+  if (invites.length > 0) parts.push(`${invites.length} pre-added, send each their link below`);
   if (parts.length === 0) return { error: "Everyone listed is already in this team." };
-  return { ok: `${parts.join(", ")}.` };
+  return { ok: `${parts.join(". ")}.`, invites };
 }
 
 export async function cancelTeamInviteAction(fd: FormData): Promise<void> {
@@ -215,7 +252,8 @@ export async function cancelTeamInviteAction(fd: FormData): Promise<void> {
 export async function setInviteOnlyAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const t = await loadTeamAccess(text(fd, "team"));
   if (!t) notFound();
-  if (!canManageTeam(t.membership, t.team.id)) return { error: "Only a team owner can change this." };
+  // Sign-up is a site-wide switch: owning a team is not enough.
+  if (!isSiteAdmin(t.person.email)) notFound();
   const on = text(fd, "value") === "on";
   await t.store.setSetting("signup_invite_only", on ? "1" : "0");
   revalidatePath(`/t/${t.team.slug}`);

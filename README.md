@@ -26,6 +26,15 @@ Then open http://localhost:3000. Sign up, make a team, make a room.
 - Update: `git pull && docker compose up --build`
 - Back up: `docker compose exec -T db pg_dump -U rooms rooms > rooms-backup.sql`
 
+Who can sign up (set these in your shell or a `.env` file next to `docker-compose.yml`):
+
+| Setting | What it does |
+|---|---|
+| `ROOMS_ALLOWED_EMAILS` | Comma list. Only these can sign up without an invite link. Empty: sign-up is open. |
+| `ROOMS_ADMIN_EMAILS` | Comma list of site admins. Only they can switch invite-only sign-up on or off. Empty: nobody can in the app. Sign up with these addresses first. |
+
+Team owners invite people from the team menu: Rooms gives a link, shown once, that you send them yourself. An invite link works even when sign-up is limited.
+
 Settings, domains and more: `/docs/self-host` in the running app.
 
 ## Connect your AI

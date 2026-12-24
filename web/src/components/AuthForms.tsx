@@ -44,7 +44,7 @@ export function SignInForm() {
   );
 }
 
-export function SignUpForm({ next = "/", defaultEmail = "" }: { next?: string; defaultEmail?: string }) {
+export function SignUpForm({ next = "/", defaultEmail = "", invite = "" }: { next?: string; defaultEmail?: string; invite?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   return (
@@ -77,6 +77,7 @@ export function SignUpForm({ next = "/", defaultEmail = "" }: { next?: string; d
         }
       }}
     >
+      {invite ? <input type="hidden" name="invite" value={invite} /> : null}
       <Field label="Name" name="name" autoComplete="name" />
       <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={defaultEmail} />
       <Field

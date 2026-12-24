@@ -3,12 +3,13 @@
 import "./shell.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { DiscStack, GlassButton, GlassPopover, GlassSearch, GlassSwitcher, PopoverSections, RoomIcon, ROOM_ICON_KEYS, ROOM_ICON_LABELS, ROOM_PLATES, StatusMark, suggestRoomIcons } from "@/ui";
-import { ActionForm, Messages } from "@/components/ActionForm";
+import { Messages } from "@/components/ActionForm";
 import { SignOutButton } from "@/components/AuthForms";
-import { Field, inputClass, quietButtonClass } from "@/components/ui";
-import type { FormState } from "@/server/actions";
+import { CopyButton } from "@/components/TokenForm";
+import { Field, buttonClass, inputClass, quietButtonClass } from "@/components/ui";
+import type { AddPeopleState, FormState } from "@/server/actions";
 import type { Hallway as HallwayData, HallwayRoom } from "@/lib/shell-api";
 import { FocusTrap } from "./focus-trap";
 import { ListGlyph, PeopleGlyph, RingGlyph, SearchIconGlyph } from "./glyphs";
@@ -32,7 +33,6 @@ export interface TeamRoomOption {
 export interface PendingInvite {
   email: string;
   roomNames: string[];
-  signupUrl: string;
 }
 
 const NARROW = "(max-width: 639px)";
@@ -67,7 +67,7 @@ export function Hallway({
   inviteOnly?: boolean;
   createRoomAction: Action;
   setIdentityAction: Action;
-  addTeamMemberAction: Action;
+  addTeamMemberAction: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState>;
   cancelInviteAction?: FormAction;
   setInviteOnlyAction?: Action;
 }) {
@@ -245,7 +245,7 @@ export function Hallway({
             </ul>
             {isOwner ? (
               <>
-                <ActionForm action={addTeamMemberAction} submitLabel="Add to team" className="rs-form">
+                <AddPeopleForm action={addTeamMemberAction}>
                   <input type="hidden" name="team" value={hall.team.slug} />
                   <label htmlFor="rs-team-email" className="rs-label">
                     Email (one or more, comma-separated)
@@ -270,10 +270,11 @@ export function Hallway({
                       ))}
                     </fieldset>
                   ) : null}
-                </ActionForm>
+                </AddPeopleForm>
                 {pendingInvites.length > 0 ? (
                   <div className="rs-pending">
                     <p className="rs-label">Pre-added (awaiting sign-up)</p>
+                    <p className="rs-quiet">Lost a link? Add the email again for a new one.</p>
                     <ul className="rs-links">
                       {pendingInvites.map((inv) => (
                         <li key={inv.email}>
@@ -284,7 +285,6 @@ export function Hallway({
                             ) : null}
                           </span>
                           <span className="rs-pending-actions">
-                            <CopyInviteLinkButton url={inv.signupUrl} email={inv.email} />
                             {cancelInviteAction ? (
                               <form action={cancelInviteAction}>
                                 <input type="hidden" name="team" value={hall.team.slug} />
@@ -300,11 +300,9 @@ export function Hallway({
                     </ul>
                   </div>
                 ) : null}
-                {setInviteOnlyAction ? (
-                  <InviteOnlyToggle team={hall.team.slug} value={inviteOnly} action={setInviteOnlyAction} />
-                ) : null}
               </>
             ) : null}
+            {setInviteOnlyAction ? <InviteOnlyToggle team={hall.team.slug} value={inviteOnly} action={setInviteOnlyAction} /> : null}
             <p className="rs-links1">
               <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>. <Link href="/help">Help videos</Link>.
             </p>
@@ -419,22 +417,39 @@ function ChangeLook({ team, room, action }: { team: string; room: HallwayRoom; a
   );
 }
 
-function CopyInviteLinkButton({ url, email }: { url: string; email: string }) {
-  const [copied, setCopied] = useState(false);
+/** The add-people form, plus the invite links it returns. They are shown once: only their trace is kept. */
+function AddPeopleForm({ action, children }: { action: (prev: AddPeopleState, fd: FormData) => Promise<AddPeopleState>; children: ReactNode }) {
+  const [state, formAction, pending] = useActionState(action, {} as AddPeopleState);
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) ref.current?.reset();
+  }, [state]);
   return (
-    <button
-      type="button"
-      className={quietButtonClass}
-      aria-label={`Copy sign-up link for ${email}`}
-      onClick={() => {
-        void navigator.clipboard.writeText(url).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        });
-      }}
-    >
-      {copied ? "Copied" : "Copy link"}
-    </button>
+    <form ref={ref} action={formAction} className="rs-form">
+      {children}
+      <Messages state={state} />
+      {state.invites?.length ? (
+        <div className="rs-invites">
+          <p className="rs-quiet">Copy each link and send it to that person. It is shown only once.</p>
+          <ul className="rs-links">
+            {state.invites.map((inv) => (
+              <li key={inv.url}>
+                <span className="rs-mt">
+                  <span className="rs-mn">{inv.email}</span>
+                  <code className="rs-invite-url" data-testid="invite-link">
+                    {inv.url}
+                  </code>
+                </span>
+                <CopyButton value={inv.url} label="Copy link" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <button type="submit" disabled={pending} className={buttonClass}>
+        {pending ? "Working…" : "Add to team"}
+      </button>
+    </form>
   );
 }
 
@@ -462,7 +477,7 @@ function InviteOnlyToggle({ team, value, action }: { team: string; value: boolea
         <input type="checkbox" checked={on} disabled={pending} onChange={(e) => toggle(e.target.checked)} />
         <span>
           <strong>Invite-only sign-up</strong>
-          <span className="rs-quiet">Only emails you pre-add can create accounts on this site.</span>
+          <span className="rs-quiet">Only invited people can create accounts on this site.</span>
         </span>
       </label>
       <Messages state={state} />

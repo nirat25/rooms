@@ -13,6 +13,9 @@ const PUBLIC_URL = `http://localhost:${PUBLIC_PORT}`;
 // Keep in step with tests/gated.spec.ts.
 const GATED_ALLOWED = "allowed-person@example.com, Second-Allowed@example.com";
 
+// Keep in step with tests/people.spec.ts.
+const SITE_ADMIN = "site-admin@example.com";
+
 // Fixed test values: CI needs no secrets, and a developer's env cannot leak in.
 const TEST_SECRET = "playwright-test-secret-not-for-production";
 
@@ -69,6 +72,7 @@ export default defineConfig({
         NEXTAUTH_SECRET: TEST_SECRET,
         NEXTAUTH_URL: BASE_URL,
         ROOMS_ALLOWED_EMAILS: "",
+        ROOMS_ADMIN_EMAILS: SITE_ADMIN,
         ROOMS_PUBLIC_SITE: "",
         MOCK_AI: "1",
         // Never a real database: DATABASE_URL is blanked, SQLite is a temp file. To run the suite on
@@ -89,6 +93,7 @@ export default defineConfig({
         NEXTAUTH_SECRET: TEST_SECRET,
         NEXTAUTH_URL: GATED_URL,
         ROOMS_ALLOWED_EMAILS: GATED_ALLOWED,
+        ROOMS_ADMIN_EMAILS: "",
         NEXT_DIST_DIR: ".next-gated",
         ROOMS_PUBLIC_SITE: "",
         MOCK_AI: "1",
@@ -109,6 +114,7 @@ export default defineConfig({
         NEXTAUTH_URL: PUBLIC_URL,
         ROOMS_ALLOWED_EMAILS: "",
         ROOMS_PUBLIC_SITE: "1",
+        ROOMS_ADMIN_EMAILS: "",
         NEXT_DIST_DIR: ".next-public",
         MOCK_AI: "1",
         DATABASE_URL: "",

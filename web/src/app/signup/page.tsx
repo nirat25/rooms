@@ -11,6 +11,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const next = safeNext(sp.next);
   const email = typeof sp.email === "string" ? sp.email.trim() : "";
+  const invite = typeof sp.invite === "string" ? sp.invite : "";
   return (
     <AuthShell
       title="Create an account"
@@ -26,7 +27,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
         </>
       }
     >
-      <SignUpForm next={next} defaultEmail={email} />
+      <SignUpForm next={next} defaultEmail={email} invite={invite} />
     </AuthShell>
   );
 }
