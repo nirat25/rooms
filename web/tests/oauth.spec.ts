@@ -181,6 +181,7 @@ test("a scripted client signs in with Rooms: discovery, PKCE, consent, signed po
   await page.goto(`/t/${team}/tokens`);
   const live = page.locator("li", { hasText: "Claude" }).filter({ has: page.getByRole("button", { name: /Disconnect/ }) }).first();
   await live.getByRole("button", { name: /Disconnect/ }).click();
+  await page.getByRole("button", { name: "Disconnect this AI" }).click();
   await expect(page.locator("li", { hasText: "disconnected" }).first()).toBeVisible();
   expect((await rpc(request, t4.access_token, "tools/list")).status).toBe(401);
   const dead = await tokenReq({ grant_type: "refresh_token", refresh_token: t4.refresh_token });

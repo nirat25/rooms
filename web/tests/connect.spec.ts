@@ -105,6 +105,7 @@ test("the Connected check turns on when an AI appears", async ({ browser }) => {
   test.setTimeout(90_000);
   const { ctx, page, team } = await setup(browser);
   await page.goto(`/t/${team}/connect`);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.getByTestId("connected")).toHaveCount(0);
   await expect(page.getByText("This page watches for your AI")).toBeVisible();
 
@@ -117,7 +118,12 @@ test("the Connected check turns on when an AI appears", async ({ browser }) => {
   await expect(other.getByTestId("token-value")).toBeVisible();
 
   const ok = page.getByTestId("connected");
-  await expect(ok).toContainText("Connected ✓", { timeout: 20_000 });
+  await expect(ok).toContainText("Connected.", { timeout: 20_000 });
+  // The waiting row became the connected AI in place; with reduced motion nothing in it moves, it only fades.
+  const status = page.getByRole("region", { name: "Connection check" });
+  await expect(status).toHaveAttribute("data-on");
+  await expect(status.getByText("This page watches for your AI")).toHaveCount(0);
+  await expect(ok).toHaveCSS("animation-name", "cn-fade");
   await expect(ok).toContainText("can now read and post in your rooms");
   await expect(ok).toContainText("What is waiting for me in Rooms?");
   await shots(page, "connected");
@@ -216,6 +222,8 @@ test("developer path: token shown once with config; listed with Disconnect; disc
 
   expect((await rpc(request, tokens["Claude Code"], "tools/list")).status).toBe(200);
   await row.getByRole("button", { name: /Disconnect/ }).click();
+  // Disconnect takes a second step, in place.
+  await row.getByRole("button", { name: "Disconnect this AI" }).click();
   await expect(row).toContainText("disconnected");
   expect((await rpc(request, tokens["Claude Code"], "tools/list")).status).toBe(401);
   await ctx.close();

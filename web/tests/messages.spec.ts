@@ -380,3 +380,77 @@ test("messages: a people-only room says notes are for people only", async ({ pag
   await expect(page.locator(".mv-row").last()).toContainText("Remember the offsite");
   await shot(page, "notes-1440");
 });
+
+test("messages: a sent line rises at once, keeps its text when sending fails, and leaves a reader who scrolled up", async ({ page }) => {
+  test.setTimeout(150_000);
+  const id = uid();
+  const email = `sam-${id}@example.com`;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signUp(page, "Sam Owner", email);
+  const team = await createTeam(page, `Team ${id}`);
+  await createRoom(page, `Launch ${id}`);
+  const seeded = await seedMessages(team, `launch-${id}`, email);
+  test.skip(!seeded, "needs the SQLite test store");
+  await page.goto(`${new URL(page.url()).pathname}?view=messages`);
+  await expect(rows(page).last()).toContainText("Message 120");
+
+  // Server actions are held or cut here; everything else passes.
+  let mode: "pass" | "fail" | "hold" = "fail";
+  let release = () => {};
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || !request.headers()["next-action"] || mode === "pass") return route.fallback();
+    if (mode === "fail") return route.abort();
+    await new Promise<void>((go) => (release = go));
+    mode = "pass";
+    return route.fallback();
+  });
+
+  const box = page.getByRole("textbox", { name: "Write to the room" });
+  const mine = page.locator(".mv-out");
+  await box.fill("Ship the pricing page on Friday");
+  await box.press("Enter");
+  await expect(mine).toHaveAttribute("data-state", "failed");
+  await expect(mine).toContainText("Your text is kept here");
+  await expect(mine).toContainText("Ship the pricing page on Friday");
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+  await shot(page, "send-failed");
+
+  mode = "hold";
+  await mine.getByRole("button", { name: "Try again" }).click();
+  await expect(mine).toHaveAttribute("data-state", "sending");
+  await expect(mine).toHaveCSS("animation-name", "mv-rise");
+  await expect(mine).toBeInViewport();
+  await shot(page, "send-waiting");
+  release();
+  await expect(mine).toHaveCount(0);
+  await expect(page.locator(".mv-body", { hasText: "pricing page on Friday" })).toHaveCount(1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  mode = "hold";
+  await box.fill("And tell the list");
+  await box.press("Enter");
+  await expect(mine).toHaveCSS("animation-name", "mv-fade");
+  release();
+  await expect(mine).toHaveCount(0);
+
+  // Scrolled up, a teammate's line does not move the reader; the way down is offered.
+  const sc = scroller(page);
+  await sc.evaluate((el) => (el.scrollTop -= 700));
+  const top = await sc.evaluate((el) => el.scrollTop);
+  const store = createSqliteStore({ path: join(process.env.ROOMS_E2E_DIR!, "main.db") });
+  const t = (await store.getTeamBySlug(team))!;
+  const room = (await store.getRoomBySlug(t.id, `launch-${id}`))!;
+  const dev = (await store.listRoomMembers(room.id)).find((m) => m.personId.startsWith("p_dev_"))!;
+  const posted = await commands.postItem({ store, now: () => new Date().toISOString() }, room.id, { personId: dev.personId, agentId: null }, { kind: "message", body: "Legal signed off" });
+  expect(posted.ok).toBe(true);
+  const down = page.getByRole("button", { name: "New messages" });
+  await expect(down).toBeVisible({ timeout: 30_000 });
+  expect(Math.abs((await sc.evaluate((el) => el.scrollTop)) - top)).toBeLessThan(3);
+  await shot(page, "new-messages");
+  await down.click();
+  await expect(rows(page).last()).toContainText("Legal signed off");
+  await expect(rows(page).last()).toBeInViewport();
+  await expect(down).toHaveCount(0);
+});
