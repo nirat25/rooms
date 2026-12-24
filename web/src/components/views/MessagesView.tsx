@@ -3,7 +3,7 @@
 import "./messages/messages.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { fetchMessagesAction } from "./messages/fetch";
 import { dayKey, dayLabel, groupByDay, jumpChoices, localMidnight, searchTerms, splitHits, timeLabel } from "./messages/format";
 import { postMessageAction } from "@/server/actions";
@@ -143,6 +143,12 @@ function Feed({ data }: { data: MessagesData }) {
     }
   }
 
+  const boxKey = `${roomKey}|${data.viewer.personId}`;
+  const outbox = useSyncExternalStore(watch, () => outboxes.get(boxKey) ?? NONE, () => NONE);
+  const done = arrived(outbox, page.entries, data.viewer.personId);
+  const waiting = outbox.filter((s) => !done.has(s.id));
+  const [below, setBelow] = useState(false);
+
   const scroller = useCallback(() => root.current?.closest<HTMLElement>(".rm-scroll") ?? null, []);
 
   useEffect(() => remember(roomKey, { q, filter, jump }), [roomKey, q, filter, jump]);
@@ -225,7 +231,8 @@ function Feed({ data }: { data: MessagesData }) {
     lastSeen.current = lastId;
     // A newer entry (the room re-reads every few seconds) keeps a reader at the bottom where they were.
     if (how === "bottom" || (how === "none" && grew && nearBottom.current)) snapToBottom(sc);
-    else if (how === "top") sc.scrollTop = 0;
+    else if (how === "none" && grew && !loaded.jump && lastId) requestAnimationFrame(() => setBelow(!nearBottom.current));
+    if (how === "top") sc.scrollTop = 0;
     else if (how === "keep") sc.scrollTop = before.current.top + (sc.scrollHeight - before.current.h);
     updateDays(sc);
     if (how === "bottom") {
@@ -257,8 +264,10 @@ function Feed({ data }: { data: MessagesData }) {
       calm = window.setTimeout(() => root.current?.removeAttribute("data-scrolling"), 220);
       updateDays(sc);
       nearBottom.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < NEAR;
-      if (nearBottom.current) remember(roomKey, { anchor: null });
-      else {
+      if (nearBottom.current) {
+        setBelow(false);
+        remember(roomKey, { anchor: null });
+      } else {
         const top = sc.getBoundingClientRect().top;
         const row = [...sc.querySelectorAll<HTMLElement>("[data-entry]")].find((n) => n.getBoundingClientRect().bottom > top + 1);
         if (row?.dataset.entry) remember(roomKey, { anchor: { id: row.dataset.entry, offset: row.getBoundingClientRect().top - top } });
@@ -274,13 +283,109 @@ function Feed({ data }: { data: MessagesData }) {
   }, [scroller, roomKey]);
 
   const reset = () => {
+    setBelow(false);
     setQ("");
     setFilter("all");
     setJump(null);
   };
 
+  // Forget a send once its real entry is in the list.
+  useEffect(() => {
+    const gone = arrived(outbox, page.entries, data.viewer.personId);
+    if (gone.size) setOutbox(boxKey, (l) => l.filter((s) => !gone.has(s.id)));
+  }, [outbox, page, boxKey, data.viewer.personId]);
+
+  // A line of your own rises at the foot of the list: go to it.
+  const mine = useRef(false);
+  useLayoutEffect(() => {
+    const sc = scroller();
+    if (!sc || !mine.current) return;
+    mine.current = false;
+    snapToBottom(sc);
+    updateDays(sc);
+  }, [outbox, scroller]);
+
+  const deliver = async (item: Sending) => {
+    const set = (patch: Partial<Sending>) => setOutbox(boxKey, (l) => l.map((s) => (s.id === item.id ? { ...s, ...patch } : s)));
+    const fd = new FormData();
+    fd.set("team", data.team.slug);
+    fd.set("room", data.room.slug);
+    fd.set("body", item.text);
+    try {
+      const r = await postMessageAction({}, fd);
+      if (r.error) return set({ status: "failed", error: r.error });
+    } catch {
+      return set({ status: "failed", error: "Could not reach the server." });
+    }
+    set({ status: "sent" });
+    const fresh = await fetchMessagesAction(data.team.slug, data.room.slug, {}).catch(() => null);
+    if (fresh) {
+      intent.current = nearBottom.current ? "bottom" : "none";
+      setPage(fresh);
+      gen.current++;
+      setLoaded(LIVE);
+    }
+    router.refresh();
+  };
+
+  const send = (text: string) => {
+    const item: Sending = {
+      id: `sending:${++sent}`,
+      text,
+      at: new Date().toISOString(),
+      status: "sending",
+      known: new Set(page.entries.map((e) => e.id)),
+    };
+    reset();
+    mine.current = true;
+    nearBottom.current = true;
+    setOutbox(boxKey, (l) => [...l, item]);
+    void deliver(item);
+  };
+
+  const retry = (item: Sending) => {
+    setOutbox(boxKey, (l) => l.map((s) => (s.id === item.id ? { ...s, status: "sending", error: undefined } : s)));
+    void deliver(item);
+  };
+
+  // "Edit" on a failed line hands its text back to the field.
+  const [draft, setDraft] = useState<{ text: string; n: number }>({ text: "", n: 0 });
+  const edit = (item: Sending) => {
+    setDraft((d) => ({ text: item.text, n: d.n + 1 }));
+    setOutbox(boxKey, (l) => l.filter((s) => s.id !== item.id));
+  };
+
   const terms = searchTerms(loaded.q);
-  const days = groupByDay(page.entries);
+  const author: MessageEntry["author"] = {
+    personId: data.viewer.personId,
+    name: data.viewer.name,
+    text: data.viewer.name,
+    initials: data.viewer.initials,
+    colorIndex: data.viewer.colorIndex,
+  };
+  const pendingRows: MessageEntry[] = waiting.map((w) => ({
+    id: w.id,
+    type: "message",
+    at: w.at,
+    author,
+    body: [{ t: "text", text: w.text }],
+    mentionsYou: false,
+    items: [],
+  }));
+  const days = groupByDay([...page.entries, ...pendingRows]);
+  const newer_ = below ? (
+    <button
+      type="button"
+      className="rc-btn-quiet mv-below"
+      onClick={() => {
+        const sc = scroller();
+        if (sc) snapToBottom(sc);
+        setBelow(false);
+      }}
+    >
+      New {noun}
+    </button>
+  ) : null;
   const choices = jumpChoices();
   const popover: PopSection[] = [
     {
@@ -358,7 +463,7 @@ function Feed({ data }: { data: MessagesData }) {
             {days.map((d) => (
               <section key={d.key} className="mv-day" aria-label={dayLabel(d.key)}>
                 <h3 className="mv-dayh">{dayLabel(d.key)}</h3>
-                <Rows entries={d.entries} terms={terms} />
+                <Rows entries={d.entries} terms={terms} waiting={waiting} onRetry={retry} onEdit={edit} />
               </section>
             ))}
             {page.nextAfter || loaded.jump ? (
@@ -370,23 +475,53 @@ function Feed({ data }: { data: MessagesData }) {
         )}
       </div>
 
-      <Composer
-        data={data}
-        notes={notes}
-        onPosted={async () => {
-          reset();
-          const fresh = await fetchMessagesAction(data.team.slug, data.room.slug, {});
-          if (fresh) {
-            intent.current = "bottom";
-            setPage(fresh);
-            gen.current++;
-            setLoaded(LIVE);
-          }
-          router.refresh();
-        }}
-      />
+      <Composer data={data} notes={notes} onSend={send} draft={draft} below={newer_} />
     </div>
   );
+}
+
+/**
+ * Messages on their way. Kept outside the component, so switching views while one is sending, or after it failed,
+ * does not lose the text.
+ */
+interface Sending {
+  id: string;
+  text: string;
+  at: string;
+  status: "sending" | "sent" | "failed";
+  error?: string;
+  /** Entries already on screen when it was sent: none of them can be its delivered copy. */
+  known: ReadonlySet<string>;
+}
+
+const NONE: readonly Sending[] = [];
+const outboxes = new Map<string, readonly Sending[]>();
+const watchers = new Set<() => void>();
+let sent = 0;
+
+function setOutbox(key: string, next: (list: readonly Sending[]) => readonly Sending[]) {
+  outboxes.set(key, next(outboxes.get(key) ?? NONE));
+  watchers.forEach((f) => f());
+}
+const watch = (f: () => void) => {
+  watchers.add(f);
+  return () => void watchers.delete(f);
+};
+
+/** The sends whose real entry is in the list. Each entry answers for one send only, so two equal lines both show. */
+function arrived(list: readonly Sending[], entries: readonly MessageEntry[], viewer: string): Set<string> {
+  const used = new Set<string>();
+  const done = new Set<string>();
+  for (const s of list) {
+    const hit = entries.find(
+      (e) => !used.has(e.id) && !s.known.has(e.id) && e.author?.personId === viewer && !e.author.ai && e.body.map((p) => p.text).join("") === s.text,
+    );
+    if (hit) {
+      used.add(hit.id);
+      done.add(s.id);
+    }
+  }
+  return done;
 }
 
 function Hl({ text, terms }: { text: string; terms: readonly string[] }) {
@@ -424,7 +559,19 @@ function ItemChip({ item }: { item: ItemRef }) {
 
 const linkable = (items: readonly ItemRef[]) => items.filter((i) => i.kind === "decision" || i.kind === "task");
 
-function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: readonly string[] }) {
+function Rows({
+  entries,
+  terms,
+  waiting,
+  onRetry,
+  onEdit,
+}: {
+  entries: readonly MessageEntry[];
+  terms: readonly string[];
+  waiting: readonly Sending[];
+  onRetry: (item: Sending) => void;
+  onEdit: (item: Sending) => void;
+}) {
   // A link shows once per run of related lines.
   const ids = entries.map((e) => linkable(e.items).map((i) => i.id).join(","));
   return (
@@ -452,8 +599,9 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
           );
         }
         const a = e.author!;
+        const w = waiting.find((x) => x.id === e.id);
         return (
-          <article key={e.id} className="mv-row" data-entry={e.id} data-ai={a.ai ? "" : undefined}>
+          <article key={e.id} className={w ? "mv-row mv-out" : "mv-row"} data-entry={e.id} data-ai={a.ai ? "" : undefined} data-state={w?.status}>
             <span className="mv-av">
               <Disc id={a.personId} name={a.name} initials={a.initials} tone={a.colorIndex} size="sm" />
             </span>
@@ -467,7 +615,11 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
                     </span>
                   ) : null}
                 </span>
-                <time dateTime={e.at}>{timeLabel(e.at)}</time>
+                {w && w.status !== "sent" ? (
+                  <span className="mv-state">{w.status === "failed" ? "Not sent" : "Sending"}</span>
+                ) : (
+                  <time dateTime={e.at}>{timeLabel(e.at)}</time>
+                )}
               </div>
               {e.parent ? (
                 <p className="mv-rp">
@@ -496,6 +648,17 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
                   ),
                 )}
               </p>
+              {w?.status === "failed" ? (
+                <div className="mv-fail">
+                  <p role="alert">Not sent. {w.error} Your text is kept here.</p>
+                  <button type="button" className="rc-btn-quiet" onClick={() => onRetry(w)}>
+                    Try again
+                  </button>
+                  <button type="button" className="rc-btn-quiet" onClick={() => onEdit(w)}>
+                    Edit
+                  </button>
+                </div>
+              ) : null}
               {showItems.length ? (
                 <div className="mv-chips">
                   {showItems.map((i) => (
@@ -511,53 +674,61 @@ function Rows({ entries, terms }: { entries: readonly MessageEntry[]; terms: rea
   );
 }
 
-function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolean; onPosted: () => Promise<void> }) {
+function Composer({
+  data,
+  notes,
+  onSend,
+  draft,
+  below,
+}: {
+  data: MessagesData;
+  notes: boolean;
+  onSend: (text: string) => void;
+  draft: { text: string; n: number };
+  below: ReactNode;
+}) {
   const [body, setBody] = useState("");
-  const [posting, setPosting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
+  const [taken, setTaken] = useState(draft.n);
   const field = useRef<HTMLTextAreaElement>(null);
   const label = notes ? "Write a note" : "Write to the room";
   const placeholder = notes ? "Write a note. This room is for people only." : "Write to the room";
 
-  if (!data.canPost) return <p className="mv-ro">This room is archived. You can read it but not post.</p>;
-
-  const grow = () => {
+  // A failed line handed back for editing joins whatever is already typed.
+  if (draft.n !== taken) {
+    setTaken(draft.n);
+    setBody((b) => (b.trim() ? `${b}\n${draft.text}` : draft.text));
+  }
+  // The field grows with its text, up to six lines or so.
+  useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
-  };
-  const post = async () => {
+    el.style.height = "";
+    if (body) el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [body]);
+  useEffect(() => {
+    if (draft.n) field.current?.focus();
+  }, [draft.n]);
+
+  if (!data.canPost)
+    return (
+      <p className="mv-ro">
+        {below}
+        This room is archived. You can read it but not post.
+      </p>
+    );
+
+  const post = () => {
     const text = body.trim();
-    if (!text) {
-      setHint(true);
-      field.current?.focus();
-      return;
-    }
-    if (posting) return;
-    setPosting(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.set("team", data.team.slug);
-      fd.set("room", data.room.slug);
-      fd.set("body", text);
-      const r = await postMessageAction({}, fd);
-      if (r.error) {
-        setError(r.error);
-        return;
-      }
-      setBody("");
-      if (field.current) field.current.style.height = "";
-      await onPosted();
-    } finally {
-      setPosting(false);
-    }
+    field.current?.focus();
+    if (!text) return setHint(true);
+    setBody("");
+    onSend(text);
   };
 
   return (
     <div className="mv-composer">
+      {below}
       <div className="mv-cbox">
         <textarea
           ref={field}
@@ -568,27 +739,21 @@ function Composer({ data, notes, onPosted }: { data: MessagesData; notes: boolea
           onChange={(e) => {
             setBody(e.target.value);
             setHint(false);
-            grow();
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
-              void post();
+              post();
             }
           }}
         />
-        <button type="button" className="mv-post" aria-disabled={!body.trim() || posting || undefined} aria-describedby="mv-post-hint" onClick={() => void post()}>
+        <button type="button" className="mv-post" aria-disabled={!body.trim() || undefined} aria-describedby="mv-post-hint" onClick={post}>
           Post
         </button>
       </div>
       <p id="mv-post-hint" className={hint ? "mv-hint" : "mv-hint mv-hint-sr"} role={hint ? "status" : undefined}>
         {hint ? `Write ${notes ? "a note" : "a message"} first.` : `Post is available once you write ${notes ? "a note" : "a message"}.`}
       </p>
-      {error ? (
-        <p role="alert" className="mv-err">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

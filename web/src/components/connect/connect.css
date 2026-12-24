@@ -44,7 +44,7 @@
   border-radius: 50%;
   background: rgba(40, 32, 20, 0.08);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 .cn-quiet {
@@ -52,24 +52,10 @@
   font-size: var(--t-meta);
   color: var(--muted);
 }
-.cn-limit {
-  margin: 0 0 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--sheet-card);
-  border: 1px solid var(--line);
-  font-size: var(--t-item);
-}
 .cn-error {
   margin: 8px 0;
   color: var(--attn);
   font-size: var(--t-meta);
-}
-.cn-ok {
-  margin: 0;
-  font-size: var(--t-item);
-  font-weight: 600;
-  color: var(--evidence);
 }
 .cn-sr {
   position: absolute;
@@ -77,78 +63,6 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-/* Seven apps in a grid of four: every tile has the same width and height, one line of subtitle. The radio stays a real
-   radio (arrow keys, screen readers); the border is the one sign of the selection. */
-.cn-choices {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.cn-choice {
-  grid-column: span 2;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 58px;
-  padding: 9px 14px;
-  border-radius: 14px;
-  background: var(--sheet-card);
-  border: 1px solid var(--line);
-  cursor: pointer;
-}
-/* Seven apps: four, then three centred under them. */
-.cn-choice:nth-of-type(5) {
-  grid-column: 2 / span 2;
-}
-.cn-choice:nth-of-type(6) {
-  grid-column: 4 / span 2;
-}
-.cn-choice:nth-of-type(7) {
-  grid-column: 6 / span 2;
-}
-.cn-choice input {
-  position: absolute;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.cn-choice:hover {
-  border-color: rgba(40, 32, 20, 0.3);
-}
-.cn-choice:has(input:checked) {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-.cn-choice:has(input:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.cn-choice-name {
-  font-size: var(--t-item);
-  font-weight: 600;
-}
-.cn-choice-sub {
-  font-size: var(--t-meta);
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-fieldset:disabled .cn-choice {
-  cursor: default;
-  opacity: 0.7;
 }
 
 .cn-form {
@@ -159,15 +73,6 @@ fieldset:disabled .cn-choice {
 .cn-form label {
   font-size: var(--t-meta);
   font-weight: 600;
-}
-.cn-input {
-  width: min(360px, 100%);
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--sheet-card);
-  font: inherit;
-  font-size: var(--t-item);
 }
 .cn-form .cn-quiet {
   margin: 4px 0 8px;
@@ -193,70 +98,15 @@ fieldset:disabled .cn-choice {
   background: var(--sheet-card);
   border: 1px solid var(--line);
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.cn-explain {
-  display: grid;
-  grid-template-columns: minmax(200px, 300px) 1fr;
-  gap: 20px;
-  align-items: center;
-  margin-top: 22px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: var(--sheet-card);
-  border: 1px solid var(--line);
-}
-.cn-explain p {
-  margin: 0;
-  font-size: var(--t-meta);
-  line-height: 1.5;
-  color: var(--muted);
-}
-.cn-diagram {
-  width: 100%;
-  height: auto;
-  color: var(--ink);
-}
-.cn-dot-out {
-  animation: cn-out 3.2s var(--ease) infinite;
-}
-.cn-dot-back {
-  animation: cn-back 3.2s var(--ease) infinite;
-}
-@keyframes cn-out {
-  0%, 10% { transform: translateX(0); opacity: 0; }
-  20% { opacity: 1; }
-  45%, 100% { transform: translateX(144px); opacity: 0; }
-}
-@keyframes cn-back {
-  0%, 50% { transform: translateX(0); opacity: 0; }
-  60% { opacity: 1; }
-  90%, 100% { transform: translateX(-144px); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cn-dot { animation: none; opacity: 0; }
-}
-
 @media (max-width: 639px) {
   .cn-sheet {
     padding: 4px 16px 26px;
-  }
-  .cn-choices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cn-choice,
-  .cn-choice:nth-of-type(n) {
-    grid-column: auto;
-  }
-  .cn-choice:nth-of-type(7) {
-    grid-column: 1 / -1;
-  }
-  .cn-explain {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -283,36 +133,6 @@ fieldset:disabled .cn-choice {
   display: flex;
   margin-top: 8px;
 }
-.cn-status {
-  margin-top: 24px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--sheet-card);
-  border: 1px solid var(--line);
-}
-.cn-status p {
-  margin: 0;
-}
-.cn-status [role="status"] .cn-quiet {
-  margin-top: 4px;
-}
-.cn-fold {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-.cn-fold > summary {
-  cursor: pointer;
-  font-size: var(--t-panel);
-  font-weight: 600;
-}
-.cn-fold > summary:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
-}
-.cn-fold[open] > summary {
-  margin-bottom: 12px;
-}
 .cn-fallback {
   margin-top: 16px;
   padding: 14px 16px;
@@ -325,8 +145,7 @@ fieldset:disabled .cn-choice {
   font-size: var(--t-item);
   font-weight: 600;
 }
-.cn-fallback .cn-form,
-.cn-dev .cn-form {
+.cn-fallback .cn-form, .cn-dev .cn-form {
   margin-top: 8px;
 }
 .cn-label {
@@ -334,23 +153,40 @@ fieldset:disabled .cn-choice {
   font-weight: 600;
 }
 
-.cn-watch {
-  margin: 0 0 10px;
+/* One grid from the left: four cards, then three. */
+.cn-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.cn-choice {
+  position: relative; display: grid; align-content: start; gap: 4px; min-height: 64px; padding: 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-form); background: var(--sheet-card); cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-spring), border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
-.cn-watch > summary {
-  cursor: pointer;
-  font-size: var(--t-item);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.cn-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cn-choice-name { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.cn-choice-sub { font-size: 14px; line-height: 1.3; color: var(--muted); }
+.cn-choice:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.cn-choice:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cn-choice:active { transform: scale(0.97); }
+@media (hover: hover) { .cn-choice:hover { border-color: var(--ink); } }
+
+.cn-swap { animation: cn-fade var(--dur-fade) var(--ease); }
+@keyframes cn-fade { from { opacity: 0; } }
+.cn-limit { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* The waiting row becomes the connected AI in place. */
+.cn-status {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; margin: 8px 0 16px; padding: 16px;
+  border: 1px solid var(--line); border-radius: var(--radius-form); background: var(--sheet-card); overflow-wrap: anywhere;
 }
-.cn-watch > summary:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.cn-watch video {
-  display: block;
-  width: 100%;
-  margin-top: 10px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-}
+.cn-status p { margin: 0; }
+.cn-status[data-on] { border-color: var(--ink); }
+.cn-mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px dashed var(--muted); border-radius: 50%; }
+.cn-status[data-on] .cn-mark { border: 0; background: var(--ink); color: var(--sheet-card); }
+.cn-waiting { align-self: center; font-size: 16px; color: var(--muted); }
+.cn-arrived { display: grid; gap: 8px; justify-items: start; animation: cn-fade var(--dur-open) var(--ease); }
+.cn-ok { font-size: 17px; font-weight: 600; text-wrap: balance; }
+.cn-fold { border-top: 1px solid var(--line); padding: 8px 0; }
+.cn-watch { margin-top: 8px; }
+.cn-watch video { width: 100%; margin-top: 8px; border-radius: var(--radius-control); }
+
+@media (max-width: 640px) { .cn-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .cn-choice, .cn-choice:active { transform: none; transition: none; } }

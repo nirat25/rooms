@@ -1,26 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { createTokenAction, type FormState } from "@/server/actions";
 import { VENDORS, type Vendor } from "@rooms/core";
 import { VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
+import { CopyButton as SharedCopyButton, SubmitButton } from "@/ui";
 import { Messages } from "./ActionForm";
-import { Field, buttonClass, inputClass, quietButtonClass } from "./ui";
+import { Field, inputClass } from "./ui";
 
+/** The shared copy button under the older `value` and `label` props that other screens pass. */
 export function CopyButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className={quietButtonClass}
-      onClick={async () => {
-        await navigator.clipboard.writeText(value);
-        setCopied(true);
-      }}
-    >
-      {copied ? "Copied" : label}
-    </button>
-  );
+  return <SharedCopyButton text={value} label={label} />;
 }
 
 export function TokenForm({ team }: { team: string }) {
@@ -29,7 +19,7 @@ export function TokenForm({ team }: { team: string }) {
   const config = created ? buildMcpConfig(created.vendor as Vendor, created.url, created.value) : null;
   return (
     <div className="space-y-6">
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} className="max-w-md space-y-4">
         <input type="hidden" name="team" value={team} />
         <div className="space-y-1">
           <label htmlFor="vendor" className="block text-sm font-medium">
@@ -46,26 +36,22 @@ export function TokenForm({ team }: { team: string }) {
         <Field label="Machine" name="machine" hint="For example sam-mbp. It shows next to what this AI posts." />
         <Field label="Label (optional)" name="label" required={false} />
         {!created ? <Messages state={state} /> : null}
-        <button type="submit" disabled={pending} className={buttonClass}>
-          {pending ? "Working…" : "Create token"}
-        </button>
+        <SubmitButton pending={pending}>Create token</SubmitButton>
       </form>
 
       {created && config ? (
-        <section aria-labelledby="new-token" className="space-y-3 rounded-md border border-stone-400 p-4 dark:border-stone-500">
-          <h3 id="new-token" className="font-semibold">
+        <section key={created.value} aria-labelledby="new-token" className="rc-arrive space-y-3 rounded-2xl border-2 border-[var(--ink)] bg-[var(--sheet-card)] p-4">
+          <h3 id="new-token" className="text-[17px] font-semibold">
             Your new token
           </h3>
           <p className="text-sm">Copy it now. It is shown only once and cannot be recovered.</p>
-          <p className="break-all rounded bg-stone-200 p-2 font-mono text-sm text-stone-900" data-testid="token-value">
+          <p className="break-all font-mono text-sm" data-testid="token-value">
             {created.value}
           </p>
           <CopyButton value={created.value} label="Copy token" />
-          <h4 className="pt-2 font-medium">Set up {VENDOR_LABELS[created.vendor as Vendor]}</h4>
+          <h4 className="pt-4 font-semibold">Set up {VENDOR_LABELS[created.vendor as Vendor]}</h4>
           <p className="text-sm text-muted">{config.where}</p>
-          <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-stone-200 p-2 font-mono text-sm text-stone-900">
-            {config.text}
-          </pre>
+          <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-xl border border-[var(--line)] p-3 font-mono text-sm">{config.text}</pre>
           <CopyButton value={config.text} label="Copy config" />
         </section>
       ) : null}

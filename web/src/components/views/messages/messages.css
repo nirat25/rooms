@@ -88,7 +88,7 @@
 }
 .mv-top time {
   flex: none;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -119,8 +119,8 @@
   border: 1px solid rgba(40, 32, 20, 0.18);
 }
 .mv .lg-search:focus-within {
-  box-shadow: 0 0 0 3px rgba(27, 25, 21, 0.08);
-  border-color: rgba(40, 32, 20, 0.34);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .mv-ag,
 .mv-to {
@@ -197,7 +197,7 @@
   padding: 3px 11px 3px 8px;
   border-radius: 999px;
   background: rgba(40, 32, 20, 0.06);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   text-decoration: none;
@@ -235,7 +235,7 @@
   border-radius: 999px;
   background: rgba(40, 32, 20, 0.06);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -280,11 +280,11 @@
   border-radius: 24px;
   background: #fff;
   border: 1px solid rgba(40, 32, 20, 0.2);
-  transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+  transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
 .mv-cbox:focus-within {
-  border-color: rgba(40, 32, 20, 0.1);
-  box-shadow: 0 0 0 4px rgba(27, 25, 21, 0.07);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .mv-cbox textarea {
   flex: 1;
@@ -298,7 +298,7 @@
   outline: 0;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.3;
 }
 .mv-cbox textarea::placeholder {
@@ -324,7 +324,7 @@
   font-family: var(--font-sans);
   font-size: 14.5px;
   font-weight: 600;
-  transition: background-color 160ms linear, color 160ms linear;
+  transition: background-color var(--dur-fade) linear, color var(--dur-fade) linear, transform var(--dur-press) var(--ease-spring);
 }
 .mv-post:not([aria-disabled]) {
   background: var(--ink);
@@ -340,7 +340,7 @@
 }
 .mv-hint {
   margin: 6px 4px 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .mv-hint-sr {
@@ -354,7 +354,7 @@
 }
 .mv-err {
   margin: 6px 4px 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink);
   font-weight: 600;
 }
@@ -383,4 +383,35 @@
   border: 1px solid rgba(40, 32, 20, 0.2);
   border-radius: 8px;
   background: #fff;
+}
+
+/* The row under the pointer or holding keyboard focus is marked without moving anything. */
+.mv-row:focus-within { background: rgba(40, 32, 20, 0.04); }
+@media (hover: hover) { .mv-row:not(.mv-sys):hover { background: rgba(40, 32, 20, 0.04); } }
+.mv-chip,
+.mv-more { transition: transform var(--dur-press) var(--ease-spring), background-color var(--dur-hover) var(--ease); }
+.mv-chip { min-height: 28px; box-shadow: inset 0 0 0 1px var(--line); }
+.mv-chip:active,
+.mv-more:active,
+.mv-post:not([aria-disabled]):active { transform: scale(0.97); }
+.mv-more { min-height: 32px; }
+
+/* A line of your own rises from the field, faint until the room has it. */
+.mv-out { animation: mv-rise var(--dur-open) var(--ease); }
+.mv-out .mv-rb > * { transition: opacity var(--dur-fade) linear; }
+.mv-out[data-state="sending"] .mv-body { opacity: 0.6; }
+.mv-state { flex: none; font-size: 14px; color: var(--muted); }
+.mv-out[data-state="failed"] .mv-state { color: var(--attn); font-weight: 600; }
+.mv-fail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; animation: mv-fade var(--dur-open) var(--ease); }
+.mv-fail p { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--attn); font-weight: 600; }
+.mv-below {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; white-space: nowrap;
+  background: var(--sheet-card); animation: mv-fade var(--dur-open) var(--ease);
+}
+@keyframes mv-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes mv-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mv-out { animation-name: mv-fade; }
+  .mv-chip, .mv-more, .mv-post,
+  .mv-chip:active, .mv-more:active, .mv-post:not([aria-disabled]):active { transform: none; transition: none; }
 }

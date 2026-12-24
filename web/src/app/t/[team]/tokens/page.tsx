@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TokenForm } from "@/components/TokenForm";
-import { Page, Section, linkClass, quietButtonClass } from "@/components/ui";
+import { Page, Section, linkClass } from "@/components/ui";
 import { VENDOR_LABELS, agentMeta, agentName, shortDate } from "@/lib/mcp-config";
 import { loadTeamAccess } from "@/server/access";
 import { revokeTokenAction } from "@/server/actions";
+import { ConfirmStep } from "@/ui";
 
 export default async function TokensPage({ params }: { params: Promise<{ team: string }> }) {
   const { team: teamSlug } = await params;
@@ -30,9 +31,9 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
 
       <Section title="Connected apps">
         {agents.length === 0 ? (
-          <p className="text-muted">Nothing connected yet.</p>
+          <p className="text-muted">Nothing connected yet. Connect an AI and it appears here.</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-[var(--line)]">
             {agents.map((a) => {
               const m = agentMeta(a);
               const name = agentName(a);
@@ -42,21 +43,30 @@ export default async function TokensPage({ params }: { params: Promise<{ team: s
               const lead = m.source === "token" && name !== plain ? `${plain} · ` : "";
               const state = lead + (a.revokedAt
                 ? `disconnected ${shortDate(a.revokedAt)}`
-                : `${m.source === "oauth" ? "connected" : "created"}${when ? ` ${when}` : ""} · ${m.lastUsedAt ? "Used" : "Not used yet"}`);
+                : `${m.source === "oauth" ? "connected" : "created"}${when ? ` ${when}` : ""} · ${m.lastUsedAt ? `Used ${shortDate(m.lastUsedAt)}` : "Not used yet"}`);
               return (
-                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 pb-3 dark:border-stone-700">
-                  <div>
-                    <p className="font-medium">{name}</p>
+                <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-3">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className={`text-[17px] font-semibold ${a.revokedAt ? "text-muted" : ""}`}>{name}</p>
                     <p className="text-sm text-muted">{state}</p>
                   </div>
                   {a.revokedAt ? null : (
-                    <form action={revokeTokenAction}>
+                    // Open, the question takes the whole row under the name.
+                    <ConfirmStep
+                      className="has-[[aria-expanded=true]]:col-span-2"
+                      label={
+                        <>
+                          Disconnect<span className="rc-sr"> {name}</span>
+                        </>
+                      }
+                      title={`Disconnect ${name}?`}
+                      detail="It can no longer read or post. What it already posted stays."
+                      confirmLabel="Disconnect this AI"
+                      action={revokeTokenAction}
+                    >
                       <input type="hidden" name="team" value={team.slug} />
                       <input type="hidden" name="agentId" value={a.id} />
-                      <button type="submit" className={quietButtonClass} aria-label={`Disconnect ${name}`}>
-                        Disconnect
-                      </button>
-                    </form>
+                    </ConfirmStep>
                   )}
                 </li>
               );

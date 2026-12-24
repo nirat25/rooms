@@ -4,13 +4,12 @@ import "../shell/shell.css";
 import "./connect.css";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { GlassButton, Panel } from "@/ui";
+import { Check, CopyButton, Panel, SubmitButton } from "@/ui";
 import type { FormState } from "@/server/actions";
 import type { BriefResponse, ConnectionStatus } from "@/app/t/[team]/connect/status";
 import { CONNECT_APPS, VENDOR_LABELS, buildMcpConfig } from "@/lib/mcp-config";
 import { buildAgentRules } from "@/lib/agent-instructions";
 import { VENDORS, type Vendor } from "@rooms/core";
-import { Explainer } from "./Explainer";
 import { CONNECT_VIDEO } from "@/lib/help-videos";
 
 export interface RoomChoice {
@@ -23,33 +22,13 @@ type FormAction = (prev: FormState, fd: FormData) => Promise<FormState>;
 const POLL_MS = 3000;
 const POLL_LIMIT_MS = 10 * 60 * 1000;
 
-/** One quiet outline button that sits inside the field it copies from. */
-function CopyButton({ value, label, idle = "Copy" }: { value: string; label: string; idle?: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className="rm-act cn-copy"
-      aria-label={label}
-      onClick={() => {
-        void navigator.clipboard.writeText(value).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        });
-      }}
-    >
-      {copied ? "Copied" : idle}
-    </button>
-  );
-}
-
 function RoomSelect({ id, rooms, value, onChange }: { id: string; rooms: RoomChoice[]; value: string; onChange: (v: string) => void }) {
   return (
     <>
       <label htmlFor={id} className="cn-label">
         Room
       </label>
-      <select id={id} className="cn-input" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className="rc-input" value={value} onChange={(e) => onChange(e.target.value)}>
         {rooms.map((r) => (
           <option key={r.slug} value={r.slug}>
             {r.name}
@@ -76,7 +55,7 @@ function ReadLinkFallback({ team, rooms, action }: { team: string; rooms: RoomCh
           <code className="cn-code" data-testid="read-link-url">
             {state.readLinkUrl}
           </code>
-          <CopyButton value={state.readLinkUrl} label="Copy room link" />
+          <CopyButton className="cn-copy" text={state.readLinkUrl} aria-label="Copy room link" />
         </div>
       ) : (
         <form action={formAction} className="cn-form">
@@ -88,9 +67,9 @@ function ReadLinkFallback({ team, rooms, action }: { team: string; rooms: RoomCh
               {state.error}
             </p>
           ) : null}
-          <GlassButton type="submit" variant="secondary" disabled={pending}>
-            {pending ? "Working" : "Create room link"}
-          </GlassButton>
+          <SubmitButton tone="quiet" pending={pending}>
+            Create room link
+          </SubmitButton>
         </form>
       )}
     </div>
@@ -108,9 +87,10 @@ function BriefFallback({ team, rooms, action }: { team: string; rooms: RoomChoic
       <p className="cn-quiet">Paste the brief into any chat with your AI. Then paste your AI&apos;s answer into the room&apos;s Messages yourself.</p>
       <div className="cn-form">
         <RoomSelect id="cn-brief-room" rooms={rooms} value={room} onChange={(v) => { setRoom(v); setState({}); }} />
-        <GlassButton
-          variant="secondary"
-          disabled={busy}
+        <SubmitButton
+          type="button"
+          tone="quiet"
+          pending={busy}
           onClick={() => {
             setBusy(true);
             void action(team, room)
@@ -124,8 +104,8 @@ function BriefFallback({ team, rooms, action }: { team: string; rooms: RoomChoic
               .finally(() => setBusy(false));
           }}
         >
-          {busy ? "Working" : "Copy room brief"}
-        </GlassButton>
+          Copy room brief
+        </SubmitButton>
         {state.copied ? (
           <p role="status" className="cn-ok" data-testid="brief-copied">
             Brief copied.
@@ -150,7 +130,7 @@ function RulesFold({ teamName, rooms }: { teamName: string; rooms: RoomChoice[] 
     ...(selected ? { roomSlug: selected.slug, roomName: selected.name } : {}),
   });
   return (
-    <details className="cn-fold" data-testid="rules-fold">
+    <details className="rc-disclosure cn-fold" data-testid="rules-fold">
       <summary>Give your AI team rules (optional)</summary>
       <p className="cn-quiet">
         Your AI receives these rules automatically when it connects. Copy them into CLAUDE.md, AGENTS.md, .cursorrules, or Claude and ChatGPT Project
@@ -161,7 +141,7 @@ function RulesFold({ teamName, rooms }: { teamName: string; rooms: RoomChoice[] 
           <label htmlFor="cn-rules-room" className="cn-label">
             Room focus
           </label>
-          <select id="cn-rules-room" className="cn-input" value={roomSlug} onChange={(e) => setRoomSlug(e.target.value)}>
+          <select id="cn-rules-room" className="rc-input" value={roomSlug} onChange={(e) => setRoomSlug(e.target.value)}>
             <option value="">All rooms in {teamName}</option>
             {rooms.map((r) => (
               <option key={r.slug} value={r.slug}>
@@ -175,7 +155,7 @@ function RulesFold({ teamName, rooms }: { teamName: string; rooms: RoomChoice[] 
         <pre className="cn-code" data-testid="agent-rules">
           {rules}
         </pre>
-        <CopyButton value={rules} label="Copy AI rules" />
+        <CopyButton className="cn-copy" text={rules} aria-label="Copy AI rules" />
       </div>
     </details>
   );
@@ -201,7 +181,7 @@ function DeveloperPath({ team, teamName, action }: { team: string; teamName: str
             <code className="cn-code" data-testid="token-value">
               {created.value}
             </code>
-            <CopyButton value={created.value} label="Copy token" />
+            <CopyButton className="cn-copy" text={created.value} aria-label="Copy token" />
           </div>
           {config.limit ? (
             <p className="cn-limit" role="note">
@@ -213,7 +193,7 @@ function DeveloperPath({ team, teamName, action }: { team: string; teamName: str
             <pre className="cn-code" data-testid="config-text">
               {config.text}
             </pre>
-            <CopyButton value={config.text} label="Copy setup" />
+            <CopyButton className="cn-copy" text={config.text} aria-label="Copy setup" />
           </div>
         </>
       ) : (
@@ -222,7 +202,7 @@ function DeveloperPath({ team, teamName, action }: { team: string; teamName: str
           <label htmlFor="cn-dev-vendor" className="cn-label">
             AI
           </label>
-          <select id="cn-dev-vendor" name="vendor" className="cn-input" value={vendor} onChange={(e) => setVendor(e.target.value as Vendor)}>
+          <select id="cn-dev-vendor" name="vendor" className="rc-input" value={vendor} onChange={(e) => setVendor(e.target.value as Vendor)}>
             {VENDORS.map((v) => (
               <option key={v} value={v}>
                 {VENDOR_LABELS[v]}
@@ -232,16 +212,14 @@ function DeveloperPath({ team, teamName, action }: { team: string; teamName: str
           <label htmlFor="cn-machine" className="cn-label">
             Machine name
           </label>
-          <input id="cn-machine" name="machine" required maxLength={100} autoComplete="off" placeholder="Maya's MacBook" className="cn-input" />
+          <input id="cn-machine" name="machine" required maxLength={100} autoComplete="off" placeholder="Maya's MacBook" className="rc-input" />
           <p className="cn-quiet">It shows next to what this AI posts.</p>
           {state.error ? (
             <p role="alert" className="cn-error">
               {state.error}
             </p>
           ) : null}
-          <GlassButton type="submit" variant="primary" disabled={pending}>
-            {pending ? "Working" : "Create a token"}
-          </GlassButton>
+          <SubmitButton pending={pending}>Create a token</SubmitButton>
         </form>
       )}
     </div>
@@ -271,6 +249,8 @@ export function ConnectFlow({
 }) {
   const [vendor, setVendor] = useState<Vendor>("claude");
   const [connected, setConnected] = useState<ConnectionStatus | null>(null);
+  // Step 3 fades only when the reader picks another app, never on first load.
+  const [picked, setPicked] = useState(false);
   const app = CONNECT_APPS.find((c) => c.vendor === vendor)!;
   const steps = app.steps(address);
   const clip = CONNECT_VIDEO;
@@ -333,7 +313,10 @@ export function ConnectFlow({
           }
         >
         <article className="cn-sheet" aria-label="Connect your AI">
-          <p className="cn-lede">Your AI reads what the room needs and posts back, signed with your name.</p>
+          <p className="cn-lede">
+            Your AI reads what the room needs and posts back, signed with your name. It sees only the rooms you are in. You can disconnect it at any
+            time.
+          </p>
 
           <section className="cn-step" aria-labelledby="cn-s1">
             <h2 id="cn-s1">
@@ -343,7 +326,7 @@ export function ConnectFlow({
               <code className="cn-code" data-testid="address">
                 {address}
               </code>
-              <CopyButton value={address} label="Copy address" />
+              <CopyButton className="cn-copy" text={address} aria-label="Copy address" />
             </div>
           </section>
 
@@ -355,7 +338,11 @@ export function ConnectFlow({
               <legend className="cn-sr">Your app</legend>
               {CONNECT_APPS.map((c) => (
                 <label key={c.vendor} className="cn-choice">
-                  <input type="radio" name="ai" value={c.vendor} checked={vendor === c.vendor} onChange={() => setVendor(c.vendor)} />
+                  <input type="radio" name="ai" value={c.vendor} checked={vendor === c.vendor} onChange={() => {
+                      setVendor(c.vendor);
+                      setPicked(true);
+                    }}
+                  />
                   <span className="cn-choice-name">{c.name}</span>
                   <span className="cn-choice-sub">{c.sub}</span>
                 </label>
@@ -367,6 +354,7 @@ export function ConnectFlow({
             <h2 id="cn-s3">
               <span className="cn-num">3</span> Add it to {app.name}
             </h2>
+            <div key={vendor} className={picked ? "cn-swap" : undefined}>
             <ol className="cn-steps" data-testid="app-steps">
               {steps.map((s, i) => (
                 <li key={i}>
@@ -374,7 +362,7 @@ export function ConnectFlow({
                   {s.code ? (
                     <span className="cn-code-row">
                       <pre className="cn-code">{s.code}</pre>
-                      <CopyButton value={s.code} label={`Copy step ${i + 1}`} />
+                      <CopyButton className="cn-copy" text={s.code} aria-label={`Copy step ${i + 1}`} />
                     </span>
                   ) : null}
                 </li>
@@ -384,42 +372,43 @@ export function ConnectFlow({
               {app.limit}
             </p>
             {clip ? (
-              <details className="cn-watch" key={clip.id}>
+              <details className="rc-disclosure cn-watch" key={clip.id}>
                 <summary>Watch how ({clip.seconds} s)</summary>
                 <video controls muted playsInline preload="none" poster={`/help/${clip.id}.jpg`} src={`/help/${clip.id}.mp4`} aria-label={clip.title} />
               </details>
             ) : null}
+            </div>
           </section>
 
-          <section className="cn-status" aria-label="Connection check">
+          {/* The tick stays mounted so it draws when the waiting row becomes the connected AI. */}
+          <section className="cn-status" aria-label="Connection check" data-on={connected ? true : undefined}>
+            <span className="cn-mark" aria-hidden="true">
+              <Check on={!!connected} size={20} />
+            </span>
             {connected ? (
-              <div role="status" data-testid="connected">
-                <p className="cn-ok">Connected ✓ {connected.who} can now read and post in your rooms.</p>
-                <p className="cn-quiet">Try it: ask your AI &ldquo;What is waiting for me in Rooms?&rdquo;</p>
-                <div className="cn-code-row">
-                  <span className="cn-quiet">Want your AI to check Rooms on its own in every session?</span>
-                  <CopyButton
-                    value={buildAgentRules({
-                      teamName,
-                      ...(rooms[0] ? { roomSlug: rooms[0].slug, roomName: rooms[0].name } : {}),
-                    })}
-                    label="Copy team rules"
-                    idle="Copy team rules for your AI"
-                  />
-                </div>
+              <div role="status" data-testid="connected" className="cn-arrived">
+                <p className="cn-ok">Connected. {connected.who} can now read and post in your rooms.</p>
+                <p>Try it: ask your AI &ldquo;What is waiting for me in Rooms?&rdquo;</p>
+                <p className="cn-quiet">Want your AI to check Rooms on its own in every session?</p>
+                <CopyButton
+                  text={buildAgentRules({
+                    teamName,
+                    ...(rooms[0] ? { roomSlug: rooms[0].slug, roomName: rooms[0].name } : {}),
+                  })}
+                  aria-label="Copy team rules"
+                  label="Copy team rules for your AI"
+                />
               </div>
             ) : (
-              <p className="cn-quiet" role="status">
+              <p className="cn-waiting" role="status">
                 This page watches for your AI and says Connected when it arrives.
               </p>
             )}
           </section>
 
-          <Explainer />
-
           <RulesFold teamName={teamName} rooms={rooms} />
 
-          <details className="cn-fold" data-testid="fallbacks">
+          <details className="rc-disclosure cn-fold" data-testid="fallbacks">
             <summary>If your app has no connectors</summary>
             {rooms.length === 0 ? (
               <p className="cn-quiet">You are in no room that allows AIs yet. Create a room in the hallway, then come back.</p>
@@ -431,7 +420,7 @@ export function ConnectFlow({
             )}
           </details>
 
-          <details className="cn-fold" data-testid="dev-fold">
+          <details className="rc-disclosure cn-fold" data-testid="dev-fold">
             <summary>For developers</summary>
             <DeveloperPath team={team} teamName={teamName} action={createAction} />
           </details>
