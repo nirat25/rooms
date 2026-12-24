@@ -2,59 +2,51 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { MIN_DELAY_MS, nextDelay, wakeDelay } from "@/lib/refresh-schedule";
 
 export interface AutoRefreshProps {
   team: string;
   room: string;
   initialRev: string;
-  minMs?: number;
-  maxMs?: number;
-  idleAfterMs?: number;
 }
 
-const DEFAULT_MIN_MS = 5_000;
-const DEFAULT_MAX_MS = 60_000;
-const DEFAULT_IDLE_AFTER_MS = 300_000;
-const WAKE_THROTTLE_MS = 1_500;
-
-/** Exponential backoff clamped between `minMs` and `maxMs`. */
-export function nextPollDelay(currentMs: number, minMs: number, maxMs: number): number {
-  return Math.min(maxMs, Math.max(minMs, Math.round(currentMs * 2)));
-}
+/** A request that has not answered by now is dropped, so it cannot stall polling. */
+const REQUEST_TIMEOUT_MS = 15_000;
+const ACTIVITY_EVENTS = ["pointerdown", "keydown", "scroll"] as const;
+// Capture, because scrolling an inner pane does not bubble to the window.
+const ACTIVITY_OPTIONS = { capture: true, passive: true } as const;
 
 /**
- * Polls `/api/rooms/rev` with `If-None-Match` and triggers `router.refresh()` only
- * when the room revision changes. Backs off up to `maxMs` when quiet, pauses after
- * `idleAfterMs` without user activity, and wakes immediately on focus/visibility/online.
+ * Polls `/api/rooms/rev` with `If-None-Match` and triggers `router.refresh()` when the
+ * room revision changes, or once when the room is no longer readable (401/404).
+ * Timing lives in `@/lib/refresh-schedule`. Hidden tabs do not poll.
  */
-export function AutoRefresh({
-  team,
-  room,
-  initialRev,
-  minMs = DEFAULT_MIN_MS,
-  maxMs = DEFAULT_MAX_MS,
-  idleAfterMs = DEFAULT_IDLE_AFTER_MS,
-}: AutoRefreshProps) {
+export function AutoRefresh({ team, room, initialRev }: AutoRefreshProps) {
   const router = useRouter();
   const lastRevRef = useRef(initialRev);
-  const delayRef = useRef(minMs);
+  const delayRef = useRef(MIN_DELAY_MS);
 
   // Sync the rendered revision only when the server render actually delivers it,
   // so an aborted or failed router.refresh() retries on the next tick.
   useEffect(() => {
     lastRevRef.current = initialRev;
-    delayRef.current = minMs;
-  }, [initialRev, minMs]);
+    delayRef.current = MIN_DELAY_MS;
+  }, [initialRev]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let dueAt = 0;
     let controller: AbortController | null = null;
+    let requestTimeout: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
-    let idlePaused = false;
+    let active = false;
     let lastActivity = Date.now();
-    let lastCheck = 0;
+    // The server render counts as the first check.
+    let lastCheck = Date.now();
 
-    delayRef.current = minMs;
+    delayRef.current = MIN_DELAY_MS;
+
+    const hidden = () => document.visibilityState !== "visible";
 
     const clearTimer = () => {
       if (timer !== null) {
@@ -64,131 +56,112 @@ export function AutoRefresh({
     };
 
     const abortInFlight = () => {
-      if (controller) {
-        controller.abort();
-        controller = null;
-      }
+      if (requestTimeout !== null) clearTimeout(requestTimeout);
+      controller?.abort();
+      controller = null;
     };
 
     const schedule = (ms: number) => {
       clearTimer();
-      if (stopped || idlePaused || document.visibilityState !== "visible") return;
+      dueAt = Date.now() + ms;
       timer = setTimeout(() => {
+        timer = null;
         void check();
       }, ms);
     };
 
     const check = async () => {
       clearTimer();
-      if (stopped || document.visibilityState !== "visible") return;
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      if (stopped || controller || hidden() || navigator.onLine === false) return;
 
-      const now = Date.now();
-      if (now - lastActivity >= idleAfterMs) {
-        idlePaused = true;
-        return;
-      }
-
-      lastCheck = now;
-      abortInFlight();
+      lastCheck = Date.now();
+      const woken = active;
+      active = false;
       const ac = new AbortController();
       controller = ac;
+      requestTimeout = setTimeout(() => ac.abort(), REQUEST_TIMEOUT_MS);
 
       const url = `/api/rooms/rev?team=${encodeURIComponent(team)}&room=${encodeURIComponent(room)}`;
+      let changed = false;
+      let gone = false;
       try {
         const res = await fetch(url, {
           cache: "no-store",
           headers: { "if-none-match": `W/"${lastRevRef.current}"` },
           signal: ac.signal,
         });
-        if (ac.signal.aborted || stopped) return;
-
-        if (res.status === 401 || res.status === 404) {
-          stopped = true;
-          clearTimer();
-          return;
-        }
-
-        // fetch() sets res.ok === false for 304 Not Modified; handle 304 first.
-        if (res.status === 304) {
-          delayRef.current = nextPollDelay(delayRef.current, minMs, maxMs);
-          schedule(delayRef.current);
-          return;
-        }
-
+        gone = res.status === 401 || res.status === 404;
+        // res.ok is false for 304 Not Modified, which means unchanged.
         if (res.ok) {
           const body = (await res.json()) as { rev?: unknown };
-          if (typeof body.rev === "string" && body.rev !== lastRevRef.current) {
-            delayRef.current = minMs;
-            router.refresh();
-            schedule(minMs);
-            return;
-          }
+          changed = typeof body.rev === "string" && body.rev !== lastRevRef.current;
         }
-
-        delayRef.current = nextPollDelay(delayRef.current, minMs, maxMs);
-        schedule(delayRef.current);
-      } catch (err) {
-        if ((err as { name?: string } | null)?.name === "AbortError" || stopped) return;
-        delayRef.current = nextPollDelay(delayRef.current, minMs, maxMs);
-        schedule(delayRef.current);
-      } finally {
-        if (controller === ac) controller = null;
+      } catch {
+        // Network error or timeout: back off like an unchanged check.
       }
+      // Hidden or unmounted while waiting: this answer is no longer wanted.
+      if (controller !== ac) return;
+      abortInFlight();
+
+      if (gone) {
+        // Signed out or removed: let the server redirect or show "not found".
+        stopped = true;
+        router.refresh();
+        return;
+      }
+      if (changed) router.refresh();
+
+      const next = nextDelay({
+        lastMs: delayRef.current,
+        changed,
+        activity: woken || active,
+        hidden: hidden(),
+        quietMs: Date.now() - lastActivity,
+      });
+      if (next === null) return;
+      delayRef.current = next;
+      schedule(next);
     };
 
+    /** The person did something: go back to the fastest step and check now. */
     const wake = () => {
-      if (stopped || document.visibilityState !== "visible") return;
-      lastActivity = Date.now();
-      idlePaused = false;
-      delayRef.current = minMs;
-      const sinceLast = Date.now() - lastCheck;
-      if (sinceLast >= WAKE_THROTTLE_MS) {
-        void check();
-      } else {
-        schedule(Math.max(minMs, WAKE_THROTTLE_MS - sinceLast));
-      }
+      if (stopped || hidden()) return;
+      const now = Date.now();
+      lastActivity = now;
+      active = true;
+      delayRef.current = MIN_DELAY_MS;
+      if (controller) return; // The request in flight is the immediate check.
+      const wait = wakeDelay(now, lastCheck);
+      if (wait === 0) void check();
+      else if (timer === null || dueAt > now + wait) schedule(wait);
     };
 
     const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        wake();
-      } else {
+      if (hidden()) {
         clearTimer();
         abortInFlight();
-      }
-    };
-
-    const onFocus = () => wake();
-    const onOnline = () => wake();
-    const onActivity = () => {
-      lastActivity = Date.now();
-      if (idlePaused && document.visibilityState === "visible" && !stopped) {
+      } else {
         wake();
       }
     };
 
-    if (document.visibilityState === "visible") schedule(minMs);
+    if (!hidden()) schedule(MIN_DELAY_MS);
 
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("online", onOnline);
-    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"] as const) {
-      window.addEventListener(ev, onActivity, { passive: true });
-    }
+    window.addEventListener("focus", wake);
+    window.addEventListener("online", wake);
+    for (const ev of ACTIVITY_EVENTS) window.addEventListener(ev, wake, ACTIVITY_OPTIONS);
 
     return () => {
       stopped = true;
       clearTimer();
       abortInFlight();
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("online", onOnline);
-      for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"] as const) {
-        window.removeEventListener(ev, onActivity);
-      }
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
+      for (const ev of ACTIVITY_EVENTS) window.removeEventListener(ev, wake, ACTIVITY_OPTIONS);
     };
-  }, [team, room, minMs, maxMs, idleAfterMs, router]);
+  }, [team, room, router]);
 
   return null;
 }

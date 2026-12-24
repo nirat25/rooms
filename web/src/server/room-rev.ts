@@ -40,9 +40,10 @@ export async function computeRoomRev(
   if (!(await authorizeRoom(store, { type: "person", personId: viewer.id }, room.id, "read")).ok) return null;
 
   const peopleOnly = isPeopleOnly(room);
-  const [events, roomMembers, roomReadLinks, teamAgents, logRes] = await Promise.all([
+  const [events, roomMembers, teamMembers, roomReadLinks, teamAgents, logRes] = await Promise.all([
     store.timeline({ roomId: room.id, order: "desc", limit: 1 }),
     store.listRoomMembers(room.id),
+    store.listMemberships({ teamId: team.id }),
     store.listReadLinks(room.id),
     store.listAgents({ teamId: team.id }),
     peopleOnly ? decisionLog(store, { type: "person", personId: viewer.id }) : Promise.resolve(null),
@@ -50,6 +51,7 @@ export async function computeRoomRev(
 
   const latestSeq = events[0]?.seq ?? 0;
   const members = roomMembers.map((m) => m.personId).sort();
+  const teammates = teamMembers.map((m) => m.personId).sort();
   const readLinks = roomReadLinks.map((l) => `${l.id}:${l.revokedAt ?? ""}`).sort();
   const agents = teamAgents
     .filter((a) => !a.revokedAt)
@@ -66,6 +68,7 @@ export async function computeRoomRev(
     seq: latestSeq,
     room: [room.name, room.icon ?? "", room.plate ?? "", peopleOnly, room.archivedAt ?? ""],
     members,
+    teammates,
     readLinks,
     agents,
     ...(log !== undefined ? { log } : {}),

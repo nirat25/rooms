@@ -36,11 +36,13 @@ export async function loadMessages(teamSlug: string, roomSlug: string, query: Me
 export async function loadRoomPage(teamSlug: string, roomSlug: string): Promise<RoomPageData | null> {
   const person = await requirePerson();
   const store = await getStore();
-  const [shell, views, rev] = await Promise.all([
+  // Read the revision first: a write that lands while the views load then differs from it, so the page refreshes again.
+  const rev = await computeRoomRev(store, teamSlug, roomSlug, person);
+  if (!rev) return null;
+  const [shell, views] = await Promise.all([
     buildRoomShell(store, teamSlug, roomSlug, person),
     buildRoomViews(store, teamSlug, roomSlug, person),
-    computeRoomRev(store, teamSlug, roomSlug, person),
   ]);
-  if (!shell || !views || !rev) return null;
+  if (!shell || !views) return null;
   return { shell, decisions: views.decisions, tasks: views.tasks, messages: views.messages, rev };
 }

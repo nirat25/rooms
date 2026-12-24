@@ -9,7 +9,6 @@ import {
   setPeopleOnly,
 } from "@rooms/core";
 import { seed } from "@rooms/core/testing/fixtures";
-import { nextPollDelay } from "@/components/AutoRefresh";
 import { computeRoomRev, etagFor, etagMatches } from "./room-rev";
 import { buildDecisions, buildMessages, buildRoomViews, buildTasks } from "./views-build";
 
@@ -25,21 +24,6 @@ describe("etagFor / etagMatches", () => {
     expect(etagMatches('W/"r1-11-abc123"', rev)).toBe(false);
     expect(etagMatches(null, rev)).toBe(false);
     expect(etagMatches("", rev)).toBe(false);
-  });
-});
-
-describe("nextPollDelay", () => {
-  it("doubles up to maxMs and clamps to [minMs, maxMs]", () => {
-    const min = 5_000;
-    const max = 60_000;
-    let d = min;
-    const seq: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      d = nextPollDelay(d, min, max);
-      seq.push(d);
-    }
-    expect(seq).toEqual([10_000, 20_000, 40_000, 60_000, 60_000, 60_000]);
-    expect(nextPollDelay(500, min, max)).toBe(min);
   });
 });
 
@@ -110,6 +94,12 @@ describe("computeRoomRev", () => {
     const rev6 = await computeRoomRev(store, "acme", "launch", s.sam);
     expect(rev6).not.toBe(rev5);
 
+    // A new teammate, not yet in the room, joins the "Add" list
+    await store.putPerson({ id: "person_new", name: "Noa", email: "noa@example.com" });
+    await store.putMembership({ teamId: s.team.id, personId: "person_new", role: "member" });
+    const revTeam = await computeRoomRev(store, "acme", "launch", s.sam);
+    expect(revTeam).not.toBe(rev6);
+
     // 5. Read link added and revoked
     const { readLink } = await createReadLink({
       roomId: s.launch.id,
@@ -118,7 +108,7 @@ describe("computeRoomRev", () => {
     });
     await store.putReadLink(readLink);
     const rev7 = await computeRoomRev(store, "acme", "launch", s.sam);
-    expect(rev7).not.toBe(rev6);
+    expect(rev7).not.toBe(revTeam);
 
     await store.putReadLink(revokeReadLink(readLink, "2026-12-08T10:11:00.000Z"));
     const rev8 = await computeRoomRev(store, "acme", "launch", s.sam);
@@ -147,7 +137,7 @@ describe("computeRoomRev", () => {
 
     const leads = { id: "room_leads", teamId: s.team.id, name: "Leads", slug: "leads" };
     await store.putRoom(leads);
-    const po = await setPeopleOnly(store, leads.id, true);
+    const po = await setPeopleOnly(store, leads.id, true, "2026-12-08T10:13:00.000Z");
     expect(po.ok).toBe(true);
     await store.addRoomMember({ roomId: leads.id, personId: s.sam.id });
     const leadsRev0 = await computeRoomRev(store, "acme", "leads", s.sam);
