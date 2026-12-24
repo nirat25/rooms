@@ -43,3 +43,7 @@ Local preview: put `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL` in `web/.de
 - Next.js 16.2.9 has critical `npm audit` advisories (also on Vercel today). Upgrade to 16.5.2+, then the adapter.
 - SQLite and the memory store do not run on Workers.
 - The demo seed (`web/src/server/demo.ts`) shares one promise across requests; a cancelled first request could stall it (public site only).
+- The daily chat note has no scheduler on Workers: the `crons` entry in `web/vercel.json` is Vercel only.
+  Any scheduler works if it calls `GET /api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`.
+  A Cloudflare Cron Trigger needs a custom worker entry, which this repo does not have.
+  Posts on a decided or reopened decision need no scheduler.

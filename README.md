@@ -35,6 +35,13 @@ Who can sign up (set these in your shell or a `.env` file next to `docker-compos
 
 Team owners invite people from the team menu: Rooms gives a link, shown once, that you send them yourself. An invite link works even when sign-up is limited.
 
+Team chat posts (optional; a room member saves the webhook address in the room's people panel):
+
+| Setting | What it does |
+|---|---|
+| `CRON_SECRET` | Secret for the daily note: a scheduler calls `/api/cron/daily` with `Authorization: Bearer <secret>`. Empty: no daily note. |
+| `ROOMS_WEBHOOK_HOSTS` | Comma list of extra webhook hosts, beyond Slack, Discord, Microsoft Teams and Google Chat. |
+
 Settings, domains and more: `/docs/self-host` in the running app.
 
 ## Connect your AI

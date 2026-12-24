@@ -1,4 +1,5 @@
 import { MemoryStore, type Store } from "@rooms/core";
+import { withNotifications } from "./notify";
 
 /**
  * The one Store for this process. Kept on globalThis because the Next dev
@@ -76,7 +77,7 @@ async function getWorkersStore(): Promise<Store> {
   if (!store) {
     const url = (env as { HYPERDRIVE?: { connectionString: string } }).HYPERDRIVE?.connectionString ?? process.env.DATABASE_URL;
     if (!url) throw new Error("No database configured: add a HYPERDRIVE binding or set DATABASE_URL (Postgres).");
-    store = createWorkersStore(url).catch((e) => {
+    store = createWorkersStore(url).then(withNotifications).catch((e) => {
       perRequest.delete(ctx);
       throw e;
     });
@@ -88,7 +89,7 @@ async function getWorkersStore(): Promise<Store> {
 export function getStore(): Promise<Store> {
   if (globalThis.navigator?.userAgent === "Cloudflare-Workers") return getWorkersStore();
   if (!g.__roomsStore) {
-    const p = createStore().catch((e) => {
+    const p = createStore().then(withNotifications).catch((e) => {
       // Never keep a rejected promise: the next call must try again.
       if (g.__roomsStore === p) delete g.__roomsStore;
       throw e;

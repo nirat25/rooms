@@ -10,6 +10,7 @@ import { quietButtonClass, inputClass } from "@/components/ui";
 import type { FormState } from "@/server/actions";
 import type { RoomShell as RoomShellData, ViewKey } from "@/lib/shell-api";
 import { FocusTrap } from "./focus-trap";
+import { RoomWebhook } from "./RoomWebhook";
 import { RoomsGlyph } from "@/ui/glyphs";
 import { ChevronDownGlyph, LockGlyph } from "./glyphs";
 
@@ -232,6 +233,8 @@ function PeopleSheet({
       ) : (
         <p className="rs-quiet">Everyone in the team is in this room.</p>
       )}
+
+      <RoomWebhook team={team.slug} room={room.slug} />
 
       {room.canManage ? (
         <>
