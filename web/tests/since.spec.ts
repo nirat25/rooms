@@ -58,6 +58,14 @@ test("since you were last here: private, stays until Seen, never past the newest
   await commands.claimTask(ctx, task.id, author);
   await commands.completeTask(ctx, task.id, author);
   await post({ kind: "message", body: "Pricing is in, have a look.", to: { personId: a.id } });
+  // Avery's own newer finished tasks (not news to Avery) push Blake's behind "Show all".
+  const own: Author = { personId: a.id, agentId: null };
+  for (let i = 1; i <= 3; i++) {
+    const r = await commands.postItem(ctx, room.id, own, { kind: "task", title: `Older chore ${i}` });
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    await commands.claimTask(ctx, r.value.item.id, own);
+    await commands.completeTask(ctx, r.value.item.id, own);
+  }
 
   await page.goto(path);
   await openSheet(page);
@@ -96,12 +104,33 @@ test("since you were last here: private, stays until Seen, never past the newest
   await (await openSheet(page)).getByRole("link", { name: /Write the pricing page/ }).first().click();
   await expect(page).toHaveURL(/view=tasks/);
   await expect(page.locator(`[data-item-ref="${itemRef(task)}"][data-arrived]`)).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Show fewer" })).toBeVisible();
   await page.waitForTimeout(500); // let the motion settle for the picture
   await page.screenshot({ path: `${shots}/arrived-1440.png` });
   await expect(page.locator("[data-arrived]")).toHaveCount(0);
-  await (await openSheet(page)).getByRole("link", { name: /How do we price/ }).first().click();
-  await expect(page).toHaveURL(new RegExp(`view=decisions&d=${itemRef(decision)}`));
+  // A half-written decision steps aside for the one asked for, and is kept.
+  await page.getByRole("radio", { name: /^Decisions/ }).click();
+  await page.getByRole("button", { name: "New decision" }).click();
+  const form = page.getByRole("form", { name: "New decision" });
+  await form.getByLabel("Question").fill("Who writes the note?");
+  const priced = async () => {
+    await (await openSheet(page)).getByRole("link", { name: /How do we price/ }).first().click();
+    await expect(page).toHaveURL(new RegExp(`view=decisions&d=${itemRef(decision)}`));
+  };
+  await priced();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "How do we price?" })).toBeVisible();
   await expect(page.locator(`[data-item-ref="${itemRef(decision)}"][data-arrived]`)).toBeVisible();
+  await expect(page.locator("[data-arrived]")).toHaveCount(1); // the list row, not the document as well
+  await page.getByRole("button", { name: "New decision" }).click();
+  await expect(form.getByLabel("Question")).toHaveValue("Who writes the note?");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  // On a phone there is no list row beside it: the document's title lights.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${path}?view=tasks`);
+  await priced();
+  await expect(page.locator(`.dv-page [data-item-ref="${itemRef(decision)}"][data-arrived]`)).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Reduced motion: the pill only fades as it leaves.
   await page.emulateMedia({ reducedMotion: "reduce" });

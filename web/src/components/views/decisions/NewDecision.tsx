@@ -8,20 +8,20 @@ import { StartForm, type FieldError, type StartResult } from "../StartForm";
 
 type Draft = { title: string; options: string[]; context: string };
 
-/** What has been typed into a new decision, held by the view so leaving the form does not lose it. */
-export function draftStore() {
+// Outside any component: switching to Tasks or Messages unmounts the view, and the words must survive. Keyed by person and room, so they show to nobody else. Memory only.
+const drafts = new Map<string, Draft>();
+
+/** What has been typed into a new decision, kept until it is sent or cancelled. */
+export function draftStore(key: string) {
   const empty = (): Draft => ({ title: "", options: [], context: "" });
-  let draft = empty();
+  const read = () => drafts.get(key) ?? empty();
   return {
-    read: () => draft,
-    write: (part: Partial<Draft>) => {
-      draft = { ...draft, ...part };
-    },
-    clear: () => {
-      draft = empty();
-    },
+    read,
+    write: (part: Partial<Draft>) => { drafts.set(key, { ...read(), ...part }); },
+    clear: () => { drafts.delete(key); },
   };
 }
+
 type Drafts = ReturnType<typeof draftStore>;
 
 /** Two option rows to start with; more can be added and the extra ones removed. */
@@ -49,7 +49,7 @@ function OptionRows({ field, draft }: { field: FieldError; draft: Drafts }) {
               <span className="sf-n" aria-hidden="true">
                 {i + 1}
               </span>
-              <input name="option" className={inputClass} aria-label={`Option ${i + 1}`} maxLength={200} autoComplete="off" defaultValue={start[i]} disabled={leaving.includes(key)} {...a11y} />
+              <input name="option" className={inputClass} aria-label={`Option ${i + 1}`} maxLength={200} autoComplete="off" defaultValue={start[key]} disabled={leaving.includes(key)} {...a11y} />
               {i >= 2 ? (
                 <button
                   type="button"

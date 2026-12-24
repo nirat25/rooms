@@ -209,6 +209,15 @@ test("tasks: a person opens a task; blank title and outsiders are refused", asyn
   const added = open.locator(".tk-row", { hasText: "Write the launch note" });
   await expect(added).toHaveClass(/rc-arrive/);
 
+  // A dropped connection says so; it does not claim that someone else got there.
+  await sam.route("**/*", (route) => (route.request().headers()["next-action"] ? route.abort() : route.fallback()));
+  const claimNote = sam.getByRole("button", { name: "Claim: Write the launch note" });
+  await claimNote.click();
+  await expect(sam.locator(".tk .tk-msg")).toHaveText("Not claimed. Could not save. Check your connection and try again.");
+  await expect(sam.locator(".tk [role=alert]")).toHaveCount(0);
+  await expect(claimNote).not.toHaveAttribute("aria-disabled", "true");
+  await sam.unroute("**/*");
+
   // Finishing: the check draws on the row, then the row slides to Done.
   const progress = section(sam, "In progress");
   const done = section(sam, "Done");

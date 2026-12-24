@@ -36,7 +36,17 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
   const [notice, setNotice] = useState({ text: "", n: 0 });
   const say = (text: string) => setNotice((s) => ({ text, n: s.n + 1 }));
   /** A new decision half written, kept until it is sent or cancelled. */
-  const [draft] = useState(draftStore);
+  const draft = draftStore(data ? `${data.viewer.personId}|${data.team.slug}/${data.room.slug}` : "");
+  // The address can name another decision while the form is open (a catch-up link, Back). Show it; the draft is kept.
+  const asked = params.get("d");
+  const [seen, setSeen] = useState(asked);
+  if (seen !== asked) {
+    setSeen(asked);
+    if (creating) {
+      setForm((n) => n + 1);
+      setCreating(false);
+    }
+  }
   const [toast, setToast] = useState<{ message: string; undo?: () => Promise<void> } | null>(null);
   const groups = useMemo(() => orderDecisions(data ?? { open: [], reopen: [], decided: [] }), [data]);
   const onAnswered = useCallback<Answered>((message, undo) => setToast({ message, undo }), []);
@@ -111,6 +121,8 @@ export function DecisionsView({ data }: { data: DecisionsData | null }) {
             }}
             onDone={(r) => {
               draft.clear();
+              // The form is done with before the address moves, so it folds away instead of vanishing.
+              setCreating(false);
               if (r.ref) go(r.ref);
               say(r.ok ?? "");
             }}

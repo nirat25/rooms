@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthorTag, Check, SubmitButton, useReducedMotion } from "@/ui";
 import { claimTaskAction, completeTaskAction, releaseTaskAction, type FormState } from "@/server/actions";
 import type { TaskCard, TasksData } from "@/server/view-types";
+import { ARRIVE_EVENT } from "../shell/use-arrival";
 import "./tasks/tasks.css";
 import { inputClass } from "@/components/ui";
 import { newTaskAction } from "@/server/actions";
@@ -36,6 +37,20 @@ const DRAW_MS = 300;
 type Sections = TasksData["sections"];
 type Moment = { id: string; phase: "draw" | "move"; before: Sections };
 
+/** The lanes with a finishing task still where it was, while its check draws. */
+function asWas(sections: Sections, before: Sections, id: string): Sections {
+  const was = before.flatMap((s) => s.tasks).find((t) => t.id === id);
+  if (!was) return sections;
+  return sections.map((s) => {
+    const at = before.find((b) => b.key === s.key)?.tasks.findIndex((t) => t.id === id) ?? -1;
+    const rest = s.tasks.filter((t) => t.id !== id);
+    const tasks = at < 0 ? rest : [...rest.slice(0, at), was, ...rest.slice(at)];
+    return { ...s, tasks, count: s.count + tasks.length - s.tasks.length };
+  });
+}
+
+const without = <T,>(map: Record<string, T>, key: string): Record<string, T> => Object.fromEntries(Object.entries(map).filter(([k]) => k !== key));
+
 /** The lanes as they will read once the server has the task as done. */
 function asDone(sections: Sections, id: string): Sections {
   const task = sections.flatMap((s) => s.tasks).find((t) => t.id === id);
@@ -48,9 +63,9 @@ function asDone(sections: Sections, id: string): Sections {
   });
 }
 
-function Act({ label, task, pending, onRun }: { label: string; task: TaskCard; pending: boolean; onRun: () => void }) {
+function Act({ label, kind, task, busy, onRun }: { label: string; kind: Kind; task: TaskCard; busy?: Kind; onRun: () => void }) {
   return (
-    <SubmitButton type="button" tone="quiet" className="tk-act" pending={pending} aria-label={`${label}: ${task.title}`} onClick={onRun}>
+    <SubmitButton type="button" tone="quiet" className="tk-act" pending={busy === kind} disabled={busy !== undefined && busy !== kind} aria-label={`${label}: ${task.title}`} onClick={onRun}>
       {label}
     </SubmitButton>
   );
@@ -59,7 +74,6 @@ function Act({ label, task, pending, onRun }: { label: string; task: TaskCard; p
 export function TasksView({ data }: { data: TasksData }) {
   const router = useRouter();
   const reduced = useReducedMotion();
-  const [pending, start] = useTransition();
   const [doneOpen, setDoneOpen] = useState(false);
   /** What the last action said. A refusal stays in view until the next action; a confirmation fades. */
   const [status, setStatus] = useState({ text: "", bad: false, n: 0 });
@@ -70,19 +84,26 @@ export function TasksView({ data }: { data: TasksData }) {
   const rects = useRef(new Map<string, DOMRect>());
   const focusRef = useRef<{ id: string; from: TaskCard["status"] } | null>(null);
 
-  const [acted, setActed] = useState("");
-  const [moment, setMoment] = useState<Moment | null>(null);
+  /** What each task is saving. Per task, so one slow save does not swallow a click on another. */
+  const [busy, setBusy] = useState<Record<string, Kind>>({});
+  /** Tasks being marked done, from the click until the server shows them done. */
+  const [moments, setMoments] = useState<Moment[]>([]);
   /** Rows here on load stay still; rows that turn up later arrive. */
   const [first] = useState(() => new Set(data.sections.flatMap((s) => s.tasks).map((t) => t.id)));
 
-  const saved = data.sections.flatMap((s) => s.tasks).find((t) => t.id === moment?.id);
-  if (moment?.phase === "move" && saved?.status === "done") setMoment(null);
-  const sections = !moment ? data.sections : moment.phase === "draw" ? moment.before : asDone(data.sections, moment.id);
+  const settled = moments.filter((m) => m.phase === "move" && data.sections.some((s) => s.key === "done" && s.tasks.some((t) => t.id === m.id)));
+  if (settled.length) setMoments((all) => all.filter((m) => !settled.some((x) => x.id === m.id)));
+  const sections = moments.reduce((now, m) => (m.phase === "draw" ? asWas(now, m.before, m.id) : asDone(now, m.id)), data.sections);
+
+  // A link to an older finished task: open Done so there is a row to land on.
   useEffect(() => {
-    if (moment?.phase !== "draw") return;
-    const t = setTimeout(() => setMoment((m) => (m ? { ...m, phase: "move" } : m)), DRAW_MS);
-    return () => clearTimeout(t);
-  }, [moment?.phase, moment?.id]);
+    const unfold = (e: Event) => {
+      const ref = (e as CustomEvent<string>).detail;
+      if (data.sections.some((s) => s.folded && s.tasks.slice(DONE_SHOWN).some((t) => t.ref === ref))) setDoneOpen(true);
+    };
+    window.addEventListener(ARRIVE_EVENT, unfold);
+    return () => window.removeEventListener(ARRIVE_EVENT, unfold);
+  }, [data.sections]);
 
   const all = sections.flatMap((s) => s.tasks);
   const lostTask = lost ? all.find((t) => t.id === lost) : undefined;
@@ -118,7 +139,7 @@ export function TasksView({ data }: { data: TasksData }) {
   });
 
   function run(kind: Kind, t: TaskCard) {
-    if (pending) return;
+    if (busy[t.id]) return;
     const fd = new FormData();
     fd.set("team", data.team.slug);
     fd.set("room", data.room.slug);
@@ -126,18 +147,31 @@ export function TasksView({ data }: { data: TasksData }) {
     focusRef.current = { id: t.id, from: t.status };
     setLost(null);
     say("");
-    setActed(`${kind}:${t.id}`);
-    if (kind === "complete") setMoment({ id: t.id, phase: "draw", before: data.sections });
-    start(async () => {
-      const res = await ACTIONS[kind]({}, fd).catch((): FormState => ({ error: "Try again." }));
+    setBusy((b) => ({ ...b, [t.id]: kind }));
+    const drop = () => setMoments((all) => all.filter((m) => m.id !== t.id));
+    if (kind === "complete") {
+      setMoments((all) => [...all.filter((m) => m.id !== t.id), { id: t.id, phase: "draw", before: sections }]);
+      setTimeout(() => setMoments((all) => all.map((m) => (m.id === t.id ? { ...m, phase: "move" } : m))), DRAW_MS);
+    }
+    const free = () => setBusy((b) => without(b, t.id));
+    startTransition(async () => {
+      let answered = true;
+      const res = await ACTIONS[kind]({}, fd).catch((): FormState => {
+        answered = false;
+        return { error: "Could not save. Check your connection and try again." };
+      });
       if (res.error) {
-        focusRef.current = null;
-        setMoment(null);
-        if (kind === "claim") {
-          setLost(t.id);
-        } else say(kind === "complete" ? `Not marked done. ${res.error}` : res.error, true);
-      } else say(res.ok ?? "");
-      router.refresh();
+        if (focusRef.current?.id === t.id) focusRef.current = null;
+        drop();
+        free();
+        // Only a real conflict means someone else got there; anything else says what happened.
+        if (kind === "claim" && res.error.includes("already claimed")) setLost(t.id);
+        else say(kind === "complete" ? `Not marked done. ${res.error}` : kind === "claim" ? `Not claimed. ${res.error}` : res.error, true);
+      } else if (res.ok) say(res.ok);
+      // Offline, a refresh would swap the room for the browser's error page, so only ask a server that answered.
+      if (answered) router.refresh();
+      // The row stays busy until the new lanes are on screen.
+      if (!res.error) startTransition(free);
     });
   }
 
@@ -197,9 +231,9 @@ export function TasksView({ data }: { data: TasksData }) {
               {s.count === 0 && !(adding && s.key === "unclaimed") ? <p className="tk-none">{s.key === "unclaimed" ? "Nothing open." : s.key === "progress" ? "Nothing in progress." : "Nothing done yet."}</p> : null}
               <ul className="tk-list">
                 {shown.map((t) => (
-                  <li key={t.id} className={first.has(t.id) ? "tk-row" : "tk-row rc-arrive"} data-finishing={moment?.id === t.id || undefined} data-task-id={t.id} data-item-ref={t.ref} data-done={t.status === "done"} tabIndex={-1}>
+                  <li key={t.id} className={first.has(t.id) ? "tk-row" : "tk-row rc-arrive"} data-finishing={moments.some((m) => m.id === t.id) || undefined} data-task-id={t.id} data-item-ref={t.ref} data-done={t.status === "done"} tabIndex={-1}>
                     <span className="tk-title">
-                      {moment?.id === t.id && moment.phase === "draw" ? <DrawnCheck /> : t.status === "done" ? <Check on /> : null}
+                      {moments.some((m) => m.id === t.id && m.phase === "draw") ? <DrawnCheck /> : t.status === "done" ? <Check on /> : null}
                       {t.title}
                     </span>
                     {t.note ? <span className="tk-note">{t.note}</span> : null}
@@ -213,9 +247,9 @@ export function TasksView({ data }: { data: TasksData }) {
                         {whenText(t)}
                       </span>
                       <span className="tk-acts">
-                        {t.status === "open" && t.can.claim ? <Act label="Claim" task={t} pending={pending && acted === `claim:${t.id}`} onRun={() => run("claim", t)} /> : null}
-                        {t.status === "claimed" && t.can.complete ? <Act label="Mark done" task={t} pending={pending && acted === `complete:${t.id}`} onRun={() => run("complete", t)} /> : null}
-                        {t.status === "claimed" && t.can.release ? <Act label="Release" task={t} pending={pending && acted === `release:${t.id}`} onRun={() => run("release", t)} /> : null}
+                        {t.status === "open" && t.can.claim ? <Act label="Claim" kind="claim" task={t} busy={busy[t.id]} onRun={() => run("claim", t)} /> : null}
+                        {t.status === "claimed" && t.can.complete ? <Act label="Mark done" kind="complete" task={t} busy={busy[t.id]} onRun={() => run("complete", t)} /> : null}
+                        {t.status === "claimed" && t.can.release ? <Act label="Release" kind="release" task={t} busy={busy[t.id]} onRun={() => run("release", t)} /> : null}
                       </span>
                     </div>
                   </li>

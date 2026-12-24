@@ -315,27 +315,30 @@ export function DecisionDetail({
 
       <div className="dv-page" data-doc-ref={d.ref}>
         <ReopenBanner key={d.id} d={d} base={base} canAct={canAct} onAnswered={onAnswered} />
-        <h3 className="dv-title" ref={title} tabIndex={-1}>
-          {d.title}
-        </h3>
-        {decidedLine ? <p className="dv-outcome">{chosen.title}</p> : null}
-        {why ? (
-          <p className="dv-why">
-            <span>Why</span> {why.body}
+        {/* What a catch-up link lights on a phone, where there is no list row beside it. */}
+        <div data-item-ref={d.ref}>
+          <h3 className="dv-title" ref={title} tabIndex={-1}>
+            {d.title}
+          </h3>
+          {decidedLine ? <p className="dv-outcome">{chosen.title}</p> : null}
+          {why ? (
+            <p className="dv-why">
+              <span>Why</span> {why.body}
+            </p>
+          ) : null}
+          <p className="dv-meta">
+            {decidedLine ? (
+              <>
+                Decided by <AuthorTag who={d.decidedBy!} avatar={false} />
+                {d.decidedAt ? <> · {shortDate(d.decidedAt)}</> : null}
+              </>
+            ) : (
+              <>
+                {d.statusLabel} · Raised by <AuthorTag who={d.proposedBy} avatar={false} /> · {shortDate(d.createdAt)}
+              </>
+            )}
           </p>
-        ) : null}
-        <p className="dv-meta">
-          {decidedLine ? (
-            <>
-              Decided by <AuthorTag who={d.decidedBy!} avatar={false} />
-              {d.decidedAt ? <> · {shortDate(d.decidedAt)}</> : null}
-            </>
-          ) : (
-            <>
-              {d.statusLabel} · Raised by <AuthorTag who={d.proposedBy} avatar={false} /> · {shortDate(d.createdAt)}
-            </>
-          )}
-        </p>
+        </div>
         {d.reopen && !d.reopen.waitingOnYou ? (
           <p className="dv-raised">
             Rethink proposed

@@ -93,12 +93,12 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   const list = dev.getByRole("navigation", { name: "Decisions" });
   // Both decisions wait on Dev: the reopen request (D-1) and the open question with no stance from him (D-2).
   await expect(list.locator("li")).toHaveCount(2);
-  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("How should Pro be priced?");
-  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Waiting on you");
-  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Usage-based");
-  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Offer an annual plan?");
-  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Waiting on you");
-  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Raised by Sam Owner");
+  await expect(dev.locator('.dv-row[data-item-ref="D-1"]')).toContainText("How should Pro be priced?");
+  await expect(dev.locator('.dv-row[data-item-ref="D-1"]')).toContainText("Waiting on you");
+  await expect(dev.locator('.dv-row[data-item-ref="D-1"]')).toContainText("Usage-based");
+  await expect(dev.locator('.dv-row[data-item-ref="D-2"]')).toContainText("Offer an annual plan?");
+  await expect(dev.locator('.dv-row[data-item-ref="D-2"]')).toContainText("Waiting on you");
+  await expect(dev.locator('.dv-row[data-item-ref="D-2"]')).toContainText("Raised by Sam Owner");
   await expect(switcherTab(dev, "Decisions")).toHaveAttribute("aria-label", /waiting on you/);
   // The tab shows the total, the same number as the index.
   await expect(switcherTab(dev, "Decisions")).toHaveAttribute("aria-label", /Decisions \(2\)/);
@@ -175,9 +175,9 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeVisible();
   // Waiting on you is gone here and in the switcher.
   await expect(switcherTab(dev, "Decisions")).not.toHaveAttribute("aria-label", /waiting on you/, { timeout: 15_000 });
-  await expect(dev.locator('[data-item-ref="D-1"]')).not.toContainText("Waiting on you");
-  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Decided");
-  await expect(dev.locator('[data-item-ref="D-2"]')).toContainText("Open");
+  await expect(dev.locator('.dv-row[data-item-ref="D-1"]')).not.toContainText("Waiting on you");
+  await expect(dev.locator('.dv-row[data-item-ref="D-1"]')).toContainText("Decided");
+  await expect(dev.locator('.dv-row[data-item-ref="D-2"]')).toContainText("Open");
 
   // ---------- Phone width ----------
   await dev.setViewportSize({ width: 390, height: 844 });
@@ -185,7 +185,7 @@ test("decisions: list, detail, stance, reopen request, evidence, decision log", 
   await dev.getByRole("button", { name: "All decisions" }).click();
   await expect(dev.getByRole("navigation", { name: "Decisions" })).toBeVisible();
   await shot(dev, "list-390");
-  await expect(dev.locator('[data-item-ref="D-1"]')).toContainText("Decided");
+  await expect(dev.locator('.dv-row[data-item-ref="D-1"]')).toContainText("Decided");
   await dev.locator('[data-item-ref="D-1"] button').click();
   // Below 1100 px it is one decision at a time: focus moves to the title, with no ring drawn around it.
   await expect(dev.getByRole("heading", { name: "How should Pro be priced?" })).toBeFocused();
@@ -282,6 +282,19 @@ test("decisions: a person opens a decision and records the outcome", async ({ br
   await sam.getByRole("button", { name: "New decision" }).click();
   await expect(form.getByLabel("Question")).toHaveValue("Who writes the note?");
   await expect(form.getByLabel("Option 2")).toHaveValue("Sam");
+  // They survive a look at another view, and a removed row does not come back with its old words.
+  await form.getByRole("button", { name: "Add option" }).click();
+  await form.getByLabel("Option 3").fill("Nobody");
+  await sam.getByRole("radio", { name: /^Tasks/ }).click();
+  await expect(form).toHaveCount(0);
+  await sam.getByRole("radio", { name: /^Decisions/ }).click();
+  await sam.getByRole("button", { name: "New decision" }).click();
+  await expect(form.getByLabel("Question")).toHaveValue("Who writes the note?");
+  await expect(form.getByLabel("Option 3")).toHaveValue("Nobody");
+  await form.getByRole("button", { name: "Remove option 3" }).click();
+  await expect(form.getByLabel("Option 3")).toHaveCount(0);
+  await form.getByRole("button", { name: "Add option" }).click();
+  await expect(form.getByLabel("Option 3")).toHaveValue("");
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toHaveCount(0);
   await sam.getByRole("button", { name: "New decision" }).click();
