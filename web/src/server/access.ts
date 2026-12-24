@@ -1,14 +1,20 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authorizeRoom, type Membership, type Person, type Room, type Store, type Team } from "@rooms/core";
+import { sessionEnded } from "./account";
 import { authOptions } from "./auth/options";
 import { getStore } from "./store";
 
-/** The signed-in person, or null. A session whose person no longer exists counts as signed out. */
+/**
+ * The signed-in person, or null. A session whose person no longer exists, or that is older than the last
+ * password change, counts as signed out. This is the only place that reads the web session.
+ */
 export async function currentPerson(): Promise<Person | null> {
-  const session = (await getServerSession(authOptions)) as { personId?: string } | null;
+  const session = (await getServerSession(authOptions)) as { personId?: string; signedInAt?: number } | null;
   if (!session?.personId) return null;
-  return (await (await getStore()).getPerson(session.personId)) ?? null;
+  const store = await getStore();
+  if (await sessionEnded(store, session.personId, session.signedInAt)) return null;
+  return (await store.getPerson(session.personId)) ?? null;
 }
 
 export async function requirePerson(): Promise<Person> {

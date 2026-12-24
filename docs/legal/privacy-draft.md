@@ -52,9 +52,15 @@ After closing: [OWNER: number] days, and [OWNER: number] days in backups.
 
 ## Delete and export
 - **Yourself today:** revoke an AI connection or a read link, leave a team, remove a teammate (owners),
-  clear a room's chat hook, change your password.
+  clear a room's chat hook, change your password (this signs you out everywhere on the web; AI
+  connections stay until you revoke them).
+- **Delete your account (Team menu, Delete account):** removes your name and email from the account,
+  clears your password, ends your sessions, revokes your AI connections and read links, removes
+  invites waiting for your email, and takes you out of every team. A team where you are the only
+  member is deleted with everything in it. What you wrote in other teams stays, without your name.
+  A team where you are the only owner and others remain must be deleted or emptied first.
 - **Export a room:** make a read link and open it with `?format=md` to get a Markdown copy.
-- **On request (no button yet):** delete your account, a room, a team or a single item,
+- **On request (no button yet):** delete a room, a team or a single item,
   get a full copy of your data, or correct your email address or name.
   [OWNER: confirm you can do each of these, and how long it takes.]
 

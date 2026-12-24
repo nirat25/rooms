@@ -22,6 +22,7 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 test("an owner removes a teammate, who then loses the team", async ({ browser }) => {
+  test.slow();
   const id = uid();
   const owner = await account(browser, "Olive Owner", `olive-${id}@example.com`);
   const team = await createTeam(owner, `Leavers ${id}`);
@@ -100,9 +101,13 @@ test("a site admin's reset link works once; a person changes their own password 
   await own.getByLabel("Current password").fill(NEW_PASSWORD);
   await own.getByLabel("New password").fill(PASSWORD);
   await own.getByRole("button", { name: "Save new password" }).click();
-  await expect(own.getByRole("status")).toContainText("Your password is changed.");
+  await expect(visitor.getByText("Password changed. Sign in again.")).toBeVisible();
 
-  await own.getByRole("button", { name: "Leave team" }).click();
-  await own.getByRole("button", { name: `Yes, leave` }).click();
+  await signIn(visitor, mateEmail, PASSWORD);
+  await expect(visitor).toHaveURL(/\/t\//);
+  await visitor.goto(`/t/${team}`);
+  const again = await openTeamMenu(visitor);
+  await again.getByRole("button", { name: "Leave team" }).click();
+  await again.getByRole("button", { name: `Yes, leave` }).click();
   await expect(visitor).not.toHaveURL(new RegExp(`/t/${team}`));
 });

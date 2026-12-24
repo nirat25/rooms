@@ -15,22 +15,28 @@ export const authOptions: NextAuthOptions = {
         const email = String(credentials?.email ?? "").trim().toLowerCase();
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
+        const signedInAt = Date.now(); // before the hash is read: a change made meanwhile ends this session
         const store = await getStore();
         const person = await store.getPersonByEmail(email);
         if (!person) return null;
         const hash = await store.getPasswordHash(person.id);
         if (!hash || !verifyPassword(password, hash)) return null;
-        return { id: person.id, name: person.name, email: person.email };
+        return { id: person.id, name: person.name, email: person.email, signedInAt };
       },
     }),
   ],
   callbacks: {
     async jwt({ token, user }) {
-      if (user) token.personId = user.id;
+      if (user) {
+        token.personId = user.id;
+        token.signedInAt = (user as { signedInAt?: number }).signedInAt;
+      }
       return token;
     },
     async session({ session, token }) {
-      (session as unknown as { personId?: string }).personId = token.personId as string | undefined;
+      const out = session as unknown as { personId?: string; signedInAt?: number };
+      out.personId = token.personId as string | undefined;
+      out.signedInAt = token.signedInAt as number | undefined;
       return session;
     },
   },

@@ -7,6 +7,7 @@ import { useActionState, useCallback, useEffect, useRef, useState, useSyncExtern
 import { DiscStack, GlassButton, GlassPopover, GlassSearch, GlassSwitcher, PopoverSections, RoomIcon, ROOM_ICON_KEYS, ROOM_ICON_LABELS, ROOM_PLATES, StatusMark, suggestRoomIcons } from "@/ui";
 import { Messages } from "@/components/ActionForm";
 import { SignOutButton } from "@/components/AuthForms";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { ChangePassword, PersonAdmin } from "@/components/PeopleAdmin";
 import { AdminLog } from "@/components/AdminLog";
 import { TeamData } from "@/components/TeamData";
@@ -325,6 +326,7 @@ export function Hallway({
               <Link href={`/t/${hall.team.slug}/connect`}>Connect your AI</Link> to this team, or manage your <Link href={`/t/${hall.team.slug}/tokens`}>tokens</Link>. <Link href="/help">Help videos</Link>.
             </p>
             <ChangePassword />
+            <DeleteAccount />
             <div className="rs-signout">
               <SignOutButton />
             </div>

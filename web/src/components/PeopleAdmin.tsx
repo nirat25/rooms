@@ -1,5 +1,6 @@
 "use client";
 
+import { signOut } from "next-auth/react";
 import { useActionState, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { changePasswordAction, createResetLinkAction, removeTeamMemberAction } from "@/server/team-admin-actions";
@@ -90,7 +91,7 @@ export function PersonAdmin({
 export function ChangePassword() {
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<{ ok?: string; error?: string }>({});
+  const [state, setState] = useState<{ error?: string }>({});
   const [pending, setPending] = useState(false);
   if (!open) {
     return (
@@ -107,14 +108,14 @@ export function ChangePassword() {
       className="space-y-3"
       onSubmit={async (e) => {
         e.preventDefault();
-        const form = e.currentTarget;
-        const fd = new FormData(form);
+        const fd = new FormData(e.currentTarget);
         setPending(true);
         setState({});
         try {
           const result = await changePasswordAction(fd);
           setState(result);
-          if (result.ok) form.reset();
+          // The change ended every session, this one included.
+          if (result.ok) return await signOut({ callbackUrl: "/signin?changed=1" });
         } catch {
           setState({ error: "Something went wrong. Try again." });
         }
@@ -126,11 +127,6 @@ export function ChangePassword() {
       {state.error ? (
         <p role="alert" className={errorClass}>
           {state.error}
-        </p>
-      ) : null}
-      {state.ok ? (
-        <p role="status" className="text-sm">
-          {state.ok}
         </p>
       ) : null}
       <span className="flex gap-2">

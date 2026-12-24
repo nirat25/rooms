@@ -6,6 +6,7 @@ import { canManageTeam, errorText, generateToken, inEmailList, removeTeamMember 
 import { RESET_TTL_MS, passwordProblem, resetKey, resetPersonId } from "@/app/reset/lookup";
 import { requestOrigin } from "@/landing/origin";
 import { loadTeamAccess, requirePerson } from "./access";
+import { endSessions, isDeletedAccount, revokeReadLinksBy } from "./account";
 import { aboutPerson, audit } from "./audit";
 import { hashPassword, verifyPassword } from "./auth/password";
 import { getStore } from "./store";
@@ -27,6 +28,7 @@ export async function removeTeamMemberAction(_prev: AdminState, fd: FormData): P
   if (!self && !canManageTeam(t.membership, t.team.id)) notFound();
   const result = await removeTeamMember(t.store, { teamId: t.team.id, personId, at: new Date().toISOString() });
   if (!result.ok) return { error: errorText(result) };
+  await revokeReadLinksBy(t.store, t.team.id, personId, new Date().toISOString());
   await audit(t.store, t.team.id, t.person, self ? "member.left" : "member.removed", self ? {} : await aboutPerson(t.store, personId));
   if (self) redirect("/");
   revalidatePath(`/t/${t.team.slug}`);
@@ -53,9 +55,11 @@ export async function resetPasswordAction(fd: FormData): Promise<AdminState> {
   if (problem) return { error: problem };
   const store = await getStore();
   const personId = await resetPersonId(store, token);
-  if (!personId) return { error: "This reset link is not valid or has expired." };
+  const person = personId ? await store.getPerson(personId) : null;
+  if (!personId || !person || isDeletedAccount(person)) return { error: "This reset link is not valid or has expired." };
   await store.setSetting(await resetKey(token), ""); // spent before the change: one use
   await store.setPasswordHash(personId, hashPassword(password));
+  await endSessions(store, personId);
   return { ok: "Your password is changed." };
 }
 
@@ -68,5 +72,6 @@ export async function changePasswordAction(fd: FormData): Promise<AdminState> {
   const problem = passwordProblem(password);
   if (problem) return { error: problem };
   await store.setPasswordHash(person.id, hashPassword(password));
+  await endSessions(store, person.id); // this session too; AI connections stay
   return { ok: "Your password is changed." };
 }
